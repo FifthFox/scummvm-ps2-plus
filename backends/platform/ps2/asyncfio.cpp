@@ -29,6 +29,7 @@
 #include <kernel.h>
 #include <fcntl.h>
 #include <iox_stat.h>
+#include <io_common.h>
 #include <assert.h>
 #include <string.h>
 #include <fileXio_rpc.h>
@@ -49,6 +50,30 @@ void _ps2sdk_fileXio_set_block_size(int size) { (void)size; }
 
 #define DEFAULT_MODE (FIO_S_IRUSR | FIO_S_IWUSR | FIO_S_IRGRP | FIO_S_IWGRP | FIO_S_IROTH | FIO_S_IWOTH)
 
+// ScummVM-PS2+: callers pass newlib <fcntl.h> flags (O_RDONLY=0, O_WRONLY=1,
+// O_RDWR=2, O_APPEND=0x8), but fileXio hands them unchanged to iomanX, whose
+// drivers expect the IOP encoding from <io_common.h> (FIO_O_RDONLY=1,
+// FIO_O_WRONLY=2, FIO_O_RDWR=3, FIO_O_APPEND=0x100). The legacy <fileio.h>
+// used to define O_* with the IOP values. Without this translation,
+// bdmfs_fatfs opens every "read-only" file without FA_READ: the open succeeds
+// (so game detection works) but every read fails with FR_DENIED.
+static int toIopOpenFlags(int flags) {
+	int iop;
+	switch (flags & O_ACCMODE) {
+	case O_WRONLY: iop = FIO_O_WRONLY; break;
+	case O_RDWR:   iop = FIO_O_RDWR;   break;
+	default:       iop = FIO_O_RDONLY; break;
+	}
+	if (flags & O_APPEND) iop |= FIO_O_APPEND;
+	if (flags & O_CREAT)  iop |= FIO_O_CREAT;
+	if (flags & O_TRUNC)  iop |= FIO_O_TRUNC;
+	if (flags & O_EXCL)   iop |= FIO_O_EXCL;
+	return iop;
+}
+
+// Directory path per handle, only used to name the device in dclose errors.
+static char s_dirPath[MAX_HANDLES][48];
+
 AsyncFio::AsyncFio(void) {
 	_runningOp = NULL;
 	memset(const_cast<int *>(_ioSlots), 0, MAX_HANDLES * sizeof(int));
@@ -66,7 +91,7 @@ int AsyncFio::open(const char *name, int ioMode) {
 	WaitSema(_ioSema);
 	checkSync();
 	int res;
-	fileXioOpen(name, ioMode, DEFAULT_MODE);
+	fileXioOpen(name, toIopOpenFlags(ioMode), DEFAULT_MODE);
 	fileXioWaitAsync(FXIO_WAIT, &res);
 	SignalSema(_ioSema);
 	//dbg_printf("FIO: open(%s, %d) => %d\n", name, ioMode, res);
@@ -77,7 +102,7 @@ int AsyncFio::open(const char *name, int ioMode, int mode) {
 	WaitSema(_ioSema);
 	checkSync();
 	int res;
-	fileXioOpen(name, ioMode, mode);
+	fileXioOpen(name, toIopOpenFlags(ioMode), mode);
 	fileXioWaitAsync(FXIO_WAIT, &res);
 	SignalSema(_ioSema);
 	// dbg_printf("FIO: open ext(%s, %d, %d) => %d", name, ioMode, mode, res);
@@ -90,8 +115,9 @@ void AsyncFio::close(int handle) {
 	fileXioClose(handle);
 	int res;
 	fileXioWaitAsync(FXIO_WAIT, &res);
-	if (res != 0)
-		sioprintf("ERROR: fileXioClose failed, EC %d\n", res);
+	// modern iomanX returns the closed fd on success; only < 0 is an error
+	if (res < 0)
+		sioprintf("ERROR: fileXioClose(%d) failed, EC %d\n", handle, res);
 	_ioSlots[handle] = 0;
 	SignalSema(_ioSema);
 }
@@ -156,6 +182,10 @@ int AsyncFio::dopen(const char *name) {
 	checkSync();
 	fileXioDopen(name);
 	fileXioWaitAsync(FXIO_WAIT, &res);
+	if (res >= 0 && res < MAX_HANDLES) {
+		strncpy(s_dirPath[res], name, sizeof(s_dirPath[0]) - 1);
+		s_dirPath[res][sizeof(s_dirPath[0]) - 1] = '\0';
+	}
 	SignalSema(_ioSema);
 	dbg_printf("FIO: dopen(%s) => %d\n", name, res);
 	return res;
@@ -179,8 +209,9 @@ void AsyncFio::dclose(int fd) {
 	fileXioWaitAsync(FXIO_WAIT, &res);
 	//assert(res == 0);
 	dbg_printf("FIO: dclose(%d) => %d\n", fd, res);
-	if (res != 0)
-		sioprintf("ERROR: fileXioDclose failed, EC %d\n", res);
+	if (res < 0) // modern iomanX returns the closed fd on success
+		sioprintf("ERROR: fileXioDclose(%d) failed, EC %d [%s]\n", fd, res,
+		          (fd >= 0 && fd < MAX_HANDLES) ? s_dirPath[fd] : "?");
 	SignalSema(_ioSema);
 }
 

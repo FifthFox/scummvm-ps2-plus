@@ -31,6 +31,7 @@
 #include <assert.h>
 #include "backends/platform/ps2/systemps2.h"
 #include "backends/platform/ps2/ps2pad.h"
+#include "backends/platform/ps2/ps2debug.h"
 
 Ps2Pad::Ps2Pad(OSystem_PS2 *system) {
 	_system = system;
@@ -109,16 +110,13 @@ void Ps2Pad::initPad(void) {
 					// pad is already initialized (or not there)
 					break;
 			}
-		} else {
-			// check for timeout...
-			if (_system->getMillis() - _padInitTime > 5000) {
-				// still no pad, give up.
-				if (padPortClose(_port, _slot) != 1)
-					printf("WARNING: can't close port: %d/%d\n", _port, _slot);
-				printf("looking for pad, gave up and closed port\n");
-				_padStatus = STAT_NONE;
-			}
 		}
+		// ScummVM-PS2+: the 1.7.0 code closed the port here after a 5 s
+		// timeout and reopened it. With the current libpad/padman,
+		// padPortClose() blocks forever when the pad is not in a stable
+		// state, which froze the game. The port stays open instead: padman
+		// tracks disconnects/reconnects by itself and the state machine above
+		// resumes once padGetState() reports a stable pad again.
 	}
 }
 
@@ -128,8 +126,18 @@ bool Ps2Pad::checkPadReady(int port, int slot) {
 }
 
 bool Ps2Pad::padAlive(void) {
-	if ((_padStatus == STAT_OKAY) && checkPadReady(_port, _slot))
-		return true;
+	if (_padStatus == STAT_OKAY) {
+		if (checkPadReady(_port, _slot))
+			return true;
+		// Pad is busy, unplugged or re-detecting: rerun the mode detection
+		// once it is stable again. Never close the port (see initPad()).
+#ifdef PS2PLUS_WATCHDOG
+		sioprintf("pad %d/%d not ready (state %d), re-detecting\n", _port, _slot, padGetState(_port, _slot));
+#endif
+		_padStatus = STAT_OPEN;
+		_padInitTime = _system->getMillis();
+		return false;
+	}
 	initPad();
 	return false;
 }

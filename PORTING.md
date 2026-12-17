@@ -28,6 +28,31 @@ the embedded IRX objects.
 | `GAME_TITLE` | save/config folder fallback id (Stage 4) | `scummvm` |
 | `USB_INPUT` | `1` embeds ps2mouse/ps2kbd (usb profile only) | `0` |
 | `BUILDDIR`, `OUTPUT` | override object dir / ELF path | `build/<ENGINES>`, `SCUMM.ELF` |
+| `DEV_CONSOLE` | `1` = debugging build (see below) | `0` |
+| `EXIT_ELF` | ELF launched on quit, if present (also tries `mc1:`); empty = PS2 browser. `exit_elf=` in ScummVM.ini overrides it | `mc0:/BOOT/BOOT.ELF` |
+| `PACK` | `1` = strip + lzma-pack `./SCUMM.ELF` with `ps2-packer`; `0` = copy unpacked | `1` |
+
+`./SCUMM.ELF` is packed by default: 24 MB becomes about 4.5 MB, because a
+loader reading 24 MB over the PS2's USB 1.1 port showed a long black screen on
+real hardware. The ELF unpacks itself in RAM at boot (about 4 s), and argv[0]
+is passed through. The unpacked, unstripped ELF remains in
+`build/<ENGINES>/SCUMM.ELF` for `make size` and `addr2line`.
+
+### Debugging builds (`DEV_CONSOLE=1`)
+Release builds keep 1.7.0's `DISABLE_TEXT_CONSOLE` and `DISABLE_COMMAND_LINE`,
+so engine `warning()`/`error()` output and command-line arguments are compiled
+out. `DEV_CONSOLE=1` keeps both, routed to SIO (the PCSX2 EE console), and adds
+a watchdog thread. Every 2 s it prints the progress counters and the wait state
+of the main, timer and sound threads. Via `--wrap`, it also prints the creator
+of the semaphore each thread blocks on and that thread's last SIF RPC (resolve
+the addresses with `addr2line`). Build it in its own directory, and start a game
+directly with PCSX2's `-gameargs` (PCSX2 makes the *first* token argv[0]):
+
+```sh
+docker run ... ps2dev-build make -j6 ENGINES=scumm DEV_CONSOLE=1 BUILDDIR=build/dev OUTPUT=build/dev/SCUMM-dev.ELF
+PCSX2 -batch -nogui -gameargs "mass:/SCUMM.ELF -d1 --path=mass:/dott/ tentacle" -- build/dev/SCUMM-dev.ELF
+```
+Paths with spaces need the FAT 8.3 short name in `-gameargs`.
 
 ## Storage profiles (Stage 1b)
 
@@ -95,6 +120,57 @@ flag live in `backends/platform/ps2/Makefile.ps2` (`IRX_*`) and `irxboot.cpp`
   `asyncfio.cpp` defines the `_ps2sdk_fileXio_*` hooks as no-ops. libc
   (including `printf`) stays on its default path, and the override member of
   libfileXio is never linked.
+- **Open flags (bug fix, game start failed):** callers pass newlib `<fcntl.h>`
+  flags (`O_RDONLY=0`, `O_WRONLY=1`, `O_RDWR=2`, `O_APPEND=0x8`). fileXio hands
+  them unchanged to iomanX drivers, which expect the IOP encoding
+  (`FIO_O_RDONLY=1`, `FIO_O_WRONLY=2`, `FIO_O_RDWR=3`, `FIO_O_APPEND=0x100`).
+  The legacy `<fileio.h>` defined `O_*` with the IOP values. As a result,
+  `bdmfs_fatfs` opened every read-only file without `FA_READ`. The open
+  succeeded, so launcher detection worked, but every read failed and games
+  could not start. Saves and config writes opened read-only. `AsyncFio::open()`
+  now translates the flags (`toIopOpenFlags`).
+- **close/dclose results:** modern iomanX returns the closed **fd** on success,
+  where the old one returned 0. The 1.7.0 checks (`res != 0`) logged false
+  `fileXioDclose failed, EC 2` errors. Only `res < 0` is an error now.
+- **Pad freeze (bug fix, game froze at the LucasArts logo):** `Ps2Pad`
+  called `padPortClose()` mid-game. Once the pad state left STABLE, the init
+  timeout compared against a stale `_padInitTime` and fired immediately. The
+  current padman never answers that RPC, so the main thread blocked forever
+  (found with the `DEV_CONSOLE` watchdog). The port is now never closed at
+  runtime. A dropped pad just reruns mode detection when padman reports it
+  stable again.
+- **Saving (bug fix, "Failed to save game state"):** 1.7.0 had no default
+  `savepath`. When it was unset, `Ps2SaveFileManager` used the FS root node,
+  `getChild()` failed, and every save and autosave failed. The default is now
+  `mc0:ScummVM/` (stored as `mc0:ScummVM/<target>/<slot>.sav`). When no usable
+  (present and formatted) card exists and the ELF runs from writable media, the
+  default is `<launch_dir>SAVES/`. The config falls back the same way, to
+  `<launch_dir>ScummVM.ini`, so added games persist without a formatted card.
+- `Ps2File::write()` buffered the whole file in a fixed 128 KB buffer with no
+  bounds check, so a larger save corrupted the heap. The buffer now grows.
+- **Memory card icon (bug fix, "Corrupted Data"):** `icon.sys` passed
+  `"ScummVM\nFolder"` to `strcpy_sjis()`, which turns `\n` into the invalid
+  SJIS code 0x8229, and put the line break at the odd byte offset 15. The two
+  title lines are now converted separately, with the break at byte 14.
+  `prepMC()` rewrites `icon.sys`/`scummvm.icn` on every boot whenever they
+  differ, which repairs cards written by earlier builds.
+- **Truncating writes:** "w" opens did not truncate, and `mcman` ignores
+  `O_TRUNC` anyway, so a rewritten file that got shorter kept stale bytes.
+  `Ps2File::open()` now removes the file first when `O_TRUNC` is set.
+- **Quit (black screen on hardware):** `quit()` called `LoadExecPS2("")`,
+  and a first fix (`LoadExecPS2()` of the exit ELF after an IOP reset) was
+  still black on the Slim. Quit now launches `EXIT_ELF` (`mc0:/BOOT/BOOT.ELF`,
+  then `mc1:`; any device with a loaded driver, `mass:` included) through
+  ps2sdk's `LoadELFFromFile()` (`-lelf-loader`), *before* any IOP reset. The
+  ELF is read with our drivers, and the loader then resets the IOP itself.
+  The loader tints the screen background per stage (green: loading, blue:
+  loaded, purple: starting, magenta: failed). With no exit ELF, `Exit(0)`
+  returns to the PS2 browser. `exit_elf=` is read in `initBackend()`, because
+  `scummvm_main()` destroys ConfMan before `quit()` runs. Dev builds accept
+  `dev_autoquit=<s>` to test this headless. `quit()` also
+  no longer crashes when ScummVM exits before a video mode was set
+  (`_screen == NULL`).
+- `logMessage()` writes to SIO (it was `dbg_printf`, compiled out in release).
 - Legacy `fio*` calls removed. `rom0:ROMVER` is now read with `GetRomName()`.
 - Thread status uses `ee_thread_status_t`. `__NEW_PS2SDK__` branches were
   resolved in favour of the new SDK.
@@ -118,8 +194,8 @@ flag live in `backends/platform/ps2/Makefile.ps2` (`IRX_*`) and `irxboot.cpp`
 
 ## Footprint (all engines, `STORAGE=usb`)
 
-`mips64r5900el-ps2-elf-size SCUMM.ELF`: text 16,257,607 / data 352,672 /
-bss 736,840 = **17.35 MB**, loaded at 0x100000. That leaves about 14.5 MB of
+`mips64r5900el-ps2-elf-size SCUMM.ELF`: text 16,257,815 / data 352,672 /
+bss 738,376 = **17.35 MB**, loaded at 0x100000. That leaves about 14.5 MB of
 the 32 MB EE RAM for heap and stacks. `ENGINES=scumm`: 4.08 MB.
 
 ## Verification status
@@ -134,10 +210,34 @@ the 32 MB EE RAM for heap and stacks. `ENGINES=scumm`: 4.08 MB.
       EE/IOP exceptions over a 20 s run. `mass0:` times out after 5 s, which is
       expected: PCSX2 emulates no USB mass storage.
 - [x] Interactive check in PCSX2: launcher GUI confirmed by the user (2026-12-16)
+- [x] Game start (PCSX2, USB MSD image, 2026-12-16): Day of the Tentacle (Mac CD,
+      `Day of the Tentacle Data` container) detects, starts, runs its boot
+      scripts and iMuse, and passes the LucasArts logo with no hang (60 s
+      watchdog run, main loop advancing). Needs the complete 282,467,632-byte
+      data file: a 260 MiB truncated copy fails with "Couldn't find known
+      subfile inside container file".
+- [x] Real PS2 Slim, USB (user, 2026-12-16): DOTT plays, with audio, pad
+      controls and no graphical glitches. The autosave failed because no
+      savepath was set, which is fixed above.
+- [x] Autosave to `mass:/SAVES/` (PCSX2, unformatted card, `autosave_period=15`):
+      `tentacle.s00` is written every 15 s and is a valid 20,953-byte gzip save
+      (93,560 bytes, `SCVM` header). The game keeps running.
+- [x] Re-test on the Slim (user, 2026-12-16): the packed ELF starts noticeably
+      faster to the launcher and into the game. The autosave runs without the
+      error dialog. During each save, the 1.7.0 "binary helix" busy animation
+      (`Gs2dScreen::playAnim`, enabled by `openForSaving`) appears, as designed.
+- [x] Manual save to the memory card on the Slim (user, 2026-12-16): created
+      `mc0:ScummVM/` with `ScummVM.INI`, `icon.sys`, `ScummVM.icn` and
+      `tentacle-mac/` holding the save.
+- [x] Loading a save back in-game (Slim, user)
+- [x] BIOS browser shows the `ScummVM` icon (Slim, user)
+- [x] Quit from the launcher GUI launches the exit ELF (PCSX2: `exit_elf=mass:/EXIT.ELF`
+      booted with `argv[0]: "mass:/EXIT.ELF"`). The browser fallback reaches `rom0:OSDSYS`.
+- [ ] Quit launches `mc0:/BOOT/BOOT.ELF` on the Slim
 - [ ] Real hardware: USB (FAT32 + exFAT), MX4SIO, MMCE, iLink
 
 ## Known issues carried over from 1.7.0 (not changed yet)
-- `Ps2File::write()` buffers the whole file in a 128 KB cache buffer, so a
-  larger save would overflow it.
+- `mc0:` saves get no per-game `icon.sys`. Only `mc0:ScummVM/` has one
+  (Stage 4 adds per-title icons).
 - `Gs2dScreen` reads `rom0:ROMVER` for the BIOS region. PAL/NTSC
   auto-detection is unchanged.

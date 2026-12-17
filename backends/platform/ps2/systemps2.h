@@ -48,6 +48,7 @@ class OSystem_PS2 : public EventsBaseBackend, public PaletteManager {
 public:
 	OSystem_PS2(const char *elfPath);
 	const char *getBootPath(void) const { return _bootPath; }
+	virtual void initBackend();
 	virtual ~OSystem_PS2(void);
 	virtual void initSize(uint width, uint height, const Graphics::PixelFormat *format);
 
@@ -162,6 +163,7 @@ private:
 	static const GraphicsMode _graphicsMode;
 
 	int _bootDevice;
+	char _exitElf[128]; // exit_elf setting, cached: ConfMan is gone by quit()
 	char *_bootPath;
 	char *_configFile;
 };

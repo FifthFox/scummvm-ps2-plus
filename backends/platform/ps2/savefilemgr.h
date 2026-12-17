@@ -45,6 +45,8 @@ public:
 
 private:
 	bool mcCheck(const char *dir);
+	Common::String getSavePath();
+	Common::String _defaultSavePath;
 	void mcSplit(char *full, char *game, char *ext);
 
 	int _sema;

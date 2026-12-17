@@ -28,6 +28,7 @@
 
 #include <kernel.h>
 #include "backends/platform/ps2/systemps2.h"
+#include "backends/platform/ps2/ps2debug.h"
 
 void OSystem_PS2::initMutexes(void) {
 	ee_sema_t newSema;
@@ -54,6 +55,9 @@ OSystem::MutexRef OSystem_PS2::createMutex(void) {
 		newSema.max_count = 1;
 		mutex->sema = CreateSema(&newSema);
 		mutex->owner = mutex->count = 0;
+#ifdef PS2PLUS_WATCHDOG
+		sioprintf("WD mutex sema %d (slot %d)\n", mutex->sema, (int)(mutex - _mutex));
+#endif
 	} else
 		printf("OSystem_PS2::createMutex: ran out of Mutex slots!\n");
 	SignalSema(_mutexSema);

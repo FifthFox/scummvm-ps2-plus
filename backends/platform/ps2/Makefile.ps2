@@ -25,6 +25,10 @@ GAME_TITLE ?= scummvm
 USB_INPUT ?= 0
 # Debug build (-g, LOGORRHEIC console output).
 ENABLE_DEBUG ?= 0
+# DEV_CONSOLE=1: keep ScummVM's command line and debug()/warning() output (to SIO)
+DEV_CONSOLE ?= 0
+# ELF launched on quit if present (mc0: or mc1:); empty = back to the PS2 browser
+EXIT_ELF ?= mc0:/BOOT/BOOT.ELF
 VERBOSE_BUILD ?= 0
 USE_LIBMAD ?= 1
 USE_VORBIS ?= 1
@@ -123,7 +127,14 @@ DEFINES  = -D_EE -D__PLAYSTATION2__ -DUSE_ZLIB -DFORCE_RTL -DNO_ADAPTOR
 # The backend talks to fileXio directly (asynchronous I/O); see asyncfio.cpp
 DEFINES += -DNEWLIB_PORT_AWARE
 DEFINES += -DDATA_PATH=\"host:data\"
-DEFINES += -DDISABLE_SAVEGAME_SORTING -DDISABLE_TEXT_CONSOLE -DDISABLE_COMMAND_LINE
+DEFINES += -DPS2PLUS_EXIT_ELF=\"$(EXIT_ELF)\"
+DEFINES += -DDISABLE_SAVEGAME_SORTING
+ifneq ($(DEV_CONSOLE),1)
+DEFINES += -DDISABLE_TEXT_CONSOLE -DDISABLE_COMMAND_LINE
+else
+DEFINES += -DPS2PLUS_WATCHDOG
+LDFLAGS += -Wl,--wrap=CreateSema -Wl,--wrap=sceSifCallRpc
+endif
 DEFINES += -DDISABLE_DOSBOX_OPL -DDISABLE_SID -DDISABLE_NES_APU
 
 # "." first: the build dir holds generated engines/plugins_table.h and ps2plus_config.h
@@ -150,7 +161,7 @@ DEFINES += -DUSE_VORBIS
 LIBS    += -lvorbisfile -lvorbis -logg
 endif
 
-PS2LIBS  = -lmc -lpad -lmouse -lkbd -laudsrv -lcdvd -lfileXio -lpatches -lpoweroff -lhdd
+PS2LIBS  = -lelf-loader -lmc -lpad -lmouse -lkbd -laudsrv -lcdvd -lfileXio -lpatches -lpoweroff -lhdd
 PS2LIBS += -lz -lstdc++ -lm -lc -lkernel
 LIBS    += $(PS2LIBS)
 

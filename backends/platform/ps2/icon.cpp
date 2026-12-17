@@ -32,7 +32,14 @@
 #include <sjis.h>
 #include "icon.h"
 
-const char _info[] = "ScummVM\nFolder";
+// ScummVM-PS2+: the BIOS browser shows the title as two lines. 1.7.0 passed
+// "ScummVM\nFolder" to strcpy_sjis(), which has no mapping for '\n' (it
+// became the invalid SJIS code 0x8229), and set the line break to the odd
+// byte offset 15. The browser then listed the folder as "Corrupted Data".
+// The lines are now converted separately and the break sits at byte
+// 2 * strlen(line 1).
+const char _infoLine1[] = "ScummVM";
+const char _infoLine2[] = "Folder";
 
 const iconIVECTOR _bgcolor[4] = {
 	{  68,  23, 116,  0 }, // top left
@@ -961,12 +968,12 @@ uint16 PS2Icon::decompressData(uint16 **data) {
 }
 
 void PS2Icon::setup(mcIcon *icon) {
-	char title[256];
 	memset(icon, 0, sizeof(mcIcon));
 	memcpy(icon->head, "PS2D", 4);
-	icon->nlOffset = strlen(_info) + 1;
-	strcpy(title, _info);
-	strcpy_sjis((short *)&(icon->title), title);
+	short *sjisTitle = (short *)&(icon->title);
+	int len1 = strcpy_sjis(sjisTitle, _infoLine1);
+	strcpy_sjis(sjisTitle + len1, _infoLine2);
+	icon->nlOffset = len1 * 2; // byte offset of line 2 (2-byte SJIS chars)
 	icon->trans = 0x10;
 	memcpy(icon->bgCol, _bgcolor, sizeof(_bgcolor));
 	memcpy(icon->lightDir, _lightdir, sizeof(_lightdir));

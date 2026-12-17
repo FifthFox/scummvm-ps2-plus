@@ -57,7 +57,8 @@ Ps2File::Ps2File() {
 	_eof = false;
 	_err = false;
 
-	_cacheBuf = (uint8 *)memalign(64, CACHE_SIZE * 2);
+	_bufSize = CACHE_SIZE * 2;
+	_cacheBuf = (uint8 *)memalign(64, _bufSize);
 
 	_cacheOpRunning = 0;
 	_filePos = _physFilePos = _cachePos = 0;
@@ -100,9 +101,17 @@ Ps2File::~Ps2File() {
 
 bool Ps2File::open(const char *name, int mode) {
 #if 1
+	// ScummVM-PS2+: mcman ignores O_TRUNC, so rewriting a file that got
+	// shorter (ScummVM.ini, icon files, saves) left stale bytes at its end.
+	// Remove it first; FatFs-based devices also honour O_TRUNC.
+	if (mode & O_TRUNC)
+		fio.remove(name);
 	_fd = fio.open(name, mode);
 
 	dbg_printf("open %s [%d]\n", name, _fd);
+#ifdef PS2PLUS_WATCHDOG
+	sioprintf("WD file sema %d fd %d %s\n", _sema, _fd, name);
+#endif
 
 	if (_fd >= 0) {
 		_mode = mode;
@@ -429,6 +438,27 @@ uint32 Ps2File::write(const void *src, uint32 len) {
 	WaitSema(_sema);
 #endif
 
+	// ScummVM-PS2+: writes are buffered whole and flushed on close. 1.7.0
+	// copied into the fixed 128 KB buffer without a bounds check, so a larger
+	// savegame overwrote the heap. Grow the buffer instead.
+	if (_filePos + len > _bufSize) {
+		uint32 newSize = _bufSize * 2;
+		while (newSize < _filePos + len)
+			newSize *= 2;
+		uint8 *newBuf = (uint8 *)memalign(64, newSize);
+		if (!newBuf) {
+			_err = true;
+#ifdef __PS2_FILE_SEMA__
+			SignalSema(_sema);
+#endif
+			return 0;
+		}
+		memcpy(newBuf, _cacheBuf, _filePos);
+		free(_cacheBuf);
+		_cacheBuf = newBuf;
+		_bufSize = newSize;
+	}
+
 	memcpy(&_cacheBuf[_filePos], src, len);
 	_filePos += len;
 
@@ -443,7 +473,7 @@ uint32 Ps2File::write(const void *src, uint32 len) {
 PS2FileStream *PS2FileStream::makeFromPath(const Common::String &path, bool writeMode) {
 	Ps2File *file = new Ps2File();
 
-	int mode = writeMode ? (O_WRONLY | O_CREAT) : O_RDONLY;
+	int mode = writeMode ? (O_WRONLY | O_CREAT | O_TRUNC) : O_RDONLY;
 
 	if (file->open(path.c_str(), mode))
 		return new PS2FileStream(file);
@@ -514,7 +544,7 @@ FILE *ps2_fopen(const char *fname, const char *mode) {
 	if (mode[0] == 'r' && mode [1] == 'w')
 		_mode = O_RDWR;
 	else if (mode[0] == 'w')
-		_mode = O_WRONLY | O_CREAT;
+		_mode = O_WRONLY | O_CREAT | O_TRUNC;
 	else if (mode[0] == 'a')
 		_mode = O_RDWR | O_CREAT | O_APPEND;
 

@@ -37,6 +37,7 @@
 
 #include "asyncfio.h"
 #include "savefilemgr.h"
+#include "systemps2.h"
 #include "Gs2dScreen.h"
 #include "ps2temp.h"
 #include "ps2debug.h"
@@ -50,6 +51,32 @@ Ps2SaveFileManager::Ps2SaveFileManager(OSystem_PS2 *system, Gs2dScreen *screen) 
 
 Ps2SaveFileManager::~Ps2SaveFileManager() {
 
+}
+
+// ScummVM-PS2+: 1.7.0 had no default save path. With "savepath" unset the
+// root node was used, getChild() failed, and every save (including
+// autosaves) ended in "Failed to save game state". Default to the memory
+// card (mapped below to mc0:ScummVM/<game>/<slot>.sav). Without a usable
+// (present and formatted) card, use SAVES/ next to the ELF on writable media.
+Common::String Ps2SaveFileManager::getSavePath() {
+	Common::String path = ConfMan.get("savepath");
+	if (!path.empty())
+		return path;
+
+	if (_defaultSavePath.empty()) {
+		OSystem_PS2 *sys = (OSystem_PS2 *)g_system;
+		const char *boot = sys->getBootPath();
+		PS2Device dev = _getDev(boot);
+		if (sys->mcPresent() || !(dev == USB_DEV || dev == HD_DEV || dev == MMCE_DEV || dev == HOST_DEV)) {
+			_defaultSavePath = "mc0:ScummVM/";
+		} else {
+			Common::String dir = Common::String(boot) + "SAVES";
+			fio.mkdir(dir.c_str()); // fails harmlessly if it exists
+			_defaultSavePath = dir + "/";
+		}
+		sioprintf("Default save path: %s\n", _defaultSavePath.c_str());
+	}
+	return _defaultSavePath;
 }
 
 
@@ -87,7 +114,7 @@ void Ps2SaveFileManager::mcSplit(char *full, char *game, char *ext) {
 }
 
 Common::InSaveFile *Ps2SaveFileManager::openForLoading(const Common::String &filename) {
-	Common::FSNode savePath(ConfMan.get("savepath")); // TODO: is this fast?
+	Common::FSNode savePath(getSavePath());
 	Common::SeekableReadStream *sf;
 
 	if (!savePath.exists() || !savePath.isDirectory())
@@ -149,7 +176,7 @@ Common::InSaveFile *Ps2SaveFileManager::openForLoading(const Common::String &fil
 }
 
 Common::OutSaveFile *Ps2SaveFileManager::openForSaving(const Common::String &filename, bool compress) {
-	Common::FSNode savePath(ConfMan.get("savepath")); // TODO: is this fast?
+	Common::FSNode savePath(getSavePath());
 	Common::WriteStream *sf;
 
 	dbg_printf("openForSaving : %s\n", filename.c_str());
@@ -200,7 +227,7 @@ Common::OutSaveFile *Ps2SaveFileManager::openForSaving(const Common::String &fil
 }
 
 bool Ps2SaveFileManager::removeSavefile(const Common::String &filename) {
-	Common::FSNode savePath(ConfMan.get("savepath")); // TODO: is this fast?
+	Common::FSNode savePath(getSavePath());
 	Common::FSNode file;
 
 	if (!savePath.exists() || !savePath.isDirectory())
@@ -233,7 +260,7 @@ bool Ps2SaveFileManager::removeSavefile(const Common::String &filename) {
 }
 
 Common::StringArray Ps2SaveFileManager::listSavefiles(const Common::String &pattern) {
-	Common::FSNode savePath(ConfMan.get("savepath")); // TODO: is this fast?
+	Common::FSNode savePath(getSavePath());
 	Common::String _dir;
 	Common::String search;
 	bool _mc = (_getDev(savePath) == MC_DEV);

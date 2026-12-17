@@ -75,6 +75,7 @@ private:
 
 
 	uint8 *_cacheBuf;
+	uint32 _bufSize; // allocated size of _cacheBuf (grows for writes)
 	bool _cacheOpRunning;
 	uint32 _physFilePos;
 	uint32 _bytesInCache, _cacheOfs;

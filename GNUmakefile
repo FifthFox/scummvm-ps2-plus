@@ -14,6 +14,11 @@
 # embedded IRX objects). The finished ELF is copied to ./SCUMM.ELF.
 # BUILDDIR and OUTPUT may be overridden (used by per-game profiles, Stage 4).
 #
+# PACK=1 (default): ./SCUMM.ELF is stripped and lzma-packed with ps2-packer
+# (24 MB -> ~4.5 MB), so the loader reads far less over the PS2's USB 1.1
+# port. The unpacked, unstripped ELF stays in build/<ENGINES>/SCUMM.ELF for
+# `make size` and addr2line. PACK=0 copies the unpacked ELF instead.
+#
 # This program is free software; you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by the Free
 # Software Foundation; either version 2 of the License, or (at your option)
@@ -24,6 +29,8 @@ ENGINES    ?= all
 GAME_TITLE ?= scummvm
 BUILDDIR   ?= build/$(ENGINES)
 OUTPUT     ?= SCUMM.ELF
+PACK       ?= 1
+EE_PREFIX  ?= mips64r5900el-ps2-elf-
 ISO_DIR    ?= build/iso-root
 ISO_OUT    ?= SCUMM-$(GAME_TITLE).iso
 
@@ -38,8 +45,15 @@ all: elf
 elf:
 	@mkdir -p $(BUILDDIR)
 	@$(PS2MAKE) SCUMM.ELF
+ifeq ($(PACK),1)
+	@$(EE_PREFIX)strip -o $(BUILDDIR)/SCUMM-stripped.ELF $(BUILDDIR)/SCUMM.ELF
+	@rm -f $(OUTPUT)
+	@ps2-packer $(BUILDDIR)/SCUMM-stripped.ELF $(OUTPUT) > /dev/null
+	@echo "Built $(OUTPUT) (stripped + packed)  [STORAGE=$(STORAGE) ENGINES=$(ENGINES) GAME_TITLE=$(GAME_TITLE)]"
+else
 	@cp $(BUILDDIR)/SCUMM.ELF $(OUTPUT)
 	@echo "Built $(OUTPUT)  [STORAGE=$(STORAGE) ENGINES=$(ENGINES) GAME_TITLE=$(GAME_TITLE)]"
+endif
 
 size strip:
 	@$(PS2MAKE) $@
