@@ -1,0 +1,61 @@
+# ScummVM-PS2+ top-level entry point.
+#
+# GNU make reads this file in preference to the upstream configure-based
+# "Makefile", so a plain `make` in this directory builds the PS2 target:
+#
+#   docker run --rm -v "$PWD:/src" -w /src ps2dev-build make -j6
+#   make STORAGE=mx4sio            # other storage driver profiles
+#   make ENGINES=scumm             # SCUMM-only engine set
+#   make STORAGE=iso GAME_TITLE=x  # then `make iso` on the host (xorriso)
+#   make clean | distclean
+#
+# Objects go to build/<ENGINES>/ (shared by all STORAGE profiles: switching
+# profile only rebuilds the few files that include ps2plus_config.h, plus the
+# embedded IRX objects). The finished ELF is copied to ./SCUMM.ELF.
+# BUILDDIR and OUTPUT may be overridden (used by per-game profiles, Stage 4).
+#
+# This program is free software; you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the Free
+# Software Foundation; either version 2 of the License, or (at your option)
+# any later version.
+
+STORAGE    ?= usb
+ENGINES    ?= all
+GAME_TITLE ?= scummvm
+BUILDDIR   ?= build/$(ENGINES)
+OUTPUT     ?= SCUMM.ELF
+ISO_DIR    ?= build/iso-root
+ISO_OUT    ?= SCUMM-$(GAME_TITLE).iso
+
+SRCROOT := $(CURDIR)
+PS2MAKE  = $(MAKE) --no-print-directory -C $(BUILDDIR) -f $(SRCROOT)/backends/platform/ps2/Makefile.ps2 \
+           srcdir=$(SRCROOT) STORAGE=$(STORAGE) ENGINES=$(ENGINES) GAME_TITLE=$(GAME_TITLE)
+
+.PHONY: all elf clean distclean size strip iso
+
+all: elf
+
+elf:
+	@mkdir -p $(BUILDDIR)
+	@$(PS2MAKE) SCUMM.ELF
+	@cp $(BUILDDIR)/SCUMM.ELF $(OUTPUT)
+	@echo "Built $(OUTPUT)  [STORAGE=$(STORAGE) ENGINES=$(ENGINES) GAME_TITLE=$(GAME_TITLE)]"
+
+size strip:
+	@$(PS2MAKE) $@
+
+clean:
+	rm -rf $(BUILDDIR) $(OUTPUT)
+
+distclean:
+	rm -rf build SCUMM.ELF *.iso
+
+# ISO packaging (host side, needs xorriso). Build the ELF first with STORAGE=iso.
+iso:
+	@test -f $(OUTPUT) || (echo "Build $(OUTPUT) with STORAGE=iso first" && exit 1)
+	rm -rf $(ISO_DIR) && mkdir -p $(ISO_DIR)
+	cp $(OUTPUT) $(ISO_DIR)/SCUMM.ELF
+	printf 'BOOT2 = cdrom0:\\SCUMM.ELF;1\r\nVER = 1.00\r\nVMODE = NTSC\r\n' > $(ISO_DIR)/SYSTEM.CNF
+	@if [ -d game ]; then cp -R game $(ISO_DIR)/GAME; fi
+	xorriso -as mkisofs -iso-level 1 -o $(ISO_OUT) -V "$(GAME_TITLE)" $(ISO_DIR)
+	@echo "Created $(ISO_OUT)"

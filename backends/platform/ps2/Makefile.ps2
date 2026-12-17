@@ -1,0 +1,210 @@
+# ScummVM-PS2+ makefile (modern ps2sdk, mips64r5900el-ps2-elf toolchain)
+#
+# Normally invoked through the top-level GNUmakefile, which runs it inside an
+# out-of-tree build directory with srcdir pointing at the source root:
+#
+#   make [STORAGE=usb|mx4sio|mmce|ilink|ata|mc|iso] [ENGINES=all|scumm]
+#        [GAME_TITLE=scummvm] [USB_INPUT=0|1] [ENABLE_DEBUG=0|1]
+#
+# This program is free software; you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the Free
+# Software Foundation; either version 2 of the License, or (at your option)
+# any later version.
+
+# ---------------------------------------------------------------------
+# Build options
+# ---------------------------------------------------------------------
+
+# Storage driver profile: selects which IOP modules are embedded and loaded.
+STORAGE ?= usb
+# Engine set: "all" = every engine the 1.7.0 PS2 port shipped, "scumm" = SCUMM only.
+ENGINES ?= all
+# Fallback save/config folder id (used by single-game builds, Stage 4).
+GAME_TITLE ?= scummvm
+# Embed USB mouse/keyboard drivers (needs usbd, so only meaningful for STORAGE=usb).
+USB_INPUT ?= 0
+# Debug build (-g, LOGORRHEIC console output).
+ENABLE_DEBUG ?= 0
+VERBOSE_BUILD ?= 0
+USE_LIBMAD ?= 1
+USE_VORBIS ?= 1
+
+VALID_STORAGE := usb mx4sio mmce ilink ata mc iso
+ifeq ($(filter $(STORAGE),$(VALID_STORAGE)),)
+$(error STORAGE=$(STORAGE) is not one of: $(VALID_STORAGE))
+endif
+
+# ---------------------------------------------------------------------
+# Engines (static plugins only: the ELF plugin loader needs crt0.o and
+# custom linker scripts that the modern toolchain no longer provides)
+# ---------------------------------------------------------------------
+ENABLED = STATIC_PLUGIN
+
+ifeq ($(ENGINES),all)
+ENABLE_AGI = $(ENABLED)
+ENABLE_AGOS = $(ENABLED)
+ENABLE_AGOS2 = 1
+ENABLE_CGE = $(ENABLED)
+ENABLE_CINE = $(ENABLED)
+ENABLE_COMPOSER = $(ENABLED)
+ENABLE_CRUISE = $(ENABLED)
+ENABLE_DRACI = $(ENABLED)
+ENABLE_DRASCULA = $(ENABLED)
+ENABLE_DREAMWEB = $(ENABLED)
+ENABLE_GOB = $(ENABLED)
+ENABLE_GROOVIE = $(ENABLED)
+ENABLE_HUGO = $(ENABLED)
+ENABLE_KYRA = $(ENABLED)
+ENABLE_LOL = 1
+ENABLE_EOB = 1
+ENABLE_LURE = $(ENABLED)
+ENABLE_MADE = $(ENABLED)
+ENABLE_MOHAWK = $(ENABLED)
+ENABLE_MORTEVIELLE = $(ENABLED)
+ENABLE_NEVERHOOD = $(ENABLED)
+ENABLE_PARALLACTION = $(ENABLED)
+ENABLE_QUEEN = $(ENABLED)
+ENABLE_SAGA = $(ENABLED)
+ENABLE_IHNM = 1
+ENABLE_SCI = $(ENABLED)
+ENABLE_SKY = $(ENABLED)
+ENABLE_SWORD1 = $(ENABLED)
+ENABLE_SWORD2 = $(ENABLED)
+ENABLE_TEENAGENT = $(ENABLED)
+ENABLE_TINSEL = $(ENABLED)
+ENABLE_TOLTECS = $(ENABLED)
+ENABLE_TOON = $(ENABLED)
+ENABLE_TOUCHE = $(ENABLED)
+ENABLE_TSAGE = $(ENABLED)
+ENABLE_TUCKER = $(ENABLED)
+endif
+# SCUMM is part of every engine set.
+ENABLE_SCUMM = $(ENABLED)
+ENABLE_SCUMM_7_8 = 1
+ENABLE_HE = 1
+
+# ---------------------------------------------------------------------
+# Toolchain
+# ---------------------------------------------------------------------
+ifeq ($(PS2SDK),)
+$(error $$(PS2SDK) needs to be set (build inside the ps2dev-build container))
+endif
+
+srcdir ?= ../../..
+VPATH = $(srcdir)
+EXECUTABLE = SCUMM.ELF
+PS2_DIR = $(srcdir)/backends/platform/ps2
+
+EE_PREFIX = mips64r5900el-ps2-elf-
+CC      = $(EE_PREFIX)gcc
+CXX     = $(EE_PREFIX)g++
+LD      = $(EE_PREFIX)g++
+AS      = $(EE_PREFIX)gcc
+AR      = $(EE_PREFIX)ar cr
+RANLIB  = $(EE_PREFIX)ranlib
+STRIP   = $(EE_PREFIX)strip
+BIN2C   = $(PS2SDK)/bin/bin2c
+MKDIR   = mkdir -p
+RM      = rm -f
+RM_REC  = rm -rf
+HAVE_GCC3 = true
+DEPDIR  = .deps
+CXX_UPDATE_DEP_FLAG = -MMD -MF "$(*D)/$(DEPDIR)/$(*F).d" -MQ "$@" -MP
+
+# -G0: no gp-relative small data (a big static ELF overflows the 64 KiB gp window).
+# The 1.7.0 sources are pre-C++11; build them as gnu++98 so common/c++11-compat.h
+# keeps providing nullptr/override, and old idioms (register, etc.) stay legal.
+FLAGS    = -G0 -Wall -Wno-multichar -Wno-unknown-pragmas -Wno-unused-parameter -Wno-long-long
+FLAGS   += -fno-strict-aliasing
+CFLAGS   = $(FLAGS) -std=gnu99
+CXXFLAGS = $(FLAGS) -std=gnu++98 -fno-exceptions -fno-rtti -Wno-non-virtual-dtor -Wno-reorder -Wno-template-id-cdtor
+
+DEFINES  = -D_EE -D__PLAYSTATION2__ -DUSE_ZLIB -DFORCE_RTL -DNO_ADAPTOR
+# The backend talks to fileXio directly (asynchronous I/O); see asyncfio.cpp
+DEFINES += -DNEWLIB_PORT_AWARE
+DEFINES += -DDATA_PATH=\"host:data\"
+DEFINES += -DDISABLE_SAVEGAME_SORTING -DDISABLE_TEXT_CONSOLE -DDISABLE_COMMAND_LINE
+DEFINES += -DDISABLE_DOSBOX_OPL -DDISABLE_SID -DDISABLE_NES_APU
+
+# "." first: the build dir holds generated engines/plugins_table.h and ps2plus_config.h
+INCDIR   := . $(srcdir) $(srcdir)/engines $(PS2SDK)/ee/include $(PS2SDK)/common/include $(PS2SDK)/ports/include
+INCLUDES := $(addprefix -I, $(INCDIR))
+# Must be a simply-expanded variable: rules.mk appends $(MODULE_OBJS-$(MODULE)),
+# which a recursive "+=" would only expand once, for the last module.
+MODULE_DIRS := ./
+
+ifeq ($(ENABLE_DEBUG),1)
+DEFINES += -D__PS2_DEBUG__ -DLOGORRHEIC
+FLAGS   += -O1 -g
+else
+DEFINES += -DRELEASE_BUILD
+FLAGS   += -O2
+endif
+
+ifeq ($(USE_LIBMAD),1)
+DEFINES += -DUSE_MAD
+LIBS    += -lmad
+endif
+ifeq ($(USE_VORBIS),1)
+DEFINES += -DUSE_VORBIS
+LIBS    += -lvorbisfile -lvorbis -logg
+endif
+
+PS2LIBS  = -lmc -lpad -lmouse -lkbd -laudsrv -lcdvd -lfileXio -lpatches -lpoweroff -lhdd
+PS2LIBS += -lz -lstdc++ -lm -lc -lkernel
+LIBS    += $(PS2LIBS)
+
+LDFLAGS += -T$(PS2SDK)/ee/startup/linkfile -L$(PS2SDK)/ee/lib -L$(PS2SDK)/ports/lib -Wl,-zmax-page-size=128
+
+# ---------------------------------------------------------------------
+# Stage 1b: embedded IOP modules per STORAGE profile.
+# Order matters: modules are executed on the IOP in exactly this order.
+# Each name is a file in $(PS2SDK)/iop/irx/ ("-" becomes "_" in C symbols).
+# bdmfs_fatfs provides both FAT32 and exFAT on top of bdm.
+# ---------------------------------------------------------------------
+IRX_COMMON := iomanX fileXio sio2man mcman mcserv padman libsd audsrv
+IRX_usb    := bdm bdmfs_fatfs usbd usbmass_bd
+IRX_mx4sio := bdm bdmfs_fatfs mx4sio_bd
+IRX_mmce   := mmceman
+IRX_ilink  := bdm bdmfs_fatfs iLinkman IEEE1394_bd
+IRX_ata    := poweroff ps2dev9 bdm bdmfs_fatfs ata_bd ps2hdd-bdm ps2fs
+IRX_mc     :=
+IRX_iso    := cdfs
+
+IRX_MODULES := $(IRX_COMMON) $(IRX_$(STORAGE))
+ifeq ($(USB_INPUT),1)
+ifeq ($(STORAGE),usb)
+IRX_MODULES += ps2mouse ps2kbd
+DEFINES += -DPS2PLUS_USB_INPUT
+endif
+endif
+
+irx_sym = $(subst -,_,$(1))
+IRX_OBJS := $(foreach m,$(IRX_MODULES),irx/$(call irx_sym,$(m))_irx.o)
+
+irx/%_irx.c:
+	$(QUIET)$(MKDIR) irx
+	$(QUIET)$(BIN2C) $(PS2SDK)/iop/irx/$(subst ps2hdd_bdm,ps2hdd-bdm,$*).irx $@ $*_irx
+
+# ---------------------------------------------------------------------
+# Generated files (rewritten only when their content changes)
+# ---------------------------------------------------------------------
+$(shell sh $(PS2_DIR)/gen-engines.sh $(srcdir) .)
+
+$(shell sh $(PS2_DIR)/gen-config.sh ps2plus_config.h $(STORAGE) $(GAME_TITLE) $(foreach m,$(IRX_MODULES),$(call irx_sym,$(m))))
+
+BACKEND := ps2
+MODULES += backends/platform/ps2
+OBJS := $(IRX_OBJS)
+
+# backends/module.mk adds backends/fs/ps2 + backends/platform/ps2 for BACKEND=ps2
+include $(srcdir)/Makefile.common
+
+.PHONY: plugins strip size
+plugins:
+
+strip: $(EXECUTABLE)
+	$(STRIP) -s -o SCUMM_stripped.ELF $(EXECUTABLE)
+
+size: $(EXECUTABLE)
+	$(EE_PREFIX)size $(EXECUTABLE)
