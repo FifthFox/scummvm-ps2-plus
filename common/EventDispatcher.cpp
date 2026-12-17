@@ -130,6 +130,14 @@ void EventDispatcher::unregisterObserver(EventObserver *obs) {
 	}
 }
 
+void EventDispatcher::clearEvents() {
+	Event event;
+
+	for (List<SourceEntry>::iterator i = _sources.begin(); i != _sources.end(); ++i) {
+		while (i->source->pollEvent(event)) {}
+	}
+}
+
 void EventDispatcher::dispatchEvent(const Event &event) {
 	for (List<ObserverEntry>::iterator i = _observers.begin(); i != _observers.end(); ++i) {
 		if (i->observer->notifyEvent(event))

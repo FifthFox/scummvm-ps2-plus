@@ -1,0 +1,91 @@
+Rebel Assault engine for ScummVM-PS2+
+=====================================
+
+Plays Star Wars: Rebel Assault ("rebel1") and Star Wars: Rebel Assault II:
+The Hidden Empire ("rebel2") on the ScummVM 1.7.0-based PS2 port.
+
+In current ScummVM both games are part of the SCUMM engine
+(engines/scumm/insane/rebel*, engines/scumm/smush). That code depends on the
+modern SCUMM engine and on core APIs that ScummVM 1.7.0 does not have, so it
+cannot be dropped into the 1.7.0 SCUMM engine. Instead this directory is a
+separate engine plugin ("REBEL") that carries the Rebel code and a slim
+stand-in for the few ScummEngine members it uses.
+
+Provenance
+----------
+Imported from scummvm-current (master, commit 6a492e54, 2026-12-14),
+engines/scumm/:
+
+  insane/insane.h, insane/highscores.h, insane/saveload.{h,cpp}
+  insane/rebel/*, insane/rebel1/*, insane/rebel2/* (not insane/rebel2/psx)
+  smush/* (not codec47ARM.s), smush/rebel/*
+  nut_renderer.{h,cpp}, charset_v7.h, string_v7.{h,cpp}, bomp.{h,cpp}
+
+Mechanical renames: namespace Scumm -> Rebel, #include "scumm/..." ->
+"rebel/...", SCUMM_*_H guards -> REBEL_*_H. Upstream copyright and GPL headers
+are kept. Hand edits in imported files are marked "ScummVM-PS2+".
+
+Files written for this port
+---------------------------
+  scumm.h, scumm_v7.h, engine.cpp  Slim ScummEngine / ScummEngine_v7: screen,
+                                   input, files, saves, game start-up.
+  detection.cpp                    MetaEngine and detection by file layout.
+  file.h                           ScummFile on top of Common::File; accepts
+                                   ISO 9660 ";1" file names.
+  compat.h                         Common::Path, scaleBlit, sprintf_s and other
+                                   small APIs missing from 1.7.0
+                                   (force-included for this module).
+  shim/                            Headers named like current ScummVM's
+                                   (common/path.h, graphics/blit.h, ...).
+  insane/insane_base.cpp           The Insane base-class methods Rebel uses
+                                   (upstream keeps them with Full Throttle).
+  sound.h, imuse_digi/, imuse/, macgui/, actor.h, resource.h, util.h
+                                   Empty or no-op stand-ins for SCUMM
+                                   subsystems the Rebel games do not use.
+
+The module is compiled with -std=gnu++14 (module.mk); the rest of the 1.7.0
+tree stays on gnu++98. Additive backports to the core, needed by this engine:
+common/events.h (joystick / custom-action event fields, clearEvents,
+purge*Events), common/system.h (kFeatureTouchscreen, lockMouse) and
+graphics/cursorman (setDefaultArrowCursor).
+
+Supported releases
+------------------
+  rebel1  DOS CD     (ASSAULT.EXE + OPEN/)
+  rebel1  Mac CD     ("Rebel Assault" or "Rebel Assault PowerPC" + REBEL/)
+  rebel2  DOS CD     (REBEL2.EXE + SYSTM/)
+
+Not supported: the demos (not in the detection table yet), Rebel Assault II
+for Mac (needs the SCUMM Mac container reader; insane/rebel2/mac_archive.cpp
+is not built) and Rebel Assault II for PlayStation (upstream sub-engine with
+3D and 16-bit graphics). Upstream marks both games as testing.
+
+Controls on the PS2 pad
+-----------------------
+The backend's pointer emulation drives the games like a mouse: the D-pad moves
+the pointer (aim / menu selection), Cross is fire / select (left button) and
+Circle is the right button. Keyboard keys follow upstream's default bindings
+(arrows / keypad aim, Enter fire, Tab switch weapon, Esc skip).
+
+RA1 only (ScummVM-PS2+ addition): Select (which the backend sends as the '1'
+key, so '1' on a keyboard works too) toggles Y-axis inversion at any time
+outside the front-end menus, with a two-second "Y AXIS IS INVERTED / NORMAL"
+notice. The setting is stored as rebel1_y_flip, shared with the game's own
+Options screen and the launcher's "Invert Y axis" checkbox, and kept between
+sessions (upstream resets it on every start).
+
+The RA1 main menu's "EXIT TO DOS" item is shown as "EXIT" and returns to the
+ScummVM launcher (the PS2 build uses FORCE_RTL), saving settings first.
+A "LOAD GAME" item (second on the menu) opens ScummVM's save list and resumes
+the chosen save; the original game had passcodes only.
+
+Game options
+------------
+Edit Game > Engine in the launcher offers upstream's options: "Unlock all
+levels" (rebel1_unlock_all / rebel2_unlock_all; adds a level-select entry to
+the game's main menu), "No damage" (rebel1_no_damage / rebel2_no_damage) and,
+for RA2, "Yoda mode". The same keys can be set in ScummVM.ini.
+
+Passcodes are typed with Left/Right/Enter keys, which the PS2 pad does not
+send (its D-pad moves the pointer), so entering one needs a USB keyboard.
+Level select needs only the pointer and Cross.

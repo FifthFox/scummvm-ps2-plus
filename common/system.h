@@ -314,7 +314,10 @@ public:
 		 *
 		 * This feature has no associated state.
 		 */
-		kFeatureDisplayLogFile
+		kFeatureDisplayLogFile,
+
+		/** ScummVM-PS2+: backported; never set by the PS2 backend. */
+		kFeatureTouchscreen
 	};
 
 	/**
@@ -853,6 +856,12 @@ public:
 	 * @param y		the new y position of the mouse
 	 */
 	virtual void warpMouse(int x, int y) = 0;
+
+	/**
+	 * ScummVM-PS2+: backported. Lock or unlock the mouse to the window;
+	 * a no-op on consoles. Returns the previous state.
+	 */
+	virtual bool lockMouse(bool lock) { return false; }
 
 	/**
 	 * Set the bitmap used for drawing the cursor.

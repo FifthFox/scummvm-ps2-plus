@@ -192,11 +192,52 @@ flag live in `backends/platform/ps2/Makefile.ps2` (`IRX_*`) and `irxboot.cpp`
 - Removed: `iop/CoDyVDfs`, `iop/rpckbd`, `cd.*`, `eecodyvdfs.*`, `rpckbd.*`,
   `Makefile.ps2.dev`.
 
+## Stage 2: Rebel Assault 1 & 2 (`engines/rebel/`)
+
+Current ScummVM plays both games inside its SCUMM engine
+(`engines/scumm/insane/rebel*`, `engines/scumm/smush/rebel`, about 30k lines).
+That code is built on the modern SCUMM engine (119k lines in 1.7.0, 265k now),
+the 2022 digital iMUSE rewrite, macgui, `Common::Path`, `PaletteManager` and
+`ManagedSurface`, so it cannot be merged into the 1.7.0 SCUMM engine piece by
+piece. Upstream also removed the PS2 backend, so a rebase was not an option
+either (decision, 2026-12-17: build the Rebel engine on its own).
+
+ScummVM-PS2+ therefore adds a separate engine plugin, `REBEL`
+(`engines/rebel/`, game ids `rebel1` / `rebel2`), next to the unchanged 1.7.0
+SCUMM engine:
+- The upstream Rebel, SMUSH and NUT code is imported almost verbatim from
+  `scummvm-current` (commit 6a492e54) into `namespace Rebel`, and the few hand
+  edits are marked `ScummVM-PS2+`. `engines/rebel/README` lists the files.
+- A slim `ScummEngine` / `ScummEngine_v7` (`scumm.h`, `scumm_v7.h`,
+  `engine.cpp`) provides the ~45 members the Rebel code uses (screen, mixer,
+  input, files, saves). Nothing SCUMM-script related is built.
+- Missing modern APIs are shimmed for this module only (`compat.h`, which is
+  force-included, and `shim/`). The module builds as `-std=gnu++14`, and the
+  rest of the tree stays on `gnu++98`.
+- Additive core backports: `common/events.h` (joystick/custom-action event
+  fields, `clearEvents`, `purge*Events`), `common/system.h`
+  (`kFeatureTouchscreen`, `lockMouse`), and `graphics/cursorman`
+  (`setDefaultArrowCursor`). Existing behaviour is unchanged.
+- Detection is by file layout (DOS `ASSAULT.EXE`+`OPEN/`, Mac
+  `Rebel Assault [PowerPC]`+`REBEL/`, RA2 DOS `REBEL2.EXE`+`SYSTM/`). Data
+  copied straight off a CD often keeps ISO 9660 `;1` suffixes
+  (`O1LOGO.ANM;1`). `ScummFile::open()` accepts them, so such copies work
+  as-is.
+- Input: the keymapper does not exist in 1.7.0, so `ScummEngine::parseEvents`
+  maps upstream's default keys to the Insane actions. On the pad, the D-pad
+  pointer and Cross/Circle act as the mouse, which is how both games aim.
+- Not supported: demos, Rebel Assault II for Mac (SCUMM Mac containers), and
+  Rebel Assault II for PSX.
+
 ## Footprint (all engines, `STORAGE=usb`)
 
 `mips64r5900el-ps2-elf-size SCUMM.ELF`: text 16,257,815 / data 352,672 /
 bss 738,376 = **17.35 MB**, loaded at 0x100000. That leaves about 14.5 MB of
 the 32 MB EE RAM for heap and stacks. `ENGINES=scumm`: 4.08 MB.
+
+With the Rebel engine (Stage 3, 2026-12-17): text 16,724,319 / data 361,312 /
+bss 746,568 = **17.83 MB** (+0.48 MB; the `engines/rebel` objects are 474 KB
+of text). That leaves about 14 MB of EE RAM. The packed `SCUMM.ELF` is 4.69 MB.
 
 ## Verification status
 
@@ -233,6 +274,21 @@ the 32 MB EE RAM for heap and stacks. `ENGINES=scumm`: 4.08 MB.
 - [x] BIOS browser shows the `ScummVM` icon (Slim, user)
 - [x] Quit from the launcher GUI launches the exit ELF (PCSX2: `exit_elf=mass:/EXIT.ELF`
       booted with `argv[0]: "mass:/EXIT.ELF"`). The browser fallback reaches `rom0:OSDSYS`.
+- [x] Stage 2/3 (2026-12-17): `make clean && make` (all engines + REBEL, usb)
+      gives zero errors, and all 7 STORAGE profiles link. `nm` shows the usb,
+      iso (cdfs + mc only) and mx4sio IRX sets as expected.
+- [x] PCSX2, DEV_CONSOLE build, `--path=mass:/rebel1/game/ rebel1` (Mac CD
+      data with ISO `;1` names): detected as Mac, `InsaneRebel1` starts, fonts
+      and SFX load, the LucasArts logo plays and the intro `O1OPEN.ANM`
+      follows. Main, timer and sound threads keep advancing over a 60 s run
+      with no exceptions. Upstream's SAUD interpreter logs "unknown
+      instruction at STRK offset N" for some audio scripts (an upstream
+      message; the code is unchanged).
+- [x] PCSX2, release `SCUMM.ELF` (usb): all 12 IRX load with `IOP=0` and
+      `mass0:` mounts.
+- [ ] Rebel Assault 1 interactive: launcher detection, menus, first flight
+      level, audio sync, save/load (user)
+- [ ] Rebel Assault II (no data available here yet)
 - [ ] Quit launches `mc0:/BOOT/BOOT.ELF` on the Slim
 - [ ] Real hardware: USB (FAT32 + exFAT), MX4SIO, MMCE, iLink
 

@@ -126,6 +126,12 @@ public:
 	void disableCursorPalette(bool disable);
 
 	/**
+	 * ScummVM-PS2+: backported. Set (or push) a built-in 8-bit arrow cursor
+	 * with its own palette.
+	 */
+	void setDefaultArrowCursor(bool push = false);
+
+	/**
 	 * Push a new cursor palette onto the stack, and set it in the backend.
 	 * The palette entries from 'start' till (start+num-1) will be replaced
 	 * so a full palette updated is accomplished via start=0, num=256.

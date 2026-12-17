@@ -72,7 +72,17 @@ enum EventType {
 	 * use events to ask for the save game dialog or to pause the engine.
 	 * An associated enumerated type can accomplish this.
 	 **/
-	EVENT_PREDICTIVE_DIALOG = 12
+	EVENT_PREDICTIVE_DIALOG = 12,
+
+	// ScummVM-PS2+: event types backported from current ScummVM for the
+	// Rebel Assault engine. The PS2 backend never emits them itself.
+	EVENT_RETURN_TO_LAUNCHER = EVENT_RTL,
+	EVENT_CUSTOM_ENGINE_ACTION_START = 30,
+	EVENT_CUSTOM_ENGINE_ACTION_END = 31,
+	EVENT_CUSTOM_BACKEND_ACTION_AXIS = 32,
+	EVENT_JOYAXIS_MOTION = 33,
+	EVENT_JOYBUTTON_DOWN = 34,
+	EVENT_JOYBUTTON_UP = 35
 
 #ifdef ENABLE_KEYMAPPER
 	,
@@ -90,6 +100,34 @@ enum EventType {
 };
 
 typedef uint32 CustomEventType;
+
+// ScummVM-PS2+: backported from current ScummVM (Rebel Assault engine).
+enum JoystickButton {
+	JOYSTICK_BUTTON_INVALID = -1,
+	JOYSTICK_BUTTON_A = 0,
+	JOYSTICK_BUTTON_B,
+	JOYSTICK_BUTTON_X,
+	JOYSTICK_BUTTON_Y
+};
+
+enum JoystickAxis {
+	JOYSTICK_AXIS_LEFT_STICK_X = 0,
+	JOYSTICK_AXIS_LEFT_STICK_Y,
+	JOYSTICK_AXIS_RIGHT_STICK_X,
+	JOYSTICK_AXIS_RIGHT_STICK_Y
+};
+
+enum {
+	JOYAXIS_MIN = -32768,
+	JOYAXIS_MAX = 32767
+};
+
+struct JoystickState {
+	byte axis;
+	int16 position;
+	byte button;
+	JoystickState() : axis(0), position(0), button(0) {}
+};
 /**
  * Data structure for an event. A pointer to an instance of Event
  * can be passed to pollEvent.
@@ -114,16 +152,18 @@ struct Event {
 	 */
 	Point mouse;
 
-#ifdef ENABLE_KEYMAPPER
-	// IMPORTANT NOTE: This is part of the WIP Keymapper. If you plan to use
-	// this, please talk to tsoliman and/or LordHoto.
+	// ScummVM-PS2+: always present (the 1.7.0 keymapper guarded it).
 	CustomEventType customType;
-#endif
 
-	Event() : type(EVENT_INVALID), synthetic(false) {
-#ifdef ENABLE_KEYMAPPER
+	/** Joystick data; only valid for joystick events. */
+	JoystickState joystick;
+
+	/** ScummVM-PS2+: backported; the PS2 backend leaves these at zero/false. */
+	Point relMouse;
+	bool kbdRepeat;
+
+	Event() : type(EVENT_INVALID), synthetic(false), kbdRepeat(false) {
 		customType = 0;
-#endif
 	}
 };
 
@@ -281,6 +321,9 @@ public:
 	 */
 	void dispatch();
 
+	/** ScummVM-PS2+: backported. Drops all pending events without dispatching them. */
+	void clearEvents();
+
 	/**
 	 * Registers an event mapper with the dispatcher.
 	 *
@@ -398,6 +441,10 @@ public:
 	 * - bit 1: right button up=0, down=1
 	 */
 	virtual int getButtonState() const = 0;
+
+	/** ScummVM-PS2+: backported no-ops; the PS2 queue is drained every frame. */
+	virtual void purgeMouseEvents() {}
+	virtual void purgeKeyboardEvents() {}
 
 	/** Get a bitmask with the current modifier state */
 	virtual int getModifierState() const = 0;
