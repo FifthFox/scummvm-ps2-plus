@@ -71,12 +71,12 @@ static const char *const kCharLayout[kCharRows] = {
 	"zxcvbnm,.?!/"
 };
 
-enum { kSpShift, kSpSpace, kSpDel, kSpEnter, kSpDone, kSpCount };
+enum { kSpShift, kSpSpace, kSpDel, kSpEnter, kSpCount };
 
 static const struct {
 	int col, width;
 } kSpecials[kSpCount] = {
-	{ 0, 3 }, { 3, 3 }, { 6, 2 }, { 8, 2 }, { 10, 2 }
+	{ 0, 3 }, { 3, 3 }, { 6, 2 }, { 8, 4 }
 };
 
 static const char *const kHelpText = "X type  [] del  O space  START enter  /\\ close";
@@ -176,7 +176,6 @@ void Ps2Osk::activate(void) {
 		pushKey(Common::KEYCODE_RETURN, Common::ASCII_RETURN, 0);
 		close();
 		break;
-	case kSpDone:
 	default:
 		close();
 		break;
@@ -290,7 +289,7 @@ void Ps2Osk::redraw(void) {
 		}
 	}
 
-	static const char *const kSpecialLabels[kSpCount] = { NULL, "SPACE", "DEL", "ENTER", "DONE" };
+	static const char *const kSpecialLabels[kSpCount] = { NULL, "SPACE", "DEL", "ENTER" };
 	const int y = gridY + kCharRows * kCellH;
 	for (int i = 0; i < kSpCount; i++) {
 		const bool hi = (_row == kCharRows && specialAt(_col) == i);

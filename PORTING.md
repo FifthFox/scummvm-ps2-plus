@@ -192,6 +192,46 @@ flag live in `backends/platform/ps2/Makefile.ps2` (`IRX_*`) and `irxboot.cpp`
 - Removed: `iop/CoDyVDfs`, `iop/rpckbd`, `cd.*`, `eecodyvdfs.*`, `rpckbd.*`,
   `Makefile.ps2.dev`.
 
+### Tooltip passes the click through (`gui/gui-manager.*`)
+With a pad the pointer rests on a button before Cross is pressed, so the
+launcher's tooltip (opened after 1.25 s of rest) often appeared just as Start
+was pressed. The press closed the tooltip, and `GuiManager::runLoop()` then
+dropped the rest of that event batch (events meant for a closed dialog),
+including the release: Start needed a second press. On PS2, while a tooltip is
+open, a button press closes it and that press plus the rest of the batch go to
+the dialog underneath. Reproduced and verified in PCSX2 with `dev_pad_keys`
+(a quick tap after the tooltip opened: lost without the change, starts the
+game with it).
+
+### No duplicate config write on Start (`gui/launcher.cpp`, `base/main.cpp`)
+
+Starting a game wrote ScummVM.ini twice with the same `lastselectedgame`
+(launcher close, then `detectPlugin()`). Each rewrite is slow on a USB stick or
+memory card, the likely cause of a ~2 s pause on hardware after Start. Both
+now write only when the value changes; every other setting saves itself.
+
+### Cursor palette and arrow pointer (`Gs2dScreen.*`, `systemps2.*`, `gui/gui-manager.cpp`)
+
+The backend now supports `kFeatureCursorPalette`: the pointer has its own CLUT
+instead of borrowing the game's, which made the GUI's animated crosshair change
+colour and often vanish (black on black). On PS2 the GUI uses the default
+white arrow with a black outline in place of that crosshair, and the Rebel
+engine sets the same arrow for both games.
+
+### Version
+
+`base/internal_version.h`: `1.7.0-PS2-r1`.
+
+### Quick-tap latch (`ps2input.cpp`, `ps2pad.cpp`)
+The pad is only read when `pollEvent()` runs, which can be 100 ms apart while
+the GUI redraws, so a quick tap could start and end between two reads and be
+lost (the first Cross on the launcher's Start button did nothing, then the
+button's tooltip appeared). The 10 ms timer thread now calls
+`Ps2Input::samplePad()`, which latches new presses using
+`Ps2Pad::sampleButtons()` (a read that never touches the pad state machine).
+`readPadLatched()` reports a latched press the main thread never saw as held
+for one read, so the GUI or game still gets a down and an up event.
+
 ### On-screen keyboard (`ps2osk.*`)
 A pad-driven grid keyboard (controls in `README.PS2`). It draws on the
 backend's printf layer (320x200, CLUT entries 8-11 of `_binaryClut`) and
@@ -209,7 +249,10 @@ memory. It is only used when the RTC cannot be read, so it never showed up.
 Dev builds: `dev_osk_open=<seconds>` in ScummVM.ini opens the keyboard,
 `dev_osk_keys=<script>` replays pad presses (see `ps2input.cpp`; `P` dumps
 the keyboard image to the log as `OSKDUMP` lines), and key events are
-logged.
+logged. `dev_pad_keys=<script>` (from `dev_pad_delay` ms) plays pad input in
+any context: each 250 ms step is a button (U D L R X O T E s S, held 100 ms),
+`x` (Cross for a single read: a quick tap), `w` (wait) or `@x,y;` (warp the
+pointer).
 
 ## Stage 2: Rebel Assault 1 & 2 (`engines/rebel/`)
 

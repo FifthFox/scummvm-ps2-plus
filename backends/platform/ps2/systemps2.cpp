@@ -551,6 +551,8 @@ void OSystem_PS2::timerThreadCallback(void) {
 	while (!_systemQuit) {
 		WaitSema(g_TimerThreadSema);
 		((DefaultTimerManager *)_timerManager)->handler();
+		if (_input)
+			_input->samplePad(); // ScummVM-PS2+: catch quick pad taps
 #ifdef PS2PLUS_WATCHDOG
 		g_wdTimer++;
 #endif
@@ -676,6 +678,10 @@ void OSystem_PS2::initSize(uint width, uint height, const Graphics::PixelFormat 
 
 void OSystem_PS2::setPalette(const byte *colors, uint start, uint num) {
 	_screen->setPalette(colors, (uint8)start, (uint16)num);
+}
+
+void OSystem_PS2::setCursorPalette(const byte *colors, uint start, uint num) {
+	_screen->setCursorPalette(colors, (uint8)start, (uint16)num);
 }
 
 void OSystem_PS2::grabPalette(byte *colors, uint start, uint num) {
@@ -818,7 +824,7 @@ int OSystem_PS2::getDefaultGraphicsMode(void) const {
 // ScummVM-PS2+: the on-screen keyboard is the virtual keyboard ScummVM and
 // the engines ask for when text entry starts and ends.
 bool OSystem_PS2::hasFeature(Feature f) {
-	return f == kFeatureVirtualKeyboard;
+	return f == kFeatureVirtualKeyboard || f == kFeatureCursorPalette;
 }
 
 void OSystem_PS2::setFeatureState(Feature f, bool enable) {
@@ -828,11 +834,15 @@ void OSystem_PS2::setFeatureState(Feature f, bool enable) {
 #endif
 	if (f == kFeatureVirtualKeyboard && _input)
 		_input->setOskVisible(enable);
+	if (f == kFeatureCursorPalette && _screen)
+		_screen->enableCursorPalette(enable);
 }
 
 bool OSystem_PS2::getFeatureState(Feature f) {
 	if (f == kFeatureVirtualKeyboard)
 		return _input && _input->isOskVisible();
+	if (f == kFeatureCursorPalette)
+		return _screen && _screen->isCursorPaletteEnabled();
 	return false;
 }
 

@@ -616,6 +616,11 @@ private:
 	bool _optTextEnabled;
 	bool _optControlsYFlip;
 	uint32 _yFlipNoticeUntil; // ScummVM-PS2+: on-screen notice after Select / L2 toggles
+	bool _passcodeError;        // ScummVM-PS2+: show "INVALID PASSCODE" until typing resumes
+	uint32 _passcodeAcceptedUntil; // ScummVM-PS2+: passcode result message shown until then
+	const char *_passcodeResultMsg;
+	int checkPasscode();
+	void showPasscodeResult(const char *msg);
 	bool _noticeIsDamage;     // ScummVM-PS2+: the notice shows the damage state, not Y flip
 	void toggleControlsYFlip();
 	void toggleNoDamage();

@@ -68,6 +68,7 @@ bool InsaneRebel2::isMenuTextInputActive() const {
 		return true;
 
 	return _gameState == kStateChapterSelect &&
+	       _chapterPasswordEntry &&
 	       _chapterSelection >= 0 &&
 	       _chapterSelection < 16 &&
 	       _release.isChapterAvailable(_chapterSelection + 1) &&
@@ -78,7 +79,8 @@ void InsaneRebel2::setVirtualKeyboardVisible(bool visible) {
 	if (!_vm->_system->hasFeature(OSystem::kFeatureVirtualKeyboard))
 		return;
 
-	if (_virtualKeyboardActive == visible)
+	if (_virtualKeyboardActive == visible &&
+	    _vm->_system->getFeatureState(OSystem::kFeatureVirtualKeyboard) == visible)
 		return;
 
 	_vm->_system->setFeatureState(OSystem::kFeatureVirtualKeyboard, visible);
@@ -627,6 +629,7 @@ int InsaneRebel2::runChapterSelect() {
 	_chapterItemCount = 17;
 	_selectedChapter = 0;
 	_passwordInput = "";
+	_chapterPasswordEntry = false;
 	_menuRepeatDelay = 0;
 	_gameState = kStateChapterSelect;
 	updateMenuVirtualKeyboard();
@@ -635,6 +638,12 @@ int InsaneRebel2::runChapterSelect() {
 
 	_previewOffsetX = -90;
 	_previewOffsetY = _chapterSelection * -50 + 75;
+
+	// ScummVM-PS2+: gameplay leaves the pointer centred, over a locked
+	// chapter, and the first pointer move would jump the highlight there.
+	// Start the pointer on the highlighted (current) chapter instead.
+	if (_vm->_system->hasFeature(OSystem::kFeatureVirtualKeyboard))
+		warpGameplayMouseNow(60, _chapterItemCount * -5 + 0x68 + _chapterSelection * 10 + 4);
 
 	// O_LEVEL.SAN SKIP chunks use bits 16..1 for chapter lock state.
 	for (int i = 0; i < 16; i++) {
@@ -690,6 +699,15 @@ int InsaneRebel2::runChapterSelect() {
 				return kChapterSelectPlay;
 			}
 
+			// ScummVM-PS2+: choosing a locked chapter with nothing typed opens
+			// its password field (and the on-screen keyboard) instead of
+			// rejecting an empty password.
+			if (_passwordInput.empty()) {
+				_chapterPasswordEntry = true;
+				updateMenuVirtualKeyboard();
+				continue;
+			}
+
 			if (_activePilot >= 0 && _activePilot < _numPilots &&
 			    _pilots[_activePilot].difficulty < 6 && _chapterSelection > 0) {
 				Common::String expected = getChapterPassword(
@@ -737,6 +755,7 @@ int InsaneRebel2::processChapterSelectInput() {
 				}
 				_passwordInput.clear();
 				_previewOffsetY = _chapterSelection * -50 + 75;
+				_chapterPasswordEntry = false; // ScummVM-PS2+
 				updateMenuVirtualKeyboard();
 				debugC(DEBUG_INSANE, "ChapterSelect: Selection changed to %d (UP) offsetY=%d", _chapterSelection, _previewOffsetY);
 				break;
@@ -748,6 +767,7 @@ int InsaneRebel2::processChapterSelectInput() {
 				}
 				_passwordInput.clear();
 				_previewOffsetY = _chapterSelection * -50 + 75;
+				_chapterPasswordEntry = false; // ScummVM-PS2+
 				updateMenuVirtualKeyboard();
 				debugC(DEBUG_INSANE, "ChapterSelect: Selection changed to %d (DOWN) offsetY=%d", _chapterSelection, _previewOffsetY);
 				break;
@@ -796,6 +816,8 @@ int InsaneRebel2::processChapterSelectInput() {
 				for (int i = 0; i < _chapterItemCount; i++) {
 					int itemY = baseY + i * itemSpacing;
 					if (event.mouse.y >= itemY - itemHitTop && event.mouse.y < itemY - itemHitTop + itemHitHeight) {
+						if (i != _chapterSelection)
+							_chapterPasswordEntry = false; // ScummVM-PS2+
 						_chapterSelection = i;
 						_previewOffsetY = _chapterSelection * -50 + 75;
 						updateMenuVirtualKeyboard();
@@ -822,6 +844,7 @@ int InsaneRebel2::processChapterSelectInput() {
 						if (i != _chapterSelection) {
 							_chapterSelection = i;
 							_previewOffsetY = _chapterSelection * -50 + 75;
+							_chapterPasswordEntry = false; // ScummVM-PS2+
 							updateMenuVirtualKeyboard();
 							debugC(DEBUG_INSANE, "ChapterSelect: Hover changed to %d", _chapterSelection);
 						}
@@ -968,7 +991,10 @@ void InsaneRebel2::drawChapterInfoLine(byte *renderBitmap, int pitch, int width,
 		if (!lockStr || !lockStr[0])
 			lockStr = "^f01^c248UNREGISTERED - PASSCODE REQUIRED";
 
+		// ScummVM-PS2+: no typing cursor until the chapter is clicked.
 		char cursor = ((_vm->_system->getMillis() / 133) & 1) ? '_' : ' ';
+		if (!_chapterPasswordEntry)
+			cursor = ' ';
 
 		Common::String displayStr = Common::String::format("%s ^c005%s%c",
 			lockStr, _passwordInput.c_str(), cursor);

@@ -104,8 +104,12 @@ static const EnginePlugin *detectPlugin() {
 
 		// Set last selected game, that the game will be highlighted
 		// on RTL
-		ConfMan.set("lastselectedgame", ConfMan.getActiveDomainName(), Common::ConfigManager::kApplicationDomain);
-		ConfMan.flushToDisk();
+		// ScummVM-PS2+: rewriting the config is slow on USB/memory card, and
+		// the launcher has normally just saved this same value.
+		if (ConfMan.get("lastselectedgame", Common::ConfigManager::kApplicationDomain) != ConfMan.getActiveDomainName()) {
+			ConfMan.set("lastselectedgame", ConfMan.getActiveDomainName(), Common::ConfigManager::kApplicationDomain);
+			ConfMan.flushToDisk();
+		}
 	}
 
 	gameid.toLowercase();

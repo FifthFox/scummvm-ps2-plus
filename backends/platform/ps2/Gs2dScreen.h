@@ -75,6 +75,9 @@ public:
 	//- mouse routines
 	void setMouseOverlay(const uint8 *buf, uint16 width, uint16 height, uint16 hotSpotX, uint16 hotSpotY, uint8 transpCol);
 	void showMouse(bool show);
+	void setCursorPalette(const uint8 *pal, uint8 start, uint16 num);
+	void enableCursorPalette(bool enable);
+	bool isCursorPaletteEnabled(void) const { return _useCursorClut; }
 	void setMouseXy(int16 x, int16 y);
 	void setShakePos(int shake);
 
@@ -129,6 +132,10 @@ private:
 	uint16 *_overlayBuf;
 	uint8 *_screenBuf;
 	uint32 *_clut;
+	// ScummVM-PS2+: the cursor's own palette (OSystem::kFeatureCursorPalette),
+	// so the pointer keeps its colours whatever palette the game sets.
+	uint32 *_cursorClut;
+	bool _useCursorClut, _cursorClutChanged;
 	Graphics::PixelFormat _overlayFormat;
 
 	int _screenSema;

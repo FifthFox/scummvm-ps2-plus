@@ -58,6 +58,9 @@ GuiManager::GuiManager() : _redrawStatus(kRedrawDisabled), _stateIsSaved(false),
     _cursorAnimateCounter(0), _cursorAnimateTimer(0) {
 	_theme = 0;
 	_useStdCursor = false;
+#ifdef __PLAYSTATION2__
+	_tooltipDialog = _tooltipParent = 0;
+#endif
 
 	_system = g_system;
 	_lastScreenChangeID = _system->getScreenChangeID();
@@ -329,6 +332,24 @@ void GuiManager::runLoop() {
 			//
 			// This hopefully fixes strange behavior/crashes with pop-up widgets. (Most easily
 			// triggered in 3x mode or when running ScummVM under Valgrind.)
+#ifdef __PLAYSTATION2__
+			// ScummVM-PS2+: with a pad the pointer rests on a button before
+			// Cross is pressed, so the tooltip often opens just then. A press
+			// used to close the tooltip and be lost, and the flush below
+			// dropped its release too: Start needed a second press. Close the
+			// tooltip and hand the press, and the rest of this batch, to the
+			// dialog underneath.
+			if (activeDialog == _tooltipDialog && _tooltipParent) {
+				if (activeDialog == getTopDialog() &&
+						(event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_RBUTTONDOWN))
+					activeDialog->close();
+				if (activeDialog != getTopDialog() && !_dialogStack.empty() &&
+						getTopDialog() == _tooltipParent && event.type != Common::EVENT_SCREEN_CHANGED) {
+					processEvent(event, _tooltipParent);
+					continue;
+				}
+			}
+#endif
 			if (activeDialog != getTopDialog() && event.type != Common::EVENT_SCREEN_CHANGED)
 				continue;
 
@@ -351,7 +372,16 @@ void GuiManager::runLoop() {
 			if (wdg && wdg->hasTooltip() && !(wdg->getFlags() & WIDGET_PRESSED)) {
 				Tooltip *tooltip = new Tooltip();
 				tooltip->setup(activeDialog, wdg, _lastMousePosition.x, _lastMousePosition.y);
+#ifdef __PLAYSTATION2__
+				Dialog *const savedTooltip = _tooltipDialog, *const savedParent = _tooltipParent;
+				_tooltipDialog = tooltip;
+				_tooltipParent = activeDialog;
+#endif
 				tooltip->runModal();
+#ifdef __PLAYSTATION2__
+				_tooltipDialog = savedTooltip;
+				_tooltipParent = savedParent;
+#endif
 				delete tooltip;
 			}
 		}
@@ -447,6 +477,13 @@ void GuiManager::closeTopDialog() {
 }
 
 void GuiManager::setupCursor() {
+#ifdef __PLAYSTATION2__
+	// ScummVM-PS2+: a white arrow with a black outline is easier to see on
+	// a TV than the small animated crosshair.
+	CursorMan.setDefaultArrowCursor(true);
+	CursorMan.showMouse(true);
+	return;
+#endif
 	const byte palette[] = {
 		255, 255, 255,
 		255, 255, 255,
@@ -464,6 +501,9 @@ void GuiManager::setupCursor() {
 // very much. We could plug in a different cursor here if we like to.
 
 void GuiManager::animateCursor() {
+#ifdef __PLAYSTATION2__
+	return; // the arrow from setupCursor() is not animated
+#endif
 	int time = _system->getMillis(true);
 	if (time > _cursorAnimateTimer + kCursorAnimateDelay) {
 		for (int i = 0; i < 15; i++) {

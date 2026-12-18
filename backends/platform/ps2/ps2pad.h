@@ -48,6 +48,8 @@ public:
 	bool padAlive(void);
 	bool isDualShock(void);
 	void readPad(uint16 *pbuttons, int16 *joyh, int16 *joyv);
+	// ScummVM-PS2+: button read for the timer thread; never changes pad state.
+	bool sampleButtons(uint16 *pbuttons);
 private:
 	void initPad(void);
 	bool checkPadReady(int port, int slot);

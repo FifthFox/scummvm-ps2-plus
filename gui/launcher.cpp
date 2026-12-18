@@ -718,12 +718,16 @@ void LauncherDialog::open() {
 void LauncherDialog::close() {
 	// Save last selection
 	const int sel = _list->getSelected();
+	// ScummVM-PS2+: skip the (slow on USB/memory card) config rewrite when
+	// the last selected game has not changed; other settings save themselves.
+	const String prevSelected = ConfMan.get("lastselectedgame", ConfigManager::kApplicationDomain);
 	if (sel >= 0)
 		ConfMan.set("lastselectedgame", _domains[sel], ConfigManager::kApplicationDomain);
 	else
 		ConfMan.removeKey("lastselectedgame", ConfigManager::kApplicationDomain);
 
-	ConfMan.flushToDisk();
+	if (ConfMan.get("lastselectedgame", ConfigManager::kApplicationDomain) != prevSelected)
+		ConfMan.flushToDisk();
 	Dialog::close();
 }
 

@@ -249,6 +249,10 @@ Common::Error ScummEngine_v7::run() {
 	_sound = new Sound();
 	syncSoundSettings();
 
+	// ScummVM-PS2+: RA2 never sets a pointer of its own and would keep the
+	// launcher's; give both games the white arrow (RA1's menus use it too).
+	CursorMan.setDefaultArrowCursor();
+
 	if (_game.id == GID_REBEL1) {
 		_insane = new InsaneRebel1(this);
 		_splayer = new SmushPlayerRebel1(this, 0, _insane);

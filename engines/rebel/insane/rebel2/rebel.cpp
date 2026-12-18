@@ -579,6 +579,7 @@ InsaneRebel2::InsaneRebel2(ScummEngine_v7 *scumm) :
 
 	_menuInputActive = false;
 	_virtualKeyboardActive = false;
+	_chapterPasswordEntry = false;
 
 	_joystickAxisX = 0;
 	_joystickAxisY = 0;

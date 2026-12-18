@@ -39,6 +39,7 @@
 #include "common/system.h"
 #ifdef PS2PLUS_WATCHDOG
 #include "common/config-manager.h"
+#include "backends/platform/ps2/ps2debug.h"
 #endif
 
 Ps2Input::Ps2Input(OSystem_PS2 *system, bool mouseLoaded, bool kbdLoaded) {
@@ -49,6 +50,7 @@ Ps2Input::Ps2Input(OSystem_PS2 *system, bool mouseLoaded, bool kbdLoaded) {
 	_lastPadCheck = 0;
 	_posX = _posY = _mButtons = _padLastButtons = 0;
 	_padAccel = 0;
+	_padLatch = _padSampleLast = _padTaps = 0;
 	_minx = _miny = 0;
 	_maxy = 239;
 	_maxx = 319;
@@ -78,6 +80,89 @@ Ps2Input::Ps2Input(OSystem_PS2 *system, bool mouseLoaded, bool kbdLoaded) {
 
 Ps2Input::~Ps2Input(void) {
 	delete _osk;
+}
+
+// ScummVM-PS2+: quick-tap latch ------------------------------------------
+// The pad is only read when pollEvent() runs, which can be 100 ms apart
+// while the GUI redraws. A tap that starts and ends between two reads was
+// lost (e.g. the first press on the launcher's Start button). The timer
+// thread samples the buttons every 10 ms and latches presses; a latched
+// press the main thread never saw is reported as held for one read, so the
+// game/GUI gets its down and then its up event.
+
+void Ps2Input::samplePad(void) {
+	uint16 buttons;
+	if (!_pad->sampleButtons(&buttons))
+		return;
+	_padLatch |= buttons & ~_padSampleLast;
+	_padSampleLast = buttons;
+}
+
+void Ps2Input::readPadLatched(uint16 *buttons, int16 *joyh, int16 *joyv) {
+	_pad->readPad(buttons, joyh, joyv);
+	asm volatile("di");
+	const uint16 latched = _padLatch;
+	_padLatch = 0;
+	asm volatile("ei");
+	_padTaps &= ~_padLastButtons;                          // taps already delivered
+	_padTaps |= latched & ~_padLastButtons & ~*buttons;    // missed: pressed and released
+	*buttons |= _padTaps;
+
+#ifdef PS2PLUS_WATCHDOG
+	// dev builds: dev_pad_keys=<script> in ScummVM.ini plays pad input from
+	// dev_pad_delay ms after boot. Each step lasts 250 ms: U D L R X O T E s S
+	// hold that button for the first 100 ms, x taps Cross for a single read,
+	// w waits, @x,y; warps the pointer.
+	static Common::String script;
+	static bool loaded = false;
+	static uint pos = 0;
+	static uint32 stepStart = 0, startAt = 0;
+	static uint16 stepBits = 0;
+	static uint32 stepHold = 100;
+	if (!loaded && ConfMan.hasKey("dev_pad_keys")) {
+		loaded = true;
+		script = ConfMan.get("dev_pad_keys");
+		startAt = ConfMan.hasKey("dev_pad_delay") ? (uint32)ConfMan.getInt("dev_pad_delay") : 0;
+		sioprintf("dev_pad_keys: %s (from %u ms)\n", script.c_str(), startAt);
+	}
+	const uint32 now = _system->getMillis();
+	if (loaded && now >= startAt && (pos < script.size() || stepBits)) {
+		if (stepStart == 0 || now >= stepStart + 250) {
+			stepStart = now;
+			stepBits = 0;
+			stepHold = 100;
+			if (pos < script.size()) {
+				const char c = script[pos++];
+				static const char kCodes[] = "UDLRXOTEsS";
+				static const uint16 kBits[] = { PAD_UP, PAD_DOWN, PAD_LEFT, PAD_RIGHT, PAD_CROSS,
+					PAD_CIRCLE, PAD_TRIANGLE, PAD_START, PAD_SELECT, PAD_SQUARE };
+				if (c == '@') {
+					int x = 0, y = 0;
+					while (pos < script.size() && script[pos] != ',')
+						x = x * 10 + (script[pos++] - '0');
+					pos++;
+					while (pos < script.size() && script[pos] != ';')
+						y = y * 10 + (script[pos++] - '0');
+					pos++;
+					warpTo(x, y);
+					sioprintf("dev_pad_keys: warp %d,%d at %u ms\n", x, y, now);
+				}
+				if (c == 'x') { // quick tap: down on this read only
+					stepBits = PAD_CROSS;
+					stepHold = 1;
+					sioprintf("dev_pad_keys: x (tap) at %u ms\n", now);
+				}
+				for (int i = 0; kCodes[i]; i++)
+					if (kCodes[i] == c) {
+						stepBits = kBits[i];
+						sioprintf("dev_pad_keys: %c at %u ms\n", c, now);
+					}
+			}
+		}
+		if (now < stepStart + stepHold)
+			*buttons |= stepBits;
+	}
+#endif
 }
 
 // ScummVM-PS2+: on-screen keyboard -------------------------------------------
@@ -112,7 +197,7 @@ void Ps2Input::redrawOsk(void) {
 bool Ps2Input::pollOsk(Common::Event *event) {
 	uint16 buttons;
 	int16 joyh, joyv;
-	_pad->readPad(&buttons, &joyh, &joyv);
+	readPadLatched(&buttons, &joyh, &joyv);
 
 #ifdef PS2PLUS_WATCHDOG
 	// dev builds: dev_osk_keys=<script> in ScummVM.ini replays pad presses,
@@ -288,7 +373,7 @@ bool Ps2Input::pollEvent(Common::Event *event) {
 		// no usb mouse, simulate it using the pad
 		uint16 buttons;
 		int16 joyh, joyv;
-		_pad->readPad(&buttons, &joyh, &joyv);
+		readPadLatched(&buttons, &joyh, &joyv);
 		// ScummVM-PS2+: L3 / R3 open the on-screen keyboard.
 		if (buttons & ~_padLastButtons & ~_oskSwallow & (PAD_L3 | PAD_R3)) {
 			_padLastButtons = buttons;

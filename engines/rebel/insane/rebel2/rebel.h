@@ -63,6 +63,9 @@ public:
 	Common::Queue<Common::Event> _menuEventQueue;
 	bool _menuInputActive;
 	bool _virtualKeyboardActive;
+	// ScummVM-PS2+: a locked chapter's password field takes typing only after
+	// it is clicked/confirmed, not when the pointer passes over it.
+	bool _chapterPasswordEntry;
 
 	// Menu state.
 	enum GameState {

@@ -116,6 +116,10 @@ protected:
 	int			_lastScreenChangeID;
 	int			_width, _height;
 	DialogStack	_dialogStack;
+#ifdef __PLAYSTATION2__
+	// ScummVM-PS2+: the open tooltip and the dialog it belongs to (runLoop()).
+	Dialog		*_tooltipDialog, *_tooltipParent;
+#endif
 
 	bool		_stateIsSaved;
 

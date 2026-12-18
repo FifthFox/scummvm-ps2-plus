@@ -45,7 +45,10 @@ public:
 	void setOskVisible(bool visible);
 	bool isOskVisible(void) const;
 	void redrawOsk(void);
+	// ScummVM-PS2+: called from the 10 ms timer thread to catch quick taps.
+	void samplePad(void);
 private:
+	void readPadLatched(uint16 *buttons, int16 *joyh, int16 *joyv);
 	bool pollOsk(Common::Event *event);
 	int mapKey(int key, int mod);
 	bool getKeyEvent(Common::Event *event, uint16 buttonCode, bool down);
@@ -59,6 +62,9 @@ private:
 	uint16 _padLastButtons;
 	uint32 _lastPadCheck;
 	uint16 _padAccel;
+	volatile uint16 _padLatch;   // presses seen by samplePad(), not yet taken
+	uint16 _padSampleLast;       // samplePad()'s previous reading
+	uint16 _padTaps;             // missed taps, reported as held until seen
 
 	bool _mouseLoaded, _kbdLoaded;
 	Ps2Osk *_osk;

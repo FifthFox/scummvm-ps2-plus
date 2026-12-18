@@ -178,6 +178,10 @@ Gs2dScreen::Gs2dScreen(uint16 width, uint16 height) {
 	_screenBuf = (uint8 *)memalign(64, _width * _height);
 	_overlayBuf = (uint16 *)memalign(64, _pitch * _height * 2);
 	_clut = (uint32 *)memalign(64, 256 * 4);
+	_cursorClut = (uint32 *)memalign(64, 256 * 4);
+	memset(_cursorClut, 0, 256 * sizeof(uint32));
+	_useCursorClut = false;
+	_cursorClutChanged = false;
 
 	memset(_screenBuf, 0, _width * _height);
 	memset(_clut, 0, 256 * sizeof(uint32));
@@ -551,6 +555,29 @@ void Gs2dScreen::setPalette(const uint8 *pal, uint8 start, uint16 num) {
 	SignalSema(g_DmacSema);
 }
 
+void Gs2dScreen::setCursorPalette(const uint8 *pal, uint8 start, uint16 num) {
+	assert(start + num <= 256);
+
+	WaitSema(g_DmacSema);
+	for (uint16 cnt = 0; cnt < num; cnt++) {
+		uint16 dest = start + cnt;
+		dest = (dest & 0xE7) | ((dest & 0x8) << 1) | ((dest & 0x10) >> 1); // GS CLUT order
+		_cursorClut[dest] = pal[0] | (pal[1] << 8) | (pal[2] << 16);
+		pal += 3;
+	}
+	_cursorClutChanged = true;
+	SignalSema(g_DmacSema);
+}
+
+void Gs2dScreen::enableCursorPalette(bool enable) {
+	WaitSema(g_DmacSema);
+	if (_useCursorClut != enable) {
+		_useCursorClut = enable;
+		_cursorClutChanged = true;
+	}
+	SignalSema(g_DmacSema);
+}
+
 void Gs2dScreen::grabPalette(uint8 *pal, uint8 start, uint16 num) {
 	assert(start + num <= 256);
 	for (uint16 cnt = 0; cnt < num; cnt++) {
@@ -566,15 +593,20 @@ void Gs2dScreen::grabPalette(uint8 *pal, uint8 start, uint16 num) {
 }
 
 void Gs2dScreen::uploadToVram(void) {
-	if (_clutChanged) {
-		_clutChanged = false;
-		uint32 tmp = _clut[_mTraCol];
-		_clut[_mTraCol] = GS_RGBA(0, 0, 0, 0x80); // this mouse color is transparent
-		_dmaPipe->uploadTex(_clutPtrs[MOUSE], 64, 0, 0, GS_PSMCT32, _clut, 16, 16);
+	if (_clutChanged || _cursorClutChanged) {
+		// ScummVM-PS2+: the pointer uses its own palette when the engine set one.
+		uint32 *mouseClut = _useCursorClut ? _cursorClut : _clut;
+		const uint8 tra = (_mTraCol & 0xE7) | ((_mTraCol & 0x8) << 1) | ((_mTraCol & 0x10) >> 1);
+		uint32 tmp = mouseClut[tra];
+		mouseClut[tra] = GS_RGBA(0, 0, 0, 0x80); // this mouse color is transparent
+		_dmaPipe->uploadTex(_clutPtrs[MOUSE], 64, 0, 0, GS_PSMCT32, mouseClut, 16, 16);
 		_dmaPipe->flush();
 		_dmaPipe->waitForDma();
-		_clut[_mTraCol] = tmp;
-
+		mouseClut[tra] = tmp;
+		_cursorClutChanged = false;
+	}
+	if (_clutChanged) {
+		_clutChanged = false;
 		_dmaPipe->uploadTex(_clutPtrs[SCREEN], 64, 0, 0, GS_PSMCT32, _clut, 16, 16);
 	}
 

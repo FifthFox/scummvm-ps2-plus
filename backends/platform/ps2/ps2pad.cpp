@@ -142,6 +142,15 @@ bool Ps2Pad::padAlive(void) {
 	return false;
 }
 
+bool Ps2Pad::sampleButtons(uint16 *pbuttons) {
+	if (_padStatus != STAT_OKAY || !checkPadReady(_port, _slot))
+		return false;
+	struct padButtonStatus buttons;
+	padRead(_port, _slot, &buttons);
+	*pbuttons = ~buttons.btns;
+	return true;
+}
+
 bool Ps2Pad::isDualShock(void) {
 	return _isDualShock;
 }

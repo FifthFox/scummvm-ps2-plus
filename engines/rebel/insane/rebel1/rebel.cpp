@@ -639,6 +639,9 @@ InsaneRebel1::InsaneRebel1(ScummEngine_v7 *scumm) : Insane(), _vm(scumm),
 	_optControlsYFlip = ConfMan.getBool("rebel1_y_flip");
 	_yFlipNoticeUntil = 0;
 	_noticeIsDamage = false;
+	_passcodeError = false;
+	_passcodeAcceptedUntil = 0;
+	_passcodeResultMsg = "";
 	_optRapidFire = ConfMan.hasKey("rebel1_rapid_fire") ? ConfMan.getBool("rebel1_rapid_fire") : true;
 	_optVolume = _vm->_mixer->getVolumeForSoundType(Audio::Mixer::kMusicSoundType) * 127 / Audio::Mixer::kMaxChannelVolume;
 

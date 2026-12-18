@@ -394,6 +394,8 @@ void InsaneRebel1::selectTextEntryChar() {
 bool InsaneRebel1::handleTextEntryAction(ScummAction action) {
 	if (!_textEntryActive)
 		return false;
+	if (_passcodeAcceptedUntil)
+		return true;
 
 	const int pickerCount = getRebel1TextEntryPickerCount(_textEntryPasscodeMode);
 	switch (action) {
@@ -420,6 +422,8 @@ bool InsaneRebel1::handleTextEntryAction(ScummAction action) {
 bool InsaneRebel1::handleTextEntryKey(const Common::Event &event) {
 	if (!_textEntryActive || event.type != Common::EVENT_KEYDOWN)
 		return false;
+	if (_passcodeAcceptedUntil)
+		return true;
 
 	const int pickerCount = getRebel1TextEntryPickerCount(_textEntryPasscodeMode);
 	switch (event.kbd.keycode) {
@@ -633,7 +637,7 @@ void InsaneRebel1::openGameplayMainMenu() {
 bool InsaneRebel1::handleMenuMouse(const Common::Event &event) {
 	// ScummVM-PS2+: a click during text entry brings back an on-screen
 	// keyboard the player closed.
-	if (_menuActive && _textEntryActive && event.type == Common::EVENT_LBUTTONDOWN &&
+	if (_menuActive && _textEntryActive && !_passcodeAcceptedUntil && event.type == Common::EVENT_LBUTTONDOWN &&
 		_vm->_system->hasFeature(OSystem::kFeatureVirtualKeyboard) &&
 		!_vm->_system->getFeatureState(OSystem::kFeatureVirtualKeyboard)) {
 		setVirtualKeyboardVisible(true);
@@ -1272,9 +1276,23 @@ void InsaneRebel1::renderTextEntryOverlay(byte *dst, int pitch, int width, int h
 		_vm->_system->getFeatureState(OSystem::kFeatureVirtualKeyboard);
 	const int dy = oskShown ? -0x1e : 0;
 
+	if (_passcodeAcceptedUntil) {
+		// ScummVM-PS2+: confirm an accepted code before the chapter starts.
+		drawCenteredTalkText(0x4b, uiStr(kR1StrEnterPasscodeTitle));
+		drawCenteredTalkText(0x5f, _textEntryBuffer);
+		drawCenteredTalkText(0x82, _passcodeResultMsg);
+		if (_vm->_system->getMillis() >= _passcodeAcceptedUntil) {
+			_passcodeAcceptedUntil = 0;
+			_vm->_smushVideoShouldFinish = true;
+		}
+		return;
+	}
+
 	if (_textEntryPasscodeMode) {
 		drawCenteredTalkText(0x4b + dy, uiStr(kR1StrEnterPasscodeTitle));
 		drawCenteredTalkText(0x5f + dy, _textEntryBuffer);
+		if (_passcodeError && !_textEntryBuffer[0])
+			drawCenteredTalkText(oskShown ? 0x55 : 0x82, "INVALID PASSCODE");
 	} else {
 		char scoreText[40];
 		Common::sprintf_s(scoreText, "SCORE: %ld", (long)_score);
@@ -1335,12 +1353,52 @@ int InsaneRebel1::runMainMenu() {
 	return kRA1MainMenuItemCount;
 }
 
+// ScummVM-PS2+: a wrong code keeps the passcode screen up with an
+// "INVALID PASSCODE" message and an empty field, instead of silently
+// returning to the main menu. Cancelling (or entering nothing) leaves.
 int InsaneRebel1::runPasscodeEntryDialog() {
-	beginTextEntry(true);
+	bool retry = false;
+	while (!shouldAbortGameFlow()) {
+		beginTextEntry(true);
+		if (retry)
+			_textEntryBuffer[0] = '\0';
 
-	if (!runTextEntryMenuLoop())
-		return 0;
+		if (!runTextEntryMenuLoop() || !_textEntryBuffer[0]) {
+			_passcodeError = false;
+			return 0;
+		}
 
+		const int result = checkPasscode();
+		if (result != -1) {
+			_passcodeError = false;
+			if (result > 0)
+				showPasscodeResult("MISSION CREDENTIALS ACCEPTED");
+			return result;
+		}
+		// Show the result with the keyboard closed so nothing covers it.
+		showPasscodeResult("INVALID PASSCODE");
+		_passcodeError = true;
+		retry = true;
+	}
+	return 0;
+}
+
+// ScummVM-PS2+: keep the passcode screen up for a moment, keyboard closed,
+// with the result: accepted (before the chapter starts) or invalid.
+void InsaneRebel1::showPasscodeResult(const char *msg) {
+	_passcodeResultMsg = msg;
+	_passcodeAcceptedUntil = _vm->_system->getMillis() + 2000;
+	_textEntryActive = true;
+	_textEntryDone = false;
+	_textEntryCanceled = false;
+	while (!shouldAbortGameFlow() && _passcodeAcceptedUntil)
+		playMenuBackground();
+	_passcodeAcceptedUntil = 0;
+	_textEntryActive = false;
+}
+
+// Returns the level to start, 0 for a code that leads nowhere, -1 if unknown.
+int InsaneRebel1::checkPasscode() {
 	for (int i = 1; i <= kRA1NumLevels; i++) {
 		const char *password = getChapterCompletePassword(i);
 		if (password && !scumm_stricmp(_textEntryBuffer, password)) {
@@ -1375,7 +1433,7 @@ int InsaneRebel1::runPasscodeEntryDialog() {
 	}
 
 	debugC(DEBUG_INSANE, "passcode rejected: '%s'", _textEntryBuffer);
-	return 0;
+	return -1;
 }
 
 bool InsaneRebel1::runHighScoreNameEntry() {
