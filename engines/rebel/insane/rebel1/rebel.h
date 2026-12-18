@@ -615,8 +615,10 @@ private:
 	bool _optSfxEnabled;
 	bool _optTextEnabled;
 	bool _optControlsYFlip;
-	uint32 _yFlipNoticeUntil; // ScummVM-PS2+: on-screen notice after Select toggles Y flip
+	uint32 _yFlipNoticeUntil; // ScummVM-PS2+: on-screen notice after Select / L2 toggles
+	bool _noticeIsDamage;     // ScummVM-PS2+: the notice shows the damage state, not Y flip
 	void toggleControlsYFlip();
+	void toggleNoDamage();
 	void drawYFlipNotice(byte *dst, int pitch, int width, int height);
 	bool _optRapidFire;
 	int  _optVolume;

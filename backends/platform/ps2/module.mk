@@ -5,6 +5,7 @@ MODULE_OBJS := \
 	Gs2dScreen.o \
 	irxboot.o \
 	ps2input.o \
+	ps2osk.o \
 	ps2pad.o \
 	savefilemgr.o \
 	fileio.o \

@@ -192,6 +192,25 @@ flag live in `backends/platform/ps2/Makefile.ps2` (`IRX_*`) and `irxboot.cpp`
 - Removed: `iop/CoDyVDfs`, `iop/rpckbd`, `cd.*`, `eecodyvdfs.*`, `rpckbd.*`,
   `Makefile.ps2.dev`.
 
+### On-screen keyboard (`ps2osk.*`)
+A pad-driven grid keyboard (controls in `README.PS2`). It draws on the
+backend's printf layer (320x200, CLUT entries 8-11 of `_binaryClut`) and
+sends ordinary key events, so it works in the launcher, the save dialog and
+games. `OSystem_PS2` now reports `kFeatureVirtualKeyboard`: ScummVM's list
+widget (save names), the Rebel Assault text screens and, on PS2 as on Tizen,
+`EditTextWidget` clicks (`gui/widgets/edittext.cpp`) open it; L3/R3 open it
+anywhere. Buttons held when it opens or closes are released to, or hidden
+from, the game/GUI so no click is left half-finished.
+
+Also fixed: `msgPrintf()` declared `Graphics::g_sysfont` as a font object,
+but it is a pointer (`DEFINE_FONT`), so the message overlay drew from garbage
+memory. It is only used when the RTC cannot be read, so it never showed up.
+
+Dev builds: `dev_osk_open=<seconds>` in ScummVM.ini opens the keyboard,
+`dev_osk_keys=<script>` replays pad presses (see `ps2input.cpp`; `P` dumps
+the keyboard image to the log as `OSKDUMP` lines), and key events are
+logged.
+
 ## Stage 2: Rebel Assault 1 & 2 (`engines/rebel/`)
 
 Current ScummVM plays both games inside its SCUMM engine

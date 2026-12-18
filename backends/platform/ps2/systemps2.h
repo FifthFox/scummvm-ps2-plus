@@ -116,6 +116,11 @@ public:
 	void timerThreadCallback(void);
 	void soundThreadCallback(void);
 	void msgPrintf(int millis, const char *format, ...) GCC_PRINTF(3, 4);
+	// ScummVM-PS2+: on-screen keyboard (ps2osk.h)
+	virtual bool hasFeature(Feature f);
+	virtual void setFeatureState(Feature f, bool enable);
+	virtual bool getFeatureState(Feature f);
+	Gs2dScreen *getScreen(void) { return _screen; }
 	void makeConfigPath(void);
 	bool prepMC();
 

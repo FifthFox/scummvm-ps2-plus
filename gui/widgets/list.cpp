@@ -241,6 +241,18 @@ void ListWidget::handleMouseDown(int x, int y, int button, int clickCount) {
 		_selectedItem = newSelectedItem;
 		sendCommand(kListSelectionChangedCmd, _selectedItem);
 	}
+#ifdef __PLAYSTATION2__
+	// ScummVM-PS2+: clicking the already selected entry again brings editing
+	// (and the on-screen keyboard) back after it was dropped, e.g. by a
+	// double click, a focus change, or closing the keyboard. The selection
+	// command lets the save dialog re-check write protection first.
+	else if (_editable && newSelectedItem != -1 && newSelectedItem == _selectedItem) {
+		if (_editMode)
+			g_system->setFeatureState(OSystem::kFeatureVirtualKeyboard, true);
+		else
+			sendCommand(kListSelectionChangedCmd, _selectedItem);
+	}
+#endif
 
 	// TODO: Determine where inside the string the user clicked and place the
 	// caret accordingly.

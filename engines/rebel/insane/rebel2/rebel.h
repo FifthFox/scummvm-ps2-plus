@@ -183,6 +183,10 @@ public:
 	bool _optVoicesEnabled;
 	bool _optTextEnabled;
 	bool _optControlsFlipped;
+	// ScummVM-PS2+: Select toggles Y flip, L2 toggles damage, with a notice.
+	uint32 _ps2NoticeUntil;
+	bool _ps2NoticeIsDamage;
+	void drawPs2Notice(byte *renderBitmap, int pitch, int width, int height);
 	bool _optRapidFire;
 	int _optVolumeLevel;
 

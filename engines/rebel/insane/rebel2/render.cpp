@@ -2459,6 +2459,8 @@ void InsaneRebel2::renderGameplayPostFrame(byte *renderBitmap, int pitch, int wi
 
 	renderScoreHUD(renderBitmap, pitch, width, height, gameplayStatusBarY);
 
+	drawPs2Notice(renderBitmap, pitch, width, height); // ScummVM-PS2+
+
 	if (_player) {
 		_player->_fobjOffsetX = 0;
 		_player->_fobjOffsetY = 0;
@@ -2531,6 +2533,53 @@ void InsaneRebel2::procPostRendering(byte *renderBitmap, int32 codecparam, int32
 	if (handlePostRenderIntro(renderBitmap, pitch, width, height, curFrame, maxFrame))
 		return;
 	renderGameplayPostFrame(renderBitmap, pitch, width, height, videoWidth, videoHeight, statusBarY, curFrame);
+}
+
+// ScummVM-PS2+: two-second notice after Select / L2 changes a setting.
+// Gameplay frames are larger than the screen (e.g. 424x260) and scroll, so
+// draw with the frame's own pitch, offset by the current view position.
+void InsaneRebel2::drawPs2Notice(byte *renderBitmap, int pitch, int width, int height) {
+	if (!_ps2NoticeUntil || !renderBitmap)
+		return;
+	if (_vm->_system->getMillis() >= _ps2NoticeUntil) {
+		_ps2NoticeUntil = 0;
+		return;
+	}
+	const char *text;
+	if (_ps2NoticeIsDamage) {
+		text = _noDamage ? "^f01Damage is Off" : "^f01Damage is On";
+	} else {
+		SmushPlayer *splayer = ((ScummEngine_v7 *)_vm)->_splayer;
+		text = splayer ? splayer->getString(_optControlsFlipped ? 99 : 98) : nullptr;
+		if (!text || !text[0])
+			text = _optControlsFlipped ? "^f01Controls are Flipped" : "^f01Controls are Normal";
+	}
+	NutRenderer *font = _smush_talkfontNut ? _smush_talkfontNut : _smush_smalfontNut;
+	if (!font)
+		return;
+	const int scale = width >= 640 ? 2 : 1;
+	Common::String upper;
+	for (const char *s = text; *s; s++) {
+		if (*s == '^' && s[1] == 'f' && s[2] && s[3]) { s += 3; continue; } // ^fNN
+		if (*s == '^' && s[1] == 'c' && s[2] && s[3] && s[4]) { s += 4; continue; } // ^cNNN
+		char c = *s;
+		if (c >= 'a' && c <= 'z')
+			c = c - 'a' + 'A';
+		if ((byte)c < font->getNumChars())
+			upper += c;
+	}
+	int textW = 0;
+	for (uint i = 0; i < upper.size(); i++)
+		textW += font->getCharWidth((byte)upper[i]);
+	Common::Rect clipRect(0, 0, width, height);
+	int x = _viewX + 160 * scale - textW / 2;
+	const int y = _viewY + 40 * scale;
+	for (uint i = 0; i < upper.size(); i++) {
+		const int charW = font->getCharWidth((byte)upper[i]);
+		if (x >= 0 && charW > 0)
+			drawRebel2Char(font, renderBitmap, clipRect, x, y, pitch, 1, (byte)upper[i]);
+		x += charW;
+	}
 }
 
 void InsaneRebel2::resetDamageFlash() {
@@ -2662,7 +2711,27 @@ void InsaneRebel2::drawLevelEndTextBlock(byte *renderBitmap, const char *text, i
 		if (*s == '\0' || *s == '\n' || *s == '\r') {
 			if (!line.empty())
 				drawMenuStringCentered(renderBitmap, line.c_str(), centerX, y);
-			y += lineStep;
+			// ScummVM-PS2+: a line set in the big title font (^f02, e.g.
+			// "Chapter Complete") is taller than the fixed step, which
+			// crowded the password line under it. Step past its height.
+			int step = lineStep;
+			if (line.size() >= 4 && line[0] == '^' && line[1] == 'f' && line[3] == '2' && _smush_titlefontNut) {
+				const int scale = isHiRes() ? 2 : 1;
+				int tallest = 0;
+				for (uint i = 4; i < line.size(); i++) {
+					if (line[i] == '^' && i + 1 < line.size() && (line[i + 1] == 'c' || line[i + 1] == 'f')) {
+						i += (line[i + 1] == 'c') ? 4 : 3; // skip ^cNNN / ^fNN
+						continue;
+					}
+					byte c = (byte)line[i];
+					if (c >= 'a' && c <= 'z')
+						c = c - 'a' + 'A';
+					if (c < _smush_titlefontNut->getNumChars())
+						tallest = MAX(tallest, _smush_titlefontNut->getCharHeight(c));
+				}
+				step = MAX(step, tallest + 3 * scale);
+			}
+			y += step;
 			line.clear();
 			if (*s == '\0')
 				break;

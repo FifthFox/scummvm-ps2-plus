@@ -1653,6 +1653,8 @@ int InsaneRebel2::processOptionsInput() {
 					break;
 				case 4:
 					_optControlsFlipped = !_optControlsFlipped;
+					ConfMan.setBool("rebel2_y_flip", _optControlsFlipped); // ScummVM-PS2+
+					ConfMan.flushToDisk();
 					break;
 				case 5:
 					_optRapidFire = !_optRapidFire;

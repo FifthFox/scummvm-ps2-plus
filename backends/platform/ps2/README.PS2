@@ -152,14 +152,37 @@ establish a connection.
 The mapping is:
 
 Start Button         -   GMM
+Select               -   '1' (Rebel Assault: toggle Y flip in play)
 R1                   -   'y'
 L1                   -   'n'
 R2                   -   '.'
-L2                   -   Numpad 0
+L2                   -   Numpad 0 (Rebel Assault: toggle damage in play)
 Triangle             -   Escape
 Square               -   Enter
 Cross                -   Left mouse button
 Circle               -   Right mouse button
+L3 / R3              -   On-screen keyboard (ScummVM-PS2+)
+
+
+                     *** On-screen keyboard (ScummVM-PS2+) ***
+
+A grid keyboard for typing without a USB keyboard. It opens by itself when
+text entry starts (clicking a launcher text field, naming a save, the Rebel
+Assault passcode and pilot-name screens) and with L3 or R3 anywhere.
+While it is open the pad drives the keyboard instead of the pointer:
+
+D-pad / left stick   -   Move the highlight
+Cross                -   Type the highlighted key
+Square               -   Backspace
+Circle               -   Space
+Select               -   Shift (capitals)
+L1 / R1              -   Cursor left / right
+L2 / R2              -   Move the keyboard to the top / bottom of the screen
+Start                -   Enter (and close)
+Triangle, L3, R3     -   Close
+
+If the keyboard was closed while editing a save name, click the selected
+save slot again to bring editing and the keyboard back.
 
 
                             *** Bugs ***

@@ -33,9 +33,13 @@
 #include <libkbd.h>
 #include "backends/platform/ps2/ps2input.h"
 #include "backends/platform/ps2/ps2pad.h"
+#include "backends/platform/ps2/ps2osk.h"
 #include "backends/platform/ps2/systemps2.h"
 #include "common/events.h"
 #include "common/system.h"
+#ifdef PS2PLUS_WATCHDOG
+#include "common/config-manager.h"
+#endif
 
 Ps2Input::Ps2Input(OSystem_PS2 *system, bool mouseLoaded, bool kbdLoaded) {
 	_system = system;
@@ -49,6 +53,9 @@ Ps2Input::Ps2Input(OSystem_PS2 *system, bool mouseLoaded, bool kbdLoaded) {
 	_maxy = 239;
 	_maxx = 319;
 	_keyFlags = 0;
+	_osk = NULL;
+	_oskWasActive = false;
+	_oskPassthrough = _oskSwallow = 0;
 	if (_mouseLoaded) {
 		if (PS2MouseInit() >= 0) {
 			PS2MouseSetReadMode(PS2MOUSE_READMODE_ABS);
@@ -70,6 +77,93 @@ Ps2Input::Ps2Input(OSystem_PS2 *system, bool mouseLoaded, bool kbdLoaded) {
 }
 
 Ps2Input::~Ps2Input(void) {
+	delete _osk;
+}
+
+// ScummVM-PS2+: on-screen keyboard -------------------------------------------
+
+void Ps2Input::setOskVisible(bool visible) {
+	if (visible) {
+		if (!_osk)
+			_osk = new Ps2Osk(_system->getScreen());
+		if (_osk->isActive())
+			return;
+		// Open away from the pointer, which is usually on the text being edited.
+		_osk->open(_posY > (_miny + _maxy) / 2);
+
+		_oskPassthrough = _padLastButtons;
+		_oskWasActive = true;
+	} else if (_osk) {
+		_osk->close();
+	}
+}
+
+bool Ps2Input::isOskVisible(void) const {
+	return _osk && _osk->isActive();
+}
+
+void Ps2Input::redrawOsk(void) {
+	if (_osk)
+		_osk->redraw();
+}
+
+// While the keyboard is open it owns the pad. Returns true with an event to
+// deliver (a typed key, or the release of a button held when it opened).
+bool Ps2Input::pollOsk(Common::Event *event) {
+	uint16 buttons;
+	int16 joyh, joyv;
+	_pad->readPad(&buttons, &joyh, &joyv);
+
+#ifdef PS2PLUS_WATCHDOG
+	// dev builds: dev_osk_keys=<script> in ScummVM.ini replays pad presses,
+	// one every 250 ms: U D L R move, X cross, S square, O circle,
+	// T triangle, E start, s select, P dump the keyboard image to the log.
+	static Common::String devScript;
+	static uint devPos = 0;
+	static uint32 devNext = 0;
+	static bool devLoaded = false;
+	if (!devLoaded) {
+		devLoaded = true;
+		if (ConfMan.hasKey("dev_osk_keys"))
+			devScript = ConfMan.get("dev_osk_keys");
+	}
+	if (devPos < devScript.size() && _system->getMillis() >= devNext) {
+		devNext = _system->getMillis() + 250;
+		static const char kCodes[] = "UDLRXSOTEs";
+		static const uint16 kBits[] = { PAD_UP, PAD_DOWN, PAD_LEFT, PAD_RIGHT, PAD_CROSS,
+			PAD_SQUARE, PAD_CIRCLE, PAD_TRIANGLE, PAD_START, PAD_SELECT };
+		const char c = devScript[devPos++];
+		if (c == 'P') {
+			_osk->debugDump();
+		} else {
+			for (int i = 0; kCodes[i]; i++)
+				if (kCodes[i] == c)
+					buttons = kBits[i];
+			_padLastButtons = 0;
+		}
+	} else if (devPos && devPos <= devScript.size()) {
+		buttons = 0;
+	}
+#endif
+	const uint16 pressed = buttons & ~_padLastButtons;
+	const uint16 passReleased = _oskPassthrough & ~buttons;
+	_oskPassthrough &= buttons;
+	_padLastButtons = buttons;
+
+	_osk->handlePad(buttons & ~_oskPassthrough, pressed, joyh, joyv, _system->getMillis());
+
+	// Finish a click/key that started before the keyboard appeared (e.g.
+	// Cross on a text field), so the GUI sees the matching release.
+	if (passReleased & (PAD_CROSS | PAD_CIRCLE)) {
+		event->type = (passReleased & PAD_CROSS) ? Common::EVENT_LBUTTONUP : Common::EVENT_RBUTTONUP;
+		event->mouse.x = _posX;
+		event->mouse.y = _posY;
+		return true;
+	}
+	if (passReleased && getKeyEvent(event, passReleased, false))
+		return true;
+
+	return _osk->pollEvent(event);
 }
 
 void Ps2Input::newRange(uint16 minx, uint16 miny, uint16 maxx, uint16 maxy) {
@@ -172,11 +266,40 @@ bool Ps2Input::pollEvent(Common::Event *event) {
 				printf("unknown keycode %02X - %02X\n", key.state, key.key);
 		}
 	}
+	// ScummVM-PS2+: on-screen keyboard
+	if (_osk && _osk->pollEvent(event))
+		return true;
+	if (_osk && _osk->isActive()) {
+		if (_pad->padAlive() && pollOsk(event))
+			return true;
+		if (!_osk->isActive() && _osk->pollEvent(event))
+			return true;
+		if (_osk->isActive())
+			return false;
+	}
+	if (_oskWasActive && !isOskVisible()) {
+		// Buttons still held from the keyboard (Triangle, Cross...) must not
+		// reach the game when they are released.
+		_oskWasActive = false;
+		_oskSwallow = _padLastButtons;
+	}
+
 	if (checkPadMouse || checkPadKbd) {
 		// no usb mouse, simulate it using the pad
 		uint16 buttons;
 		int16 joyh, joyv;
 		_pad->readPad(&buttons, &joyh, &joyv);
+		// ScummVM-PS2+: L3 / R3 open the on-screen keyboard.
+		if (buttons & ~_padLastButtons & ~_oskSwallow & (PAD_L3 | PAD_R3)) {
+			_padLastButtons = buttons;
+			setOskVisible(true);
+			return false;
+		}
+		// Hide buttons held over from the keyboard, including their release.
+		const uint16 swallowReleased = _oskSwallow & ~buttons;
+		_oskSwallow &= buttons;
+		_padLastButtons &= ~(swallowReleased | _oskSwallow);
+		buttons &= ~_oskSwallow;
 		uint16 btnChange = buttons ^ _padLastButtons;
 
 		if (checkPadMouse) {

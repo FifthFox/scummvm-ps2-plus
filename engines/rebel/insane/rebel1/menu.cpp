@@ -322,9 +322,15 @@ void InsaneRebel1::setVirtualKeyboardVisible(bool visible) {
 	if (!_vm->_system->hasFeature(OSystem::kFeatureVirtualKeyboard))
 		return;
 
-	if (_virtualKeyboardActive == visible)
+	if (_virtualKeyboardActive == visible &&
+		_vm->_system->getFeatureState(OSystem::kFeatureVirtualKeyboard) == visible)
 		return;
 
+	// ScummVM-PS2+: the PS2 keyboard opens at the end of the screen away
+	// from the pointer. Park the pointer at the top so it opens at the
+	// bottom, under the text that renderTextEntryOverlay() moves up.
+	if (visible)
+		_vm->_system->warpMouse(_vm->_mouse.x, 0);
 	_vm->_system->setFeatureState(OSystem::kFeatureVirtualKeyboard, visible);
 	_virtualKeyboardActive = visible;
 }
@@ -625,6 +631,14 @@ void InsaneRebel1::openGameplayMainMenu() {
 // highlight frames drawn by the render*Overlay() functions, so they share the
 // kRA1*FrameYBase / kRA1LevelSelect* geometry constants. Returns true if consumed.
 bool InsaneRebel1::handleMenuMouse(const Common::Event &event) {
+	// ScummVM-PS2+: a click during text entry brings back an on-screen
+	// keyboard the player closed.
+	if (_menuActive && _textEntryActive && event.type == Common::EVENT_LBUTTONDOWN &&
+		_vm->_system->hasFeature(OSystem::kFeatureVirtualKeyboard) &&
+		!_vm->_system->getFeatureState(OSystem::kFeatureVirtualKeyboard)) {
+		setVirtualKeyboardVisible(true);
+		return true;
+	}
 	if (!_menuActive || _textEntryActive || _highScoresActive)
 		return false;
 	if (event.type != Common::EVENT_MOUSEMOVE && event.type != Common::EVENT_LBUTTONDOWN)
@@ -925,6 +939,14 @@ bool InsaneRebel1::notifyEvent(const Common::Event &event) {
 		return true;
 	}
 
+	// ScummVM-PS2+: L2 sends keypad 0. Outside the menus it toggles damage,
+	// for working through chapters while testing.
+	if (!_menuActive && _player && event.type == Common::EVENT_KEYDOWN &&
+		event.kbd.keycode == Common::KEYCODE_KP0 && !event.kbdRepeat) {
+		toggleNoDamage();
+		return true;
+	}
+
 	if (_menuActive && _textEntryActive && event.type == Common::EVENT_KEYDOWN)
 		return handleTextEntryKey(event);
 
@@ -1016,6 +1038,15 @@ bool InsaneRebel1::notifyEvent(const Common::Event &event) {
 void InsaneRebel1::toggleControlsYFlip() {
 	_optControlsYFlip = !_optControlsYFlip;
 	ConfMan.setBool("rebel1_y_flip", _optControlsYFlip);
+	_noticeIsDamage = false;
+	_yFlipNoticeUntil = _vm->_system->getMillis() + 2000;
+}
+
+// ScummVM-PS2+: in-game damage toggle (L2 on the PS2 pad).
+void InsaneRebel1::toggleNoDamage() {
+	_noDamage = !_noDamage;
+	ConfMan.setBool("rebel1_no_damage", _noDamage);
+	_noticeIsDamage = true;
 	_yFlipNoticeUntil = _vm->_system->getMillis() + 2000;
 }
 
@@ -1026,9 +1057,14 @@ void InsaneRebel1::drawYFlipNotice(byte *dst, int pitch, int width, int height) 
 		_yFlipNoticeUntil = 0;
 		return;
 	}
-	const char *text = uiStr(_optControlsYFlip ? kR1StrOptYFlipped : kR1StrOptYNormal);
+	const char *text = _noticeIsDamage ? (_noDamage ? "DAMAGE OFF" : "DAMAGE ON") :
+		uiStr(_optControlsYFlip ? kR1StrOptYFlipped : kR1StrOptYNormal);
 	const int textW = getMenuTalkTextWidth(text);
-	drawMenuTalkText(dst, pitch, width, height, getRebel1MenuCenteredX(textW), 40, text);
+	// During flight the screen is a 320x200 window into a larger frame,
+	// moved by the ship's perspective; place the notice inside that window.
+	const int ox = _player ? ra1Player()->_ra1ViewportOffsetX : 0;
+	const int oy = _player ? ra1Player()->_ra1ViewportOffsetY : 0;
+	drawMenuTalkText(dst, pitch, width, height, ox + getRebel1MenuCenteredX(textW), oy + 40, text);
 }
 
 int InsaneRebel1::getMenuTalkTextWidth(const char *text) {
@@ -1230,15 +1266,25 @@ void InsaneRebel1::renderTextEntryOverlay(byte *dst, int pitch, int width, int h
 		drawFontBankString(dst, pitch, width, height, centerX - textW / 2, y, text);
 	};
 
+	// ScummVM-PS2+: with an on-screen keyboard over the lower half, lift the
+	// text above it and drop the letter picker, which the keyboard replaces.
+	const bool oskShown = _virtualKeyboardActive &&
+		_vm->_system->getFeatureState(OSystem::kFeatureVirtualKeyboard);
+	const int dy = oskShown ? -0x1e : 0;
+
 	if (_textEntryPasscodeMode) {
-		drawCenteredTalkText(0x4b, uiStr(kR1StrEnterPasscodeTitle));
-		drawCenteredTalkText(0x5f, _textEntryBuffer);
+		drawCenteredTalkText(0x4b + dy, uiStr(kR1StrEnterPasscodeTitle));
+		drawCenteredTalkText(0x5f + dy, _textEntryBuffer);
 	} else {
 		char scoreText[40];
 		Common::sprintf_s(scoreText, "SCORE: %ld", (long)_score);
-		drawCenteredTalkText(0x37, scoreText);
-		drawCenteredTalkText(0x4b, uiStr(kR1StrNewHighScore));
-		drawCenteredTalkText(0x5f, _textEntryBuffer);
+		drawCenteredTalkText(0x37 + dy, scoreText);
+		drawCenteredTalkText(0x4b + dy, uiStr(kR1StrNewHighScore));
+		drawCenteredTalkText(0x5f + dy, _textEntryBuffer);
+	}
+	if (oskShown) {
+		_textEntryPickerOffsetX = 0;
+		return;
 	}
 
 	const char *pickerChars = getRebel1TextEntryPickerChars(_textEntryPasscodeMode);

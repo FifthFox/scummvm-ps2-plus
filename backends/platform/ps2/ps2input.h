@@ -28,6 +28,7 @@
 
 class OSystem_PS2;
 class Ps2Pad;
+class Ps2Osk;
 
 namespace Common {
 struct Event;
@@ -40,7 +41,12 @@ public:
 	void newRange(uint16 minx, uint16 miny, uint16 maxx, uint16 maxy);
 	bool pollEvent(Common::Event *event);
 	void warpTo(uint16 x, uint16 y);
+	// ScummVM-PS2+: on-screen keyboard (ps2osk.h)
+	void setOskVisible(bool visible);
+	bool isOskVisible(void) const;
+	void redrawOsk(void);
 private:
+	bool pollOsk(Common::Event *event);
 	int mapKey(int key, int mod);
 	bool getKeyEvent(Common::Event *event, uint16 buttonCode, bool down);
 	OSystem_PS2 *_system;
@@ -55,6 +61,10 @@ private:
 	uint16 _padAccel;
 
 	bool _mouseLoaded, _kbdLoaded;
+	Ps2Osk *_osk;
+	bool _oskWasActive;
+	uint16 _oskPassthrough; // held when the keyboard opened: release goes to the game/GUI
+	uint16 _oskSwallow;     // held when the keyboard closed: ignored until released
 	int _keyFlags;
 	static const Common::KeyCode _padCodes[16], _padFlags[16];
 	static const Common::KeyCode _usbToSdlk[0x100];

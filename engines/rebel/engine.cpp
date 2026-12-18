@@ -213,6 +213,7 @@ void ScummEngine_v7::registerDefaults() {
 		"rebel1_unlock_all", "rebel1_no_damage", "rebel1_restored_content",
 		"rebel1_y_flip", // ScummVM-PS2+: persisted Y-axis inversion
 		"rebel2_unlock_all", "rebel2_no_damage", "rebel2_yoda_mode",
+		"rebel2_y_flip", // ScummVM-PS2+
 		"rebel2_restored_content", "rebel2_hires", 0
 	};
 	for (int i = 0; kBoolKeys[i]; i++)

@@ -183,14 +183,15 @@ public:
 	virtual const ExtraGuiOptions getExtraGuiOptions(const Common::String &target) const {
 		static const ExtraGuiOption kRebel1Options[] = {
 			{ "Unlock all levels", "All levels will be available without requiring passwords", "rebel1_unlock_all", false },
-			{ "No damage", "Disable player damage", "rebel1_no_damage", false },
-			// ScummVM-PS2+: also toggled in game with the Select button.
+			// ScummVM-PS2+: these two are also toggled in game (L2 / Select).
+			{ "No damage", "Disable player damage (L2 toggles this in game)", "rebel1_no_damage", false },
 			{ "Invert Y axis", "Flip vertical controls (Select toggles this in game)", "rebel1_y_flip", false }
 		};
 		static const ExtraGuiOption kRebel2Options[] = {
 			{ "Unlock all levels", "All levels will be available without requiring passwords", "rebel2_unlock_all", false },
-			{ "No damage", "Disable player damage", "rebel2_no_damage", false },
-			{ "Yoda mode", "Enable original Yoda mode shortcuts, including movie mode and auto play", "rebel2_yoda_mode", false }
+			{ "No damage", "Disable player damage (L2 toggles this in game)", "rebel2_no_damage", false },
+			{ "Yoda mode", "Enable original Yoda mode shortcuts, including movie mode and auto play", "rebel2_yoda_mode", false },
+			{ "Invert Y axis", "Flip vertical controls (Select toggles this in game)", "rebel2_y_flip", false }
 		};
 
 		ExtraGuiOptions options;

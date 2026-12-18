@@ -67,12 +67,13 @@ the pointer (aim / menu selection), Cross is fire / select (left button) and
 Circle is the right button. Keyboard keys follow upstream's default bindings
 (arrows / keypad aim, Enter fire, Tab switch weapon, Esc skip).
 
-RA1 only (ScummVM-PS2+ addition): Select (which the backend sends as the '1'
-key, so '1' on a keyboard works too) toggles Y-axis inversion at any time
-outside the front-end menus, with a two-second "Y AXIS IS INVERTED / NORMAL"
-notice. The setting is stored as rebel1_y_flip, shared with the game's own
-Options screen and the launcher's "Invert Y axis" checkbox, and kept between
-sessions (upstream resets it on every start).
+ScummVM-PS2+ additions, both games: during play, Select (sent as the '1' key)
+toggles Y-axis inversion and L2 (sent as keypad 0) toggles damage, each with a
+two-second notice. The settings are stored as rebel1_y_flip / rebel2_y_flip
+and rebel1_no_damage / rebel2_no_damage, shared with the games' own Options
+screens (Y flip) and the launcher's checkboxes, and kept between sessions
+(upstream resets Y flip on every start). RA1 handles them outside its
+front-end menus; RA2 handles them in the gameplay state only.
 
 The RA1 main menu's "EXIT TO DOS" item is shown as "EXIT" and returns to the
 ScummVM launcher (the PS2 build uses FORCE_RTL), saving settings first.
@@ -83,9 +84,11 @@ Game options
 ------------
 Edit Game > Engine in the launcher offers upstream's options: "Unlock all
 levels" (rebel1_unlock_all / rebel2_unlock_all; adds a level-select entry to
-the game's main menu), "No damage" (rebel1_no_damage / rebel2_no_damage) and,
-for RA2, "Yoda mode". The same keys can be set in ScummVM.ini.
+the game's main menu), "No damage" (rebel1_no_damage / rebel2_no_damage),
+"Invert Y axis" (rebel1_y_flip / rebel2_y_flip) and, for RA2, "Yoda mode".
+The same keys can be set in ScummVM.ini.
 
-Passcodes are typed with Left/Right/Enter keys, which the PS2 pad does not
-send (its D-pad moves the pointer), so entering one needs a USB keyboard.
+Passcodes, high-score names and RA2 pilot names open the backend's on-screen
+keyboard. While it is up, RA1 moves its entry text above it and hides its own
+letter picker; a click brings the keyboard back if it was closed.
 Level select needs only the pointer and Cross.

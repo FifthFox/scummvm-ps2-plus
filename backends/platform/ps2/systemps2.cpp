@@ -75,7 +75,8 @@
 
 #include "engines/engine.h"
 
-#include "graphics/fonts/bdf.h"
+#include "graphics/font.h"
+#include "graphics/fontman.h"
 #include "graphics/surface.h"
 
 #include "icon.h"
@@ -190,9 +191,8 @@ OSystem_PS2 *g_systemPs2;
 
 #define FOREVER 2147483647
 
-namespace Graphics {
-	extern const BdfFont g_sysfont;
-};
+// ScummVM-PS2+: was "extern const BdfFont g_sysfont", but g_sysfont is a
+// pointer (DEFINE_FONT), so msgPrintf() drew from garbage. Use FontMan.
 
 PS2Device detectBootPath(const char *elfPath, char *bootPath, int bootPathSize);
 
@@ -691,7 +691,10 @@ void OSystem_PS2::updateScreen(void) {
 	g_wdMain++;
 #endif
 	if (_msgClearTime && (_msgClearTime < getMillis())) {
-		_screen->clearPrintfOverlay();
+		if (_input && _input->isOskVisible())
+			_input->redrawOsk(); // ScummVM-PS2+: keep the on-screen keyboard
+		else
+			_screen->clearPrintfOverlay();
 		_msgClearTime = 0;
 	}
 	_screen->updateScreen();
@@ -812,6 +815,27 @@ int OSystem_PS2::getDefaultGraphicsMode(void) const {
 	return 0;
 }
 
+// ScummVM-PS2+: the on-screen keyboard is the virtual keyboard ScummVM and
+// the engines ask for when text entry starts and ends.
+bool OSystem_PS2::hasFeature(Feature f) {
+	return f == kFeatureVirtualKeyboard;
+}
+
+void OSystem_PS2::setFeatureState(Feature f, bool enable) {
+#ifdef PS2PLUS_WATCHDOG
+	if (f == kFeatureVirtualKeyboard)
+		sioprintf("setFeatureState(virtual keyboard, %d)\n", enable);
+#endif
+	if (f == kFeatureVirtualKeyboard && _input)
+		_input->setOskVisible(enable);
+}
+
+bool OSystem_PS2::getFeatureState(Feature f) {
+	if (f == kFeatureVirtualKeyboard)
+		return _input && _input->isOskVisible();
+	return false;
+}
+
 bool OSystem_PS2::pollEvent(Common::Event &event) {
 	bool res;
 
@@ -835,7 +859,25 @@ bool OSystem_PS2::pollEvent(Common::Event &event) {
 	}
 #endif
 
+#ifdef PS2PLUS_WATCHDOG
+	// dev builds: dev_osk_open=<seconds> opens the on-screen keyboard
+	if (ConfMan.hasKey("dev_osk_open") && getMillis() > (uint32)ConfMan.getInt("dev_osk_open") * 1000) {
+		static bool opened = false;
+		if (!opened) {
+			opened = true;
+			sioprintf("dev_osk_open: opening on-screen keyboard\n");
+			_input->setOskVisible(true);
+		}
+	}
+#endif
+
 	res = _input->pollEvent(&event);
+
+#ifdef PS2PLUS_WATCHDOG
+	if (res && (event.type == Common::EVENT_KEYDOWN || event.type == Common::EVENT_KEYUP))
+		sioprintf("key %s kc=%d ascii=%d flags=%d\n", event.type == Common::EVENT_KEYDOWN ? "down" : "up",
+			event.kbd.keycode, event.kbd.ascii, event.kbd.flags);
+#endif
 
 	if (res && (event.type == Common::EVENT_MOUSEMOVE))
 		_screen->setMouseXy(event.mouse.x, event.mouse.y);
@@ -863,10 +905,15 @@ void OSystem_PS2::msgPrintf(int millis, const char *format, ...) {
 		sioprintf("%s\n", resStr);
 		return;
 	}
+	if (_input && _input->isOskVisible()) { // ScummVM-PS2+: keyboard owns the layer
+		sioprintf("%s\n", resStr);
+		return;
+	}
 
 	uint16 posY = 2;
 	int maxWidth = 0;
 
+	const Graphics::Font &font = *FontMan.getFontByUsage(Graphics::FontManager::kGUIFont);
 	Graphics::Surface surf;
 	surf.create(300, 200, Graphics::PixelFormat::createFormatCLUT8());
 
@@ -878,11 +925,11 @@ void OSystem_PS2::msgPrintf(int millis, const char *format, ...) {
 		*lnEnd = '\0';
 
 		Common::String str(lnSta);
-		int width = Graphics::g_sysfont.getStringWidth(str);
+		int width = font.getStringWidth(str);
 		if (width > maxWidth)
 			maxWidth = width;
 		int posX = (300 - width) / 2;
-		Graphics::g_sysfont.drawString(&surf, str, posX, posY, 300 - posX, 1);
+		font.drawString(&surf, str, posX, posY, 300 - posX, 1);
 		posY += 14;
 
 		lnSta = lnEnd + 1;

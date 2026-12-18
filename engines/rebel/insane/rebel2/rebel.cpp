@@ -570,7 +570,9 @@ InsaneRebel2::InsaneRebel2(ScummEngine_v7 *scumm) :
 	// game and the in-game TEXT menu label reflect it. The menu toggle writes the same
 	// "subtitles" key, which the text-render paths gate on.
 	_optTextEnabled = ConfMan.getBool("subtitles");
-	_optControlsFlipped = false;
+	_optControlsFlipped = ConfMan.getBool("rebel2_y_flip"); // ScummVM-PS2+
+	_ps2NoticeUntil = 0;
+	_ps2NoticeIsDamage = false;
 	// Unlike the original, this defaults to on.
 	_optRapidFire = ConfMan.hasKey("rebel2_rapid_fire") ? ConfMan.getBool("rebel2_rapid_fire") : true;
 	_optVolumeLevel = _vm->_mixer->getVolumeForSoundType(Audio::Mixer::kMusicSoundType) / 2;
@@ -805,6 +807,22 @@ bool InsaneRebel2::notifyEvent(const Common::Event &event) {
 			_touchTapDetector.addTap(event.mouse.x, event.mouse.y, _vm->_system->getMillis())) {
 		debugC(DEBUG_INSANE, "Double tap - skipping video");
 		_vm->_smushVideoShouldFinish = true;
+		return true;
+	}
+
+	// ScummVM-PS2+: in gameplay the pad's Select ('1') flips the Y axis and
+	// L2 (keypad 0) toggles damage; both are saved and flash a notice.
+	if (_gameState == kStateGameplay && event.type == Common::EVENT_KEYDOWN && !event.kbdRepeat &&
+			(event.kbd.keycode == Common::KEYCODE_1 || event.kbd.keycode == Common::KEYCODE_KP0)) {
+		_ps2NoticeIsDamage = event.kbd.keycode == Common::KEYCODE_KP0;
+		if (_ps2NoticeIsDamage) {
+			_noDamage = !_noDamage;
+			ConfMan.setBool("rebel2_no_damage", _noDamage);
+		} else {
+			_optControlsFlipped = !_optControlsFlipped;
+			ConfMan.setBool("rebel2_y_flip", _optControlsFlipped);
+		}
+		_ps2NoticeUntil = _vm->_system->getMillis() + 2000;
 		return true;
 	}
 

@@ -82,9 +82,10 @@ void EditTextWidget::handleMouseDown(int x, int y, int button, int clickCount) {
 	if (setCaretPos(i))
 		draw();
 
-#ifdef TIZEN
+#if defined(TIZEN) || defined(__PLAYSTATION2__)
 	// Display the virtual keypad to allow text entry. Samsung app-store testers expected
 	// the keypad to be displayed when clicking the filter edit control in the laucher gui.
+	// ScummVM-PS2+: the PS2 on-screen keyboard opens the same way.
 	g_system->setFeatureState(OSystem::kFeatureVirtualKeyboard, true);
 #endif
 }
