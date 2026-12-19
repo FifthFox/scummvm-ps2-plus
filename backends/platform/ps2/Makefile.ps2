@@ -32,6 +32,8 @@ EXIT_ELF ?= mc0:/BOOT/BOOT.ELF
 VERBOSE_BUILD ?= 0
 USE_LIBMAD ?= 1
 USE_VORBIS ?= 1
+# libjpeg (ps2sdk-ports): JPEG images, e.g. Myst ME's screens. MYST=1 turns it on.
+USE_JPEG ?= 0
 
 VALID_STORAGE := usb mx4sio mmce ilink ata mc iso
 ifeq ($(filter $(STORAGE),$(VALID_STORAGE)),)
@@ -95,6 +97,7 @@ MYST ?= 0
 ifeq ($(MYST),1)
 ENABLE_MYST = 1
 RGB_COLOR = 1
+USE_JPEG = 1
 endif
 # RGB_COLOR=1 (experimental): 16-bit game screens (USE_RGB_COLOR).
 RGB_COLOR ?= 0
@@ -174,6 +177,10 @@ endif
 ifeq ($(USE_VORBIS),1)
 DEFINES += -DUSE_VORBIS
 LIBS    += -lvorbisfile -lvorbis -logg
+endif
+ifeq ($(USE_JPEG),1)
+DEFINES += -DUSE_JPEG
+LIBS    += -ljpeg
 endif
 
 PS2LIBS  = -lelf-loader -lmc -lpad -lmouse -lkbd -laudsrv -lcdvd -lfileXio -lpatches -lpoweroff -lhdd
