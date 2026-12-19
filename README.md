@@ -32,5 +32,10 @@ ScummVM-PS2+ exists only because of the work of others. Thank you to:
 * **The original PlayStation 2 port:** Robert Göffringmann, who wrote the PS2 backend, and Max Lingua, who maintained it. This project carries their work forward.
 * **The Rebel Assault I & II engine:** Gustavo Grieco, who wrote the engine in current ScummVM, building on the SCUMM, SMUSH and INSANE work of Pawel Kolodziejski, Eugene Sandulenko and the rest of the SCUMM team.
 * **The PS2 homebrew community:** the [ps2dev](https://github.com/ps2dev) contributors behind ps2sdk, gsKit and the toolchain this port is built with, and everyone who keeps the PS2 scene alive.
+* **The IOP driver developers:** every storage profile runs on drivers from [ps2sdk](https://github.com/ps2dev/ps2sdk) and its partners:
+  * **Block Device Manager (BDM) and its USB, MX4SIO, i.Link and ATA drivers** (`bdm`, `usbmass_bd`, `mx4sio_bd`, `IEEE1394_bd`, `ata_bd`): Rick Gaiser (rickgaiser), with Julian Uy (uyjulian), Francisco Javier Trujillo Mata (fjtrujy), AKuHAK, DKWDRV and other ps2sdk contributors.
+  * **FAT32/exFAT filesystem** (`bdmfs_fatfs`): built on [FatFs](http://elm-chan.org/fsw/ff/) by ChaN, with earlier PS2 FAT driver work by Marek Olejnik, Hermes and raipsu.
+  * **MMCE (SD2PSX/MemCard PRO 2) driver** (`mmceman`): the [MMCE team](https://github.com/ps2-mmce/mmceman), including qnox32, bbsan2k and israpps.
+  * **USB, i.Link, memory card, controller and audio drivers** (`usbd`, `iLinkman`, `sio2man`, `mcman`, `mcserv`, `padman`, `audsrv`, `fileXio`): Julian Uy (uyjulian), sp193, and the ps2dev contributors over the years.
 
 Any bugs in this port are ours, not theirs.
