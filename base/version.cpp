@@ -58,8 +58,10 @@
 const char *gScummVMVersion = SCUMMVM_VERSION;
 #ifdef __PLAYSTATION2__
 const char *gScummVMBuildDate = "Git Master"; /* ScummVM Git Master */
-const char *gScummVMVersionDate = SCUMMVM_VERSION " - PlayStation2";
-const char *gScummVMFullVersion = "ScummVM " SCUMMVM_VERSION " - PlayStation2";
+// ScummVM-PS2+: the version already says "PS2", so 1.7.0's " - PlayStation2"
+// suffix is dropped.
+const char *gScummVMVersionDate = SCUMMVM_VERSION;
+const char *gScummVMFullVersion = "ScummVM " SCUMMVM_VERSION;
 #else
 const char *gScummVMBuildDate = __DATE__ " " __TIME__;
 const char *gScummVMVersionDate = SCUMMVM_VERSION " (" __DATE__ " " __TIME__ ")";

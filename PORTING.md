@@ -220,7 +220,31 @@ engine sets the same arrow for both games.
 
 ### Version
 
-`base/internal_version.h`: `1.7.0-PS2-r1`.
+`base/internal_version.h`: `1.7.0-PS2-r2` (r1: 2026-12-18, USB only). r2
+drops 1.7.0's " - PlayStation2" suffix in `base/version.cpp`, so the launcher
+shows `ScummVM 1.7.0-PS2-r2`.
+
+### Release packaging (r2)
+
+Three builds, each with only its own storage driver:
+
+```
+make -j6 STORAGE=usb    BUILDDIR=build/rel-usb    OUTPUT=build/rel/SCUMM-USB.elf
+make -j6 STORAGE=mx4sio BUILDDIR=build/rel-mx4sio OUTPUT=build/rel/SCUMM-MX4SIO.elf
+make -j6 STORAGE=mmce   BUILDDIR=build/rel-mmce   OUTPUT=build/rel/SCUMM-MMCE.elf
+```
+
+Builds are reproducible: a rebuild of r1's source gave a byte-identical
+`SCUMM.ELF`. Each is released as the bare `.elf`, a zip (`.elf`, `COPYING`,
+`README.txt`) and a `.psu` made by `dists/ps2/make-psu.py`. The `.psu` holds an
+OPL app folder `SCUMMVM-<DEVICE>/` (`title.cfg`, the `.elf`, `icon.sys`,
+`scummvm.icn` and an empty `ScummVM.ini`) to paste into `APPS/` on the device
+with uLaunchELF. The empty `ScummVM.ini` next to the `.elf` gives that device
+its own game list; saves stay on `mc0:ScummVM/<game>/`.
+
+`mx4sio_bd` cannot be smoke-tested in PCSX2: its module start busy-waits on a
+SIO2 status bit that PCSX2 does not emulate, so boot stops after
+`bdmfs_fatfs`. The MMCE build boots to the launcher in PCSX2 (`mmce=1`).
 
 ### Quick-tap latch (`ps2input.cpp`, `ps2pad.cpp`)
 The pad is only read when `pollEvent()` runs, which can be 100 ms apart while
