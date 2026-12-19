@@ -389,6 +389,10 @@ OSystem_PS2::OSystem_PS2(const char *elfPath) {
 	_systemQuit = false;
 	_modeChanged = false;
 	_screenChangeCount = 0;
+#ifdef USE_RGB_COLOR
+	_rgbCursor = false;
+	_cursorPaletteWanted = false;
+#endif
 	_mouseVisible = false;
 	_screen = NULL;
 	_input = NULL;
@@ -663,7 +667,15 @@ void OSystem_PS2::initSize(uint width, uint height, const Graphics::PixelFormat 
 		fillScreen(0);
 	}
 
+#ifdef USE_RGB_COLOR
+	// Only the GS-native 16-bit format is offered (getSupportedFormats), so
+	// any 2-byte request is treated as that one.
+	if (format && format->bytesPerPixel == 2 && *format != _screen->getOverlayFormat())
+		dbg_printf("initSize: unsupported 16-bit format requested, colours will be wrong\n");
+	_screen->newScreenSize(width, height, (format && format->bytesPerPixel == 2) ? 2 : 1);
+#else
 	_screen->newScreenSize(width, height);
+#endif
 	_screen->setMouseXy(width / 2, height / 2);
 	_input->newRange(0, 0, width - 1, height - 1);
 	_input->warpTo(width / 2, height / 2);
@@ -675,6 +687,65 @@ void OSystem_PS2::initSize(uint width, uint height, const Graphics::PixelFormat 
 	_screenChangeCount++;
 	dbg_printf("done\n");
 }
+
+#ifdef USE_RGB_COLOR
+Graphics::PixelFormat OSystem_PS2::getScreenFormat() const {
+	if (!_screen)
+		return Graphics::PixelFormat::createFormatCLUT8();
+	return _screen->getScreenFormat();
+}
+
+Common::List<Graphics::PixelFormat> OSystem_PS2::getSupportedFormats() const {
+	Common::List<Graphics::PixelFormat> list;
+	// GS PSMCT16: R in bits 0-4, G 5-9, B 10-14 (what the overlay uses).
+	list.push_back(Graphics::PixelFormat(2, 5, 5, 5, 0, 0, 5, 10, 0));
+	list.push_back(Graphics::PixelFormat::createFormatCLUT8());
+	return list;
+}
+
+void OSystem_PS2::setRgbCursor(const uint16 *buf, uint w, uint h, int hotspotX, int hotspotY, uint32 keycolor, const Graphics::PixelFormat &format) {
+	// Index 255 is the transparent colour; up to 255 cursor colours are kept
+	// exactly, any beyond that use the nearest one already in the palette.
+	byte pal[256 * 3];
+	uint numCols = 0;
+	byte *idx = (byte *)malloc(w * h);
+	if (!idx)
+		return;
+	memset(pal, 0, sizeof(pal));
+	for (uint i = 0; i < w * h; i++) {
+		if (buf[i] == (uint16)keycolor) {
+			idx[i] = 255;
+			continue;
+		}
+		uint8 r, g, b;
+		format.colorToRGB(buf[i], r, g, b);
+		uint best = 0, bestDist = 0xFFFFFFFF;
+		uint c;
+		for (c = 0; c < numCols; c++) {
+			const byte *p = pal + c * 3;
+			uint dist = ABS(p[0] - r) + ABS(p[1] - g) + ABS(p[2] - b);
+			if (dist < bestDist) {
+				bestDist = dist;
+				best = c;
+				if (!dist)
+					break;
+			}
+		}
+		if (bestDist && numCols < 255) {
+			best = numCols++;
+			pal[best * 3 + 0] = r;
+			pal[best * 3 + 1] = g;
+			pal[best * 3 + 2] = b;
+		}
+		idx[i] = (byte)best;
+	}
+	_screen->setCursorPalette(pal, 0, 256);
+	_screen->enableCursorPalette(true);
+	_screen->setMouseOverlay(idx, w, h, hotspotX, hotspotY, 255);
+	free(idx);
+	_rgbCursor = true;
+}
+#endif
 
 void OSystem_PS2::setPalette(const byte *colors, uint start, uint num) {
 	_screen->setPalette(colors, (uint8)start, (uint16)num);
@@ -759,6 +830,16 @@ void OSystem_PS2::warpMouse(int x, int y) {
 }
 
 void OSystem_PS2::setMouseCursor(const void *buf, uint w, uint h, int hotspot_x, int hotspot_y, uint32 keycolor, bool dontScale, const Graphics::PixelFormat *format) {
+#ifdef USE_RGB_COLOR
+	if (format && format->bytesPerPixel == 2) {
+		setRgbCursor((const uint16 *)buf, w, h, hotspot_x, hotspot_y, keycolor, *format);
+		return;
+	}
+	if (_rgbCursor) { // back to an 8-bit cursor: restore the engine's choice
+		_rgbCursor = false;
+		_screen->enableCursorPalette(_cursorPaletteWanted);
+	}
+#endif
 	_screen->setMouseOverlay((const byte *)buf, w, h, hotspot_x, hotspot_y, keycolor);
 }
 
@@ -834,6 +915,12 @@ void OSystem_PS2::setFeatureState(Feature f, bool enable) {
 #endif
 	if (f == kFeatureVirtualKeyboard && _input)
 		_input->setOskVisible(enable);
+#ifdef USE_RGB_COLOR
+	if (f == kFeatureCursorPalette)
+		_cursorPaletteWanted = enable;
+	if (f == kFeatureCursorPalette && _rgbCursor)
+		return; // a 16-bit cursor is showing; applied when an 8-bit one returns
+#endif
 	if (f == kFeatureCursorPalette && _screen)
 		_screen->enableCursorPalette(enable);
 }
