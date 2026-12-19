@@ -41,6 +41,18 @@ Not released yet (fat only, in the source): `STORAGE=ilink` (iLink) and
 drive is a large drive formatted FAT32, which adds a "large FAT32 volume"
 case that USB sticks don't usually cover.
 
+## Test order and gates
+
+1. **Phase 1, engines** on USB FAT32, for every game available.
+2. **Phases 2 and 3, devices and setup**, with the reduced matrices below.
+   Expand to the full matrix only where something fails.
+3. **iLink last.** The iLink build is released only after the engines pass
+   Phase 1. iLink drives are mostly IDE hard drives in USB/FireWire-style
+   enclosures (SSDs are rarely an option), and hard drives bring variable
+   seek times, spin-up delays and manufacturer-specific power saving, which
+   make failures hard to tell apart from engine bugs. With the engines known
+   to work, any iLink failure can be put down to the drive or its driver.
+
 ---
 
 ## Phase 1: one game per engine (reference device: USB, FAT32)
@@ -107,8 +119,16 @@ Features shared by several engines, worth one check each:
 
 ## Phase 2: every device with storage-heavy games
 
-Each game here stresses storage in a different way. Run all of them on every
-device (full factorial: 5 games × 4 columns = 20 runs).
+Each game here stresses storage in a different way.
+
+- **USB: half matrix.** FAT32 and exFAT use the same USB driver and the same
+  filesystem driver (FatFs), so the probes are split between them instead of
+  running every probe on both. Saving (P5) runs on both, because writes are
+  where the two filesystems differ most. 6 runs instead of 10.
+- **MX4SIO and MMCE: full columns**, 5 runs each.
+- **On a failure, expand:** run the failed probe on the other USB filesystem
+  (does it follow the filesystem, or the game?), then fill in the rest of
+  that column. A full matrix is only needed where something fails.
 
 | Probe | Game | Storage load |
 |---|---|---|
@@ -118,13 +138,17 @@ device (full factorial: 5 games × 4 columns = 20 runs).
 | P4 large data file | Day of the Tentacle or Sam & Max | seeks within one big file |
 | P5 saving | any of the above | writes to the memory card / SAVES folder |
 
+`·` = skipped in the half matrix; run it only if the expansion rule says so.
+
 | Probe | USB FAT32 | USB exFAT | MX4SIO (exFAT SD) | MMCE (exFAT SD) |
 |---|---|---|---|---|
-| P1 video streaming | — | — | — | — |
-| P2 speech streaming | — | — | — | — |
-| P3 many files | — | — | — | — |
-| P4 large data file | — | — | — | — |
+| P1 video streaming | · | — | — | — |
+| P2 speech streaming | — | · | — | — |
+| P3 many files | · | — | — | — |
+| P4 large data file | — | · | — | — |
 | P5 saving | — | — | — | — |
+
+Phase 2 total: 16 runs (6 USB + 5 MX4SIO + 5 MMCE).
 
 ## Phase 3: setup options (pairwise design)
 
@@ -143,6 +167,18 @@ Every combination would be 4 × 2 × 2 = 16 runs. The eight runs below cover
 setup is tried with both launch methods and both settings locations, and
 each launch/settings pairing appears exactly twice. Use any quick-loading
 game per run.
+
+For USB, runs 1–4 are a **half fraction** of the 2 × 2 × 2 USB combinations
+(filesystem × launch × settings): every pair of USB factor levels appears
+once. If one of them fails, run the other four USB combinations (the
+"fold-over") to see which factor is responsible:
+
+| Fold-over (only after a USB failure) | Filesystem | Launch | Settings |
+|---|---|---|---|
+| 1b | FAT32 | A (OPL `.psu`) | shared |
+| 2b | FAT32 | B (uLaunchELF) | local |
+| 3b | exFAT | A (OPL `.psu`) | local |
+| 4b | exFAT | B (uLaunchELF) | shared |
 
 | Run | Device setup | Launch | Settings | Result |
 |---|---|---|---|---|
