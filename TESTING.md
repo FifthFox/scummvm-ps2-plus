@@ -37,7 +37,9 @@ are the later slims, **SCPH-75000 to SCPH-90000** ("Deckard"), which emulate
 the IOP on a PowerPC chip. Reports from those are especially welcome.
 
 Not released yet (fat only, in the source): `STORAGE=ilink` (iLink) and
-`STORAGE=ata` (internal HDD/SSD via the network adapter).
+`STORAGE=ata` (internal HDD/SSD via the network adapter). The tester's iLink
+drive is a large drive formatted FAT32, which adds a "large FAT32 volume"
+case that USB sticks don't usually cover.
 
 ---
 
