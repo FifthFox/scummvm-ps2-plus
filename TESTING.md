@@ -9,8 +9,7 @@ runs).
 through file reads and writes, so engine bugs and device bugs are largely
 independent. Phase 1 checks each engine once on a reference device. Phase 2
 checks each device with a few games chosen for how hard they use storage.
-Phase 3 checks setup options (device, filesystem, launch method, settings
-file) with a small pairwise design instead of every combination, plus a few
+Phase 3 checks setup options (device, launch method, settings file) with a small pairwise design instead of every combination, plus a few
 targeted checks such as running without a memory card.
 
 **Result codes:** ✅ works · ⚠️ works with a problem (describe it) · ❌ broken
@@ -116,7 +115,7 @@ device (full factorial: 5 games × 4 columns = 20 runs).
 | P4 large data file | Day of the Tentacle or Sam & Max | seeks within one big file |
 | P5 saving | any of the above | writes to the memory card / SAVES folder |
 
-| Probe | USB FAT32 | USB exFAT | MX4SIO (SD) | MMCE (SD) |
+| Probe | USB FAT32 | USB exFAT | MX4SIO (exFAT SD) | MMCE (exFAT SD) |
 |---|---|---|---|---|
 | P1 video streaming | — | — | — | — |
 | P2 speech streaming | — | — | — | — |
@@ -126,30 +125,32 @@ device (full factorial: 5 games × 4 columns = 20 runs).
 
 ## Phase 3: setup options (pairwise design)
 
-Four factors:
+Three factors:
 
-- **Device:** USB, MMCE, MX4SIO (each with its own build)
-- **Filesystem:** the drive or card formatted FAT32 or exFAT
-  (for MMCE, if your device supports both)
+- **Device setup:** USB FAT32, USB exFAT, MMCE (exFAT SD card), MX4SIO
+  (exFAT SD card). MMCE and MX4SIO are meant for large SD cards, so they are
+  tested with exFAT only; FAT32 is a USB-only choice.
 - **Launch:** A = `.psu` pasted into `APPS/`, started from OPL's Apps list;
   B = `.elf` started from uLaunchELF
 - **Settings:** local = `ScummVM.ini` next to the `.elf`; shared = no local
   file, so `mc0:ScummVM/ScummVM.ini` is used
 
-Every combination would be 3 × 2 × 2 × 2 = 24 runs. The six runs below
-cover **every pair** of factor levels at least once (a pairwise covering
-array): each device is tried with both filesystems, both launch methods and
-both settings locations, and every pairing of filesystem, launch and
-settings appears at least once. Use any quick-loading game per run.
+Every combination would be 4 × 2 × 2 = 16 runs. The eight runs below cover
+**every pair** of factor levels (a pairwise covering array): each device
+setup is tried with both launch methods and both settings locations, and
+each launch/settings pairing appears exactly twice. Use any quick-loading
+game per run.
 
-| Run | Device | Filesystem | Launch | Settings | Result |
-|---|---|---|---|---|---|
-| 1 | USB | FAT32 | A (OPL `.psu`) | local | — |
-| 2 | USB | exFAT | B (uLaunchELF) | shared | — |
-| 3 | MMCE | FAT32 | B (uLaunchELF) | shared | — |
-| 4 | MMCE | exFAT | A (OPL `.psu`) | local | — |
-| 5 | MX4SIO | exFAT | A (OPL `.psu`) | shared | — |
-| 6 | MX4SIO | FAT32 | B (uLaunchELF) | local | — |
+| Run | Device setup | Launch | Settings | Result |
+|---|---|---|---|---|
+| 1 | USB FAT32 | A (OPL `.psu`) | local | — |
+| 2 | USB FAT32 | B (uLaunchELF) | shared | — |
+| 3 | USB exFAT | A (OPL `.psu`) | shared | — |
+| 4 | USB exFAT | B (uLaunchELF) | local | — |
+| 5 | MMCE | A (OPL `.psu`) | local | — |
+| 6 | MMCE | B (uLaunchELF) | shared | — |
+| 7 | MX4SIO | A (OPL `.psu`) | shared | — |
+| 8 | MX4SIO | B (uLaunchELF) | local | — |
 
 The `.psu` already contains an empty `ScummVM.ini`. For a "shared" run with
 launch A, delete it from the app folder after pasting.
