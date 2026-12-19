@@ -9,8 +9,9 @@ runs).
 through file reads and writes, so engine bugs and device bugs are largely
 independent. Phase 1 checks each engine once on a reference device. Phase 2
 checks each device with a few games chosen for how hard they use storage.
-Phase 3 checks setup options (device, launch method, settings file) with a small pairwise design instead of every combination, plus a few
-targeted checks such as running without a memory card.
+Phase 3 checks setup options (device, launch method, settings file) with a
+small pairwise design instead of every combination, plus a few targeted
+checks such as running without a memory card.
 
 **Result codes:** ✅ works · ⚠️ works with a problem (describe it) · ❌ broken
 (describe it) · — not tested
