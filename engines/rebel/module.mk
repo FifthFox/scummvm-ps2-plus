@@ -3,8 +3,8 @@
 # (engines/scumm/insane, engines/scumm/smush); see engines/rebel/README.
 MODULE := engines/rebel
 
-# insane/rebel2/mac_archive.cpp (Mac RA2 data bundles) needs the SCUMM Mac
-# container reader and is not built; engine.cpp provides a null stub.
+# insane/rebel2/mac_archive.cpp (Mac RA2 data bundles) needs the modern SCUMM
+# Mac container reader and is not built; engine.cpp has its own reader.
 
 MODULE_OBJS := \
 	bomp.o \

@@ -68,15 +68,16 @@ struct RebelRelease {
 };
 
 /*
- * Full releases only. Demos also exist upstream but are not part of the
- * PS2 target set; they can be added here using the same variant strings as
- * insane/rebel1/releases.cpp and insane/rebel2/releases.cpp.
+ * Variant strings are the keys of insane/rebel1/releases.cpp and
+ * insane/rebel2/releases.cpp. Other upstream demos can be added the same way.
  */
 static const RebelRelease kReleases[] = {
 	{ "rebel1", "", "",    GID_REBEL1, GF_TESTING, Common::kPlatformDOS,       "ASSAULT.EXE",           "OPEN" },
 	{ "rebel1", "", "Mac", GID_REBEL1, GF_TESTING, Common::kPlatformMacintosh, "Rebel Assault PowerPC", "REBEL" },
 	{ "rebel1", "", "Mac", GID_REBEL1, GF_TESTING, Common::kPlatformMacintosh, "Rebel Assault",         "REBEL" },
 	{ "rebel2", "", "",    GID_REBEL2, GF_TESTING, Common::kPlatformDOS,       "REBEL2.EXE",            "SYSTM" },
+	{ "rebel2", "Mac", "Mac", GID_REBEL2, GF_TESTING, Common::kPlatformMacintosh, "Rebel Assault II Data 1", 0 },
+	{ "rebel2", "Demo v1.0", "Mac Demo", GID_REBEL2, GF_DEMO | GF_TESTING, Common::kPlatformMacintosh, "Rebel Assault II Demo Data", 0 },
 	{ 0, 0, 0, 0, 0, Common::kPlatformUnknown, 0, 0 }
 };
 
