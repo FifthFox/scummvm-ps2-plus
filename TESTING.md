@@ -2,14 +2,14 @@
 
 Test plan for **1.7.0-PS2-r2**. It is split into three phases so that every
 engine and every storage device gets tested without trying every combination
-(over 40 engine rows × 5 test setups × several options would be hundreds of
+(over 40 engine rows × 3 devices × several options would be hundreds of
 runs).
 
 **Why the phases can be separated:** an engine only uses the storage device
 through file reads and writes, so engine bugs and device bugs are largely
 independent. Phase 1 checks each engine once on a reference device. Phase 2
 checks each device with a few games chosen for how hard they use storage.
-Phase 3 checks setup options (console, filesystem, launch method, settings
+Phase 3 checks setup options (device, filesystem, launch method, settings
 file) with a small pairwise design instead of every combination, plus a few
 targeted checks such as running without a memory card.
 
@@ -23,24 +23,21 @@ speed and pitch, and note any slowdown, freezes or graphics errors.
 When reporting a result, give the build (`SCUMM-USB.elf`, `.psu`, ...), the
 console model, the game, its version and language, and what happened.
 
-## Test setups (rigs)
+## Test hardware
 
-Which devices work on which console limits the combinations. The tester's
-hardware:
+All phases run on one console, a **slim SCPH-70012**. Its storage devices:
+USB, MMCE (slot 1) and MX4SIO (slot 2). One check at the end repeats a run on
+a **fat SCPH-39001**.
 
-| Rig | Console | Storage | Build |
-|---|---|---|---|
-| R1 | fat (SCPH-39001) | USB | `SCUMM-USB` |
-| R2 | slim | USB | `SCUMM-USB` |
-| R3 | fat | MMCE (slot 1) | `SCUMM-MMCE` |
-| R4 | slim | MMCE (slot 1) | `SCUMM-MMCE` |
-| R5 | slim | MX4SIO (slot 2) | `SCUMM-MX4SIO` |
-| future | fat | iLink | `STORAGE=ilink`, in the source but not released yet |
-| future | fat | internal HDD/SSD (APA, network adapter) | `STORAGE=ata`, in the source but not released yet |
+Why one console is enough: the SCPH-70012 has the original I/O processor
+(IOP), USB and memory card controllers and graphics chip, like the fat
+models. Its newer BIOS hardly matters, because ScummVM-PS2+ resets the IOP
+and loads its own drivers. The consoles most likely to behave differently
+are the later slims, **SCPH-75000 to SCPH-90000** ("Deckard"), which emulate
+the IOP on a PowerPC chip. Reports from those are especially welcome.
 
-MX4SIO is tested on the slim only and iLink/HDD on the fat only, because
-that is where the hardware is. With two MMCE devices, R3 and R4 can run side
-by side.
+Not released yet (fat only, in the source): `STORAGE=ilink` (iLink) and
+`STORAGE=ata` (internal HDD/SSD via the network adapter).
 
 ---
 
@@ -109,9 +106,7 @@ Features shared by several engines, worth one check each:
 ## Phase 2: every device with storage-heavy games
 
 Each game here stresses storage in a different way. Run all of them on every
-device (full factorial: 5 games × 4 columns = 20 runs). The console matters
-little for storage speed, so use whichever rig has the device; MX4SIO is R5
-(slim).
+device (full factorial: 5 games × 4 columns = 20 runs).
 
 | Probe | Game | Storage load |
 |---|---|---|
@@ -121,7 +116,7 @@ little for storage speed, so use whichever rig has the device; MX4SIO is R5
 | P4 large data file | Day of the Tentacle or Sam & Max | seeks within one big file |
 | P5 saving | any of the above | writes to the memory card / SAVES folder |
 
-| Probe | USB FAT32 | USB exFAT | MX4SIO (SD, R5) | MMCE (SD, R3 or R4) |
+| Probe | USB FAT32 | USB exFAT | MX4SIO (SD) | MMCE (SD) |
 |---|---|---|---|---|
 | P1 video streaming | — | — | — | — |
 | P2 speech streaming | — | — | — | — |
@@ -131,34 +126,30 @@ little for storage speed, so use whichever rig has the device; MX4SIO is R5
 
 ## Phase 3: setup options (pairwise design)
 
-Four factors, with the rig standing in for device + console:
+Four factors:
 
-- **Rig:** R1–R5 (see above)
-- **Filesystem:** the device's card or drive formatted FAT32 or exFAT
+- **Device:** USB, MMCE, MX4SIO (each with its own build)
+- **Filesystem:** the drive or card formatted FAT32 or exFAT
   (for MMCE, if your device supports both)
 - **Launch:** A = `.psu` pasted into `APPS/`, started from OPL's Apps list;
   B = `.elf` started from uLaunchELF
 - **Settings:** local = `ScummVM.ini` next to the `.elf`; shared = no local
   file, so `mc0:ScummVM/ScummVM.ini` is used
 
-Every combination would be 5 × 2 × 2 × 2 = 40 runs. The ten runs below
+Every combination would be 3 × 2 × 2 × 2 = 24 runs. The six runs below
 cover **every pair** of factor levels at least once (a pairwise covering
-array): each rig is tried with both filesystems, both launch methods and both
-settings locations, and every pairing of filesystem, launch and settings
-appears two or three times. Use any quick-loading game per run.
+array): each device is tried with both filesystems, both launch methods and
+both settings locations, and every pairing of filesystem, launch and
+settings appears at least once. Use any quick-loading game per run.
 
-| Run | Rig | Filesystem | Launch | Settings | Result |
+| Run | Device | Filesystem | Launch | Settings | Result |
 |---|---|---|---|---|---|
-| 1 | R1 fat USB | FAT32 | A (OPL `.psu`) | local | — |
-| 2 | R1 fat USB | exFAT | B (uLaunchELF) | shared | — |
-| 3 | R2 slim USB | FAT32 | B (uLaunchELF) | shared | — |
-| 4 | R2 slim USB | exFAT | A (OPL `.psu`) | local | — |
-| 5 | R3 fat MMCE | exFAT | A (OPL `.psu`) | shared | — |
-| 6 | R3 fat MMCE | FAT32 | B (uLaunchELF) | local | — |
-| 7 | R4 slim MMCE | exFAT | B (uLaunchELF) | local | — |
-| 8 | R4 slim MMCE | FAT32 | A (OPL `.psu`) | shared | — |
-| 9 | R5 slim MX4SIO | FAT32 | A (OPL `.psu`) | local | — |
-| 10 | R5 slim MX4SIO | exFAT | B (uLaunchELF) | shared | — |
+| 1 | USB | FAT32 | A (OPL `.psu`) | local | — |
+| 2 | USB | exFAT | B (uLaunchELF) | shared | — |
+| 3 | MMCE | FAT32 | B (uLaunchELF) | shared | — |
+| 4 | MMCE | exFAT | A (OPL `.psu`) | local | — |
+| 5 | MX4SIO | exFAT | A (OPL `.psu`) | shared | — |
+| 6 | MX4SIO | FAT32 | B (uLaunchELF) | local | — |
 
 The `.psu` already contains an empty `ScummVM.ini`. For a "shared" run with
 launch A, delete it from the app folder after pasting.
@@ -172,15 +163,16 @@ These cases don't fit the grid, so each gets its own run:
 
 | Check | Setup | What to confirm | Result |
 |---|---|---|---|
-| T1 no memory card | R1 or R2, slot 1 empty | settings and saves go next to the `.elf` (`SAVES/`) and survive a restart | — |
+| T1 no memory card | USB, slot 1 empty | settings and saves go next to the `.elf` (`SAVES/`) and survive a restart | — |
 | T2 shared saves | same game on USB and on an SD device | a save made on one device loads on the other | — |
-| T3 MMCE + MX4SIO together | slim: MMCE in slot 1, MX4SIO in slot 2, `SCUMM-MX4SIO` | games load from the SD card; saves go to the MMCE's memory card | — |
+| T3 MMCE + MX4SIO together | MMCE in slot 1, MX4SIO in slot 2, `SCUMM-MX4SIO` | games load from the SD card; saves go to the MMCE's memory card | — |
 | T4 memory card browser | after any save | the `ScummVM` folder shows its icon, not "Corrupted Data" | ✅ (r1, slim) |
+| T5 fat console | SCPH-39001, any one run from Phase 3 | same result as on the slim | — |
 
 ## Results log
 
 | Date | Tester | Build | Console | Phase / run | Game | Result | Notes |
 |---|---|---|---|---|---|---|---|
-| 2026-12-16 | FifthFox | r1 USB | Slim | Phase 1 | Day of the Tentacle (Mac) | ✅ | saves, icon in BIOS browser |
+| 2026-12-16 | FifthFox | r1 USB | slim SCPH-70012 | Phase 1 | Day of the Tentacle (Mac) | ✅ | saves, icon in BIOS browser |
 | 2026-12-18 | FifthFox | r1 USB | — | Phase 1 | Rebel Assault I & II | ✅ | passcodes, chapter select |
-| 2026-12-18 | FifthFox | r1 MX4SIO, MMCE | slim (MX4SIO) | setup | — | ✅ | boots, Add Game browses the device |
+| 2026-12-18 | FifthFox | r1 MX4SIO, MMCE | slim SCPH-70012 | setup | — | ✅ | boots, Add Game browses the device |
