@@ -31,6 +31,7 @@
 #include "common/fs.h"
 #include "common/archive.h"
 #include "common/savefile.h"
+#include "common/substream.h"
 
 #include "engines/util.h"
 #include "graphics/cursorman.h"
@@ -46,9 +47,101 @@
 
 namespace Rebel {
 
-// Mac Rebel Assault II keeps its data in SCUMM Mac container files, which
-// this engine does not read (the Mac RA2 release is not detected).
+// Mac Rebel Assault II keeps its data in SCUMM Mac container files: a
+// big-endian (offset, length) header pointing at an index of 40-byte entries
+// (start, size, 32-byte name). Upstream's insane/rebel2/mac_archive.cpp reads
+// them through the modern ScummFile::openSubFile, which this engine's slim
+// ScummFile does not have, so this self-contained reader is used instead.
+namespace {
+
+class Rebel2MacBundle : public Common::Archive {
+public:
+	explicit Rebel2MacBundle(const Common::String &filename) : _filename(filename) {}
+
+	bool load() {
+		Common::File file;
+		if (!file.open(_filename))
+			return false;
+		const uint32 fileSize = file.size();
+		if (fileSize < 8)
+			return false;
+		const uint32 offset = file.readUint32BE();
+		const uint32 length = file.readUint32BE();
+		if (!length || length % 40 || (uint64)offset + length > fileSize || !file.seek(offset))
+			return false;
+		for (uint32 i = 0; i < length / 40; ++i) {
+			Entry e;
+			e.start = file.readUint32BE();
+			e.size = file.readUint32BE();
+			char name[33];
+			if (file.read(name, 32) != 32)
+				return false;
+			name[32] = 0;
+			if (!name[0] || (uint64)e.start + e.size > fileSize)
+				return false;
+			e.name = name;
+			_entries.push_back(e);
+		}
+		return !file.err();
+	}
+
+	virtual bool hasFile(const Common::String &name) const {
+		return find(name) != 0;
+	}
+
+	virtual int listMembers(Common::ArchiveMemberList &list) const {
+		for (uint i = 0; i < _entries.size(); ++i)
+			list.push_back(Common::ArchiveMemberPtr(new Common::GenericArchiveMember(_entries[i].name, const_cast<Rebel2MacBundle *>(this))));
+		return _entries.size();
+	}
+
+	virtual const Common::ArchiveMemberPtr getMember(const Common::String &name) const {
+		const Entry *e = find(name);
+		if (!e)
+			return Common::ArchiveMemberPtr();
+		return Common::ArchiveMemberPtr(new Common::GenericArchiveMember(e->name, const_cast<Rebel2MacBundle *>(this)));
+	}
+
+	virtual Common::SeekableReadStream *createReadStreamForMember(const Common::String &name) const {
+		const Entry *e = find(name);
+		if (!e)
+			return 0;
+		Common::File *file = new Common::File();
+		if (!file->open(_filename)) {
+			delete file;
+			return 0;
+		}
+		return new Common::SeekableSubReadStream(file, e->start, e->start + e->size, DisposeAfterUse::YES);
+	}
+
+private:
+	struct Entry {
+		Common::String name;
+		uint32 start, size;
+	};
+
+	// Members are looked up by file name only: the game asks for DOS paths
+	// such as "SYSTM/GAME_E.TRS", the bundle stores "GAME_E.TRS".
+	const Entry *find(const Common::String &path) const {
+		const char *base = strrchr(path.c_str(), '/');
+		base = base ? base + 1 : path.c_str();
+		for (uint i = 0; i < _entries.size(); ++i)
+			if (_entries[i].name.equalsIgnoreCase(base))
+				return &_entries[i];
+		return 0;
+	}
+
+	Common::String _filename;
+	Common::Array<Entry> _entries;
+};
+
+} // End of anonymous namespace
+
 Common::Archive *createRebel2MacArchive(const ScummEngine *vm, const Common::Path &filename) {
+	Rebel2MacBundle *bundle = new Rebel2MacBundle(filename);
+	if (bundle->load())
+		return bundle;
+	delete bundle;
 	return nullptr;
 }
 
