@@ -24,3 +24,13 @@ This project takes a different approach:
 ## Copyright & Game Assets Notice
 * **No Copyrighted Game Data Included:** This repository contains **zero** commercial game files, artwork, audio, or copyrighted assets. Users must supply their own legally owned game discs/files.
 * **License (GNU General Public License v3):** In accordance with ScummVM's licensing terms, all source code in this repository is distributed under the **GNU General Public License v3 (GPL-3.0-or-later)**. See the [`COPYING`](./COPYING) file for full license terms. ScummVM 1.7.0's own files are "GPL v2 or later" and the Rebel Assault engine, from current ScummVM, is "GPL v3 or later", so the combined program is distributed under GPL v3.
+
+## Acknowledgments
+ScummVM-PS2+ exists only because of the work of others. Thank you to:
+
+* **The ScummVM Team, past and present:** the developers, porters, translators, testers and community members who have built and maintained ScummVM since 2001. The full list is on the [ScummVM credits page](https://www.scummvm.org/credits/).
+* **The original PlayStation 2 port:** Robert Göffringmann, who wrote the PS2 backend, and Max Lingua, who maintained it. This project carries their work forward.
+* **The Rebel Assault I & II engine:** Gustavo Grieco, who wrote the engine in current ScummVM, building on the SCUMM, SMUSH and INSANE work of Pawel Kolodziejski, Eugene Sandulenko and the rest of the SCUMM team.
+* **The PS2 homebrew community:** the [ps2dev](https://github.com/ps2dev) contributors behind ps2sdk, gsKit and the toolchain this port is built with, and everyone who keeps the PS2 scene alive.
+
+Any bugs in this port are ours, not theirs.
