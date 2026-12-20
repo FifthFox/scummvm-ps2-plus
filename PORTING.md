@@ -25,7 +25,7 @@ the embedded IRX objects.
 |---|---|---|
 | `STORAGE` | `usb mx4sio mmce ilink ata mc iso` | `usb` |
 | `ENGINES` | `all` (1.7.0 PS2 engine list) / `scumm` | `all` |
-| `GAME_TITLE` | save/config folder fallback id (Stage 4) | `scummvm` |
+| `GAME_TITLE` | save/config folder fallback id; ISO volume name (`STORAGE=iso`) | `scummvm` |
 | `USB_INPUT` | `1` embeds ps2mouse/ps2kbd (usb profile only) | `0` |
 | `BUILDDIR`, `OUTPUT` | override object dir / ELF path | `build/<ENGINES>`, `SCUMM.ELF` |
 | `DEV_CONSOLE` | `1` = debugging build (see below) | `0` |
@@ -379,7 +379,6 @@ of text). That leaves about 14 MB of EE RAM. The packed `SCUMM.ELF` is 4.69 MB.
 - [ ] Real hardware: USB (FAT32 + exFAT), MX4SIO, MMCE, iLink
 
 ## Known issues carried over from 1.7.0 (not changed yet)
-- `mc0:` saves get no per-game `icon.sys`. Only `mc0:ScummVM/` has one
-  (Stage 4 adds per-title icons).
+- `mc0:` saves get no per-game `icon.sys`. Only `mc0:ScummVM/` has one.
 - `Gs2dScreen` reads `rom0:ROMVER` for the BIOS region. PAL/NTSC
   auto-detection is unchanged.

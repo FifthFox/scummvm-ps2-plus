@@ -19,7 +19,7 @@
 STORAGE ?= usb
 # Engine set: "all" = every engine the 1.7.0 PS2 port shipped, "scumm" = SCUMM only.
 ENGINES ?= all
-# Fallback save/config folder id (used by single-game builds, Stage 4).
+# Fallback save/config folder id, and the ISO volume name for STORAGE=iso.
 GAME_TITLE ?= scummvm
 # Embed USB mouse/keyboard drivers (needs usbd, so only meaningful for STORAGE=usb).
 USB_INPUT ?= 0
