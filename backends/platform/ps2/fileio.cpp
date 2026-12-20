@@ -69,6 +69,10 @@ Ps2File::Ps2File() {
 	_readBytesBlock = 0;
 	_raWindow = 32 * 1024;
 	_raRun = 0;
+#ifdef PS2PLUS_PROFILE
+	if (++g_profOpenFiles > g_profMaxOpenFiles)
+		g_profMaxOpenFiles = g_profOpenFiles;
+#endif
 	_stream = true;
 
 #ifdef __PS2_FILE_SEMA__
@@ -81,6 +85,9 @@ Ps2File::Ps2File() {
 }
 
 Ps2File::~Ps2File() {
+#ifdef PS2PLUS_PROFILE
+	g_profOpenFiles--;
+#endif
 	uint32 w;
 	if (_fd >= 0) {
 
