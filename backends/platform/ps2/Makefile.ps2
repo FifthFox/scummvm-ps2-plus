@@ -31,6 +31,13 @@ DEV_CONSOLE ?= 0
 EXIT_ELF ?= mc0:/BOOT/BOOT.ELF
 # single-precision float constants in QDM2/FFT (see audio/module.mk)
 PS2PLUS_SINGLE_FLOAT = 1
+# FILE_CACHE=<KB>: read cache per open file (64 = 1.7.0's size)
+FILE_CACHE ?= 64
+# POISON_HEAP=1 (testing): fill new heap blocks with junk, as on a real
+# console, to expose reads of uninitialized memory in PCSX2 (which zeroes RAM)
+POISON_HEAP ?= 0
+# PROFILE=1: frame-timing log in PROF.TXT next to the ELF (on in DEV_CONSOLE builds)
+PROFILE ?= 0
 VERBOSE_BUILD ?= 0
 USE_LIBMAD ?= 1
 USE_VORBIS ?= 1
@@ -137,7 +144,17 @@ ifneq ($(DEV_CONSOLE),1)
 DEFINES += -DDISABLE_TEXT_CONSOLE -DDISABLE_COMMAND_LINE
 else
 DEFINES += -DPS2PLUS_WATCHDOG
+PROFILE = 1
 LDFLAGS += -Wl,--wrap=CreateSema -Wl,--wrap=sceSifCallRpc
+endif
+DEFINES += -DPS2PLUS_FILE_CACHE_KB=$(FILE_CACHE)
+ifeq ($(POISON_HEAP),1)
+DEFINES += -DPS2PLUS_POISON_HEAP
+LDFLAGS += -Wl,--wrap=malloc -Wl,--wrap=memalign
+endif
+ifeq ($(PROFILE),1)
+# frame-timing profiler: one "PROF" line every 2 s (see ps2prof.h)
+DEFINES += -DPS2PLUS_PROFILE
 endif
 DEFINES += -DDISABLE_DOSBOX_OPL -DDISABLE_SID -DDISABLE_NES_APU
 

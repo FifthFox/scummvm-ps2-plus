@@ -28,6 +28,7 @@
 #define FORBIDDEN_SYMBOL_EXCEPTION_FILE
 #define FORBIDDEN_SYMBOL_EXCEPTION_printf
 
+#include "backends/platform/ps2/ps2prof.h"
 #include "backends/platform/ps2/fileio.h"
 
 #include <tamtypes.h>
@@ -57,7 +58,8 @@ Ps2File::Ps2File() {
 	_eof = false;
 	_err = false;
 
-	_bufSize = CACHE_SIZE * 2;
+	// reads use a ring of CACHE_SIZE; writes are buffered whole and grow it
+	_bufSize = (CACHE_SIZE > 128 * 1024) ? CACHE_SIZE : 128 * 1024;
 	_cacheBuf = (uint8 *)memalign(64, _bufSize);
 
 	_cacheOpRunning = 0;
@@ -65,6 +67,8 @@ Ps2File::Ps2File() {
 	_fileSize = _bytesInCache = _cacheOfs = 0;
 	_cacheOpRunning = false;
 	_readBytesBlock = 0;
+	_raWindow = 32 * 1024;
+	_raRun = 0;
 	_stream = true;
 
 #ifdef __PS2_FILE_SEMA__
@@ -291,8 +295,26 @@ void Ps2File::cacheReadAhead() {
 
 		if (_cachePos > _filePos)
 			return; // there was a seek in the meantime, don't cache.
-		if (cachePosEnd - _filePos >= CACHE_FILL_MIN)
+		// ScummVM-PS2+: with a cache larger than 1.7.0's 64 KB, the read-ahead
+		// target adapts: it doubles after 4 read-aheads in a row without a seek
+		// and drops back to 32 KB on every seek (see read()). Streaming (SMUSH)
+		// grows it to the whole cache; seek-heavy access keeps it small (Myst
+		// ME's QuickTime movies alternate between video in the middle of the
+		// file and audio at its end), so data isn't fetched only to be thrown
+		// away.
+		uint32 fillTarget = CACHE_FILL_MIN;
+		uint32 step = 0;
+		if (CACHE_SIZE > 64 * 1024) {
+			fillTarget = MIN<uint32>(_raWindow, CACHE_FILL_MIN);
+			// wait until a whole step fits: fewer, larger USB requests
+			step = MIN<uint32>(MAX_READ_STEP, fillTarget / 2);
+		}
+		if (cachePosEnd - _filePos + step >= fillTarget && cachePosEnd - _filePos > 0)
 			return; // cache is full enough.
+		if (CACHE_SIZE > 64 * 1024 && ++_raRun >= 4 && _raWindow < CACHE_FILL_MIN) {
+			_raWindow *= 2;
+			_raRun = 0;
+		}
 		if (cachePosEnd == _fileSize)
 			return; // can't read beyond EOF.
 
@@ -305,6 +327,11 @@ void Ps2File::cacheReadAhead() {
 		} else {
 			uint32 cacheDiff = _filePos - _cachePos;
 			assert(_bytesInCache >= cacheDiff);
+			// ScummVM-PS2+: with a cache larger than 64 KB, keep up to 64 KB
+			// of already-read data. Rebel Assault jumps back a few KB on every
+			// frame, which 1.7.0's cache turned into a device read each time.
+			if (CACHE_SIZE > 64 * 1024)
+				cacheDiff = (cacheDiff > 64 * 1024) ? cacheDiff - 64 * 1024 : 0;
 			cacheDiff &= ~READ_ALIGN_MASK;
 			_bytesInCache -= cacheDiff;
 			_cachePos += cacheDiff;
@@ -327,6 +354,16 @@ void Ps2File::cacheReadAhead() {
 			cacheRead = CACHE_SIZE - cacheDest;
 		if (cacheRead > MAX_READ_STEP)
 			cacheRead = MAX_READ_STEP;
+		// don't fetch far beyond the target (at least 32 KB, cache-line aligned)
+		uint32 wanted = MAX<uint32>(fillTarget - (cachePosEnd - _filePos), step);
+		if (wanted < 32 * 1024)
+			wanted = 32 * 1024;
+		wanted = (wanted + READ_ALIGN_MASK) & ~READ_ALIGN_MASK;
+		if (cacheRead > wanted)
+			cacheRead = wanted;
+		cacheRead &= ~READ_ALIGN_MASK;
+		if (!cacheRead)
+			return; // ring buffer full
 
 		assert((!(cacheRead & READ_ALIGN_MASK)) && cacheRead);
 
@@ -346,6 +383,7 @@ void Ps2File::cacheReadSync() {
 }
 
 uint32 Ps2File::read(void *dest, uint32 len) {
+	PS2PROF_SCOPE(PROF_READ);
 	// uint32 r=0, d=0, ds=0, sz=0;
 #ifdef __PS2_FILE_SEMA__
 	WaitSema(_sema);
@@ -398,8 +436,13 @@ uint32 Ps2File::read(void *dest, uint32 len) {
 		} else { // cache miss
 			assert(!_cacheOpRunning);
 			if (_physFilePos != _filePos) {
-				if ((_filePos < _physFilePos) || (_filePos > _physFilePos + (CACHE_SIZE / 2)))
+				// (a jump of more than 32 KB counts as a seek; 1.7.0 used
+				// CACHE_SIZE / 2, which is the same for the 64 KB cache)
+				if ((_filePos < _physFilePos) || (_filePos > _physFilePos + MIN<uint32>(CACHE_SIZE / 2, 32 * 1024)))
 					_readBytesBlock = 0; // reset cache hit count
+				// any seek out of the cache resets the read-ahead window
+				_raWindow = 32 * 1024;
+				_raRun = 0;
 
 				_physFilePos = _filePos & ~READ_ALIGN_MASK;
 				if (fio.seek(_fd, _physFilePos, SEEK_SET) != (int)_physFilePos)

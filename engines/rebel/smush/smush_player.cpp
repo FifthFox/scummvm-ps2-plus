@@ -54,6 +54,11 @@
 #include "common/compression/deflate.h"
 #include "common/memstream.h"
 
+#ifdef PS2PLUS_PROFILE
+// ScummVM-PS2+ dev builds: frame-timing profiler (backends/platform/ps2/ps2prof.h)
+#include "backends/platform/ps2/ps2prof.h"
+#endif
+
 namespace Rebel {
 
 static const int MAX_STRINGS = 200;
@@ -217,6 +222,10 @@ static StringResource *getStrings(ScummEngine *vm, const char *file, bool is_enc
 }
 
 void SmushPlayer::timerCallback() {
+#ifdef PS2PLUS_PROFILE
+	PS2PROF_SCOPE_NOREAD(PROF_FRAME);
+	PS2PROF_COUNT(PROFC_FRAMES, 1);
+#endif
 	parseNextFrame();
 }
 
@@ -1574,6 +1583,11 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
 
 					_vm->_system->updateScreen();
 					_updateNeeded = false;
+#ifdef PS2PLUS_PROFILE
+					PS2PROF_COUNT(PROFC_SHOWN, 1);
+				} else {
+					PS2PROF_COUNT(PROFC_SKIPPED, 1);
+#endif
 				}
 			}
 		}

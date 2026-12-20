@@ -34,6 +34,7 @@
 #include <string.h>
 #include <fileXio_rpc.h>
 #include "backends/platform/ps2/ps2debug.h"
+#include "backends/platform/ps2/ps2prof.h"
 
 // ScummVM-PS2+: fileXioInit() normally also re-routes newlib's POSIX I/O
 // (stdout, fopen, ...) through fileXio. This backend runs fileXio in
@@ -134,6 +135,8 @@ void AsyncFio::read(int fd, void *dest, unsigned int len) {
 	checkSync();
 	assert(fd < MAX_HANDLES);
 	_runningOp = _ioSlots + fd;
+	PS2PROF_COUNT(PROFC_READBYTES, len);
+	PS2PROF_COUNT(PROFC_READS, 1);
 	fileXioRead(fd, (unsigned char *)dest, len);
 	SignalSema(_ioSema);
 }

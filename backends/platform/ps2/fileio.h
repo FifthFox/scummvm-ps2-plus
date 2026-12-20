@@ -29,12 +29,19 @@
 #include "common/noncopyable.h"
 #include "common/stream.h"
 
+// ScummVM-PS2+: per-file read cache size in KB (FILE_CACHE= in Makefile.ps2).
+// 64 gives 1.7.0's values (64 KB cache, 32 KB reads, refill below 48 KB);
+// larger caches read ahead further, in steps of up to 128 KB.
+#ifndef PS2PLUS_FILE_CACHE_KB
+#define PS2PLUS_FILE_CACHE_KB 64
+#endif
+
 enum {
-	CACHE_SIZE              = 2048 * 32,
-	MAX_READ_STEP           = 2048 * 16,
+	CACHE_SIZE              = PS2PLUS_FILE_CACHE_KB * 1024,
+	MAX_READ_STEP           = (CACHE_SIZE / 2 < 128 * 1024) ? CACHE_SIZE / 2 : 128 * 1024,
 	MAX_CACHED_FILES        = 6,
 	CACHE_READ_THRESHOLD    = 16 * 2048,
-	CACHE_FILL_MIN          = 2048 * 24,
+	CACHE_FILL_MIN          = CACHE_SIZE / 4 * 3,
 	READ_ALIGN              = 64,   // align all reads to the size of an EE cache line
 	READ_ALIGN_MASK         = READ_ALIGN - 1
 };
@@ -81,6 +88,8 @@ private:
 	uint32 _bytesInCache, _cacheOfs;
 
 	uint32 _readBytesBlock;
+	uint32 _raWindow;        // ScummVM-PS2+: adaptive read-ahead target (bytes)
+	uint32 _raRun;           // read-aheads since the window last changed or a seek
 	bool _stream;
 };
 
