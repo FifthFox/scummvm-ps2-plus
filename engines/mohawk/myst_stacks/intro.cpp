@@ -28,10 +28,20 @@
 #include "mohawk/video.h"
 #include "mohawk/myst_stacks/intro.h"
 
+// ScummVM-PS2+: movie and card events in PROF.TXT (profiling builds only;
+// PS2PROF_EVENT expands to nothing otherwise)
+#ifdef __PLAYSTATION2__
+#include "backends/platform/ps2/ps2prof.h"
+#else
+#define PS2PROF_EVENT(...) do {} while (0)
+#endif
+
 namespace Mohawk {
 namespace MystStacks {
 
-Intro::Intro(MohawkEngine_Myst *vm) : MystScriptParser(vm) {
+Intro::Intro(MohawkEngine_Myst *vm) : MystScriptParser(vm),
+		_introMoviesRunning(false), _introStep(0), _linkBookRunning(false) {
+	// ScummVM-PS2+: initializers backported from current ScummVM
 	setupOpcodes();
 }
 
@@ -97,6 +107,13 @@ void Intro::introMovies_run() {
 	// This is all quite messy...
 
 	VideoHandle handle;
+#ifdef PS2PLUS_PROFILE
+	static int lastStep = -1;
+	if (_introStep != lastStep) {
+		PS2PROF_EVENT("intro: step %d (video playing=%d)", _introStep, (int)_vm->_video->isVideoPlaying());
+		lastStep = _introStep;
+	}
+#endif
 
 	switch (_introStep) {
 	case 0:
@@ -147,6 +164,7 @@ void Intro::introMovies_run() {
 }
 
 void Intro::o_playIntroMovies(uint16 op, uint16 var, uint16 argc, uint16 *argv) {
+	PS2PROF_EVENT("intro: o_playIntroMovies");
 	_introMoviesRunning = true;
 	_introStep = 0;
 }

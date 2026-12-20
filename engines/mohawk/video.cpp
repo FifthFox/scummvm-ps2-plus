@@ -24,6 +24,14 @@
 #include "mohawk/resource.h"
 #include "mohawk/video.h"
 
+// ScummVM-PS2+: movie and card events in PROF.TXT (profiling builds only;
+// PS2PROF_EVENT expands to nothing otherwise)
+#ifdef __PLAYSTATION2__
+#include "backends/platform/ps2/ps2prof.h"
+#else
+#define PS2PROF_EVENT(...) do {} while (0)
+#endif
+
 #include "common/algorithm.h"
 #include "common/debug.h"
 #include "common/events.h"
@@ -164,6 +172,7 @@ void VideoManager::resumeVideos() {
 }
 
 void VideoManager::stopVideos() {
+	PS2PROF_EVENT("video: stopVideos (%d open)", (int)_videos.size());
 	for (VideoList::iterator it = _videos.begin(); it != _videos.end(); it++)
 		(*it)->close();
 
@@ -274,10 +283,14 @@ void VideoManager::delayUntilMovieEnds(VideoHandle videoHandle) {
 
 VideoHandle VideoManager::playMovie(const Common::String &fileName) {
 	VideoEntryPtr ptr = open(fileName);
-	if (!ptr)
+	if (!ptr) {
+		PS2PROF_EVENT("video: playMovie %s FAILED to open", fileName.c_str());
 		return VideoHandle();
+	}
 
 	ptr->start();
+	PS2PROF_EVENT("video: playMovie %s frames=%u duration=%ums end=%d",
+	              fileName.c_str(), ptr->getFrameCount(), ptr->getDuration().msecs(), (int)ptr->endOfVideo());
 	return VideoHandle(ptr);
 }
 
@@ -301,6 +314,8 @@ bool VideoManager::updateMovies() {
 				(*it)->seek((*it)->getStart());
 			} else {
 				// Done; close and continue on
+				PS2PROF_EVENT("video: ended %s at frame %d/%u time=%ums", (*it)->getFileName().c_str(),
+				              (*it)->getCurFrame(), (*it)->getFrameCount(), (*it)->getTime());
 				(*it)->close();
 				it = _videos.erase(it);
 				continue;
