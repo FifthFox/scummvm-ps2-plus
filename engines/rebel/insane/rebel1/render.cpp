@@ -580,7 +580,7 @@ void InsaneRebel1::procPostRendering(byte *renderBitmap, int32 codecparam, int32
 		drawChapterSummaryOverlay(renderBitmap, w, w, h, curFrame, maxFrame);
 	}
 
-	// ScummVM-PS2+: notice after Select toggles the Y axis.
+	// ScummVM-PS2+: notice after L1 / R1 / L2 change a setting.
 	if (_yFlipNoticeUntil && renderBitmap && !_menuActive) {
 		int w = _player ? _player->_width : _screenWidth;
 		int h = _player ? _player->_height : _screenHeight;

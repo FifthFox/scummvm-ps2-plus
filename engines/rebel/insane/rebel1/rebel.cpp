@@ -639,6 +639,7 @@ InsaneRebel1::InsaneRebel1(ScummEngine_v7 *scumm) : Insane(), _vm(scumm),
 	_optControlsYFlip = ConfMan.getBool("rebel1_y_flip");
 	_yFlipNoticeUntil = 0;
 	_noticeIsDamage = false;
+	_noticeIsText = false;
 	_passcodeError = false;
 	_passcodeAcceptedUntil = 0;
 	_passcodeResultMsg = "";

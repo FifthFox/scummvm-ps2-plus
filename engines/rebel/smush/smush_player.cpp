@@ -54,6 +54,9 @@
 #include "common/compression/deflate.h"
 #include "common/memstream.h"
 
+#ifdef __PLAYSTATION2__
+#include "backends/platform/ps2/ps2stick.h"
+#endif
 #ifdef PS2PLUS_PROFILE
 // ScummVM-PS2+ dev builds: frame-timing profiler (backends/platform/ps2/ps2prof.h)
 #include "backends/platform/ps2/ps2prof.h"
@@ -1534,6 +1537,10 @@ void SmushPlayer::play(const char *filename, int32 speed, int32 offset, int32 st
 		}
 
 		if (!fastForwarding) {
+#ifdef __PLAYSTATION2__
+			if (_vm->_insane && _vm->_insane->wantsAnalogStick())
+				ps2RequestStickAxes();
+#endif
 			_vm->parseEvents();
 			_vm->processInput();
 		}

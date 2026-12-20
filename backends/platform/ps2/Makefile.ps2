@@ -31,8 +31,9 @@ DEV_CONSOLE ?= 0
 EXIT_ELF ?= mc0:/BOOT/BOOT.ELF
 # single-precision float constants in QDM2/FFT (see audio/module.mk)
 PS2PLUS_SINGLE_FLOAT = 1
-# FILE_CACHE=<KB>: read cache per open file (64 = 1.7.0's size)
-FILE_CACHE ?= 64
+# FILE_CACHE=<KB>: read cache per open file (64 = 1.7.0's size and behaviour;
+# larger sizes keep recently read data and adapt read-ahead, see fileio.cpp)
+FILE_CACHE ?= 512
 # POISON_HEAP=1 (testing): fill new heap blocks with junk, as on a real
 # console, to expose reads of uninitialized memory in PCSX2 (which zeroes RAM)
 POISON_HEAP ?= 0

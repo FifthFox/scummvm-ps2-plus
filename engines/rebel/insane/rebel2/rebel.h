@@ -59,6 +59,7 @@ public:
 	const Rebel2Release _release;
 
 	bool notifyEvent(const Common::Event &event) override;
+	bool wantsAnalogStick() const override { return !_menuInputActive && _gameState == kStateGameplay; }
 
 	Common::Queue<Common::Event> _menuEventQueue;
 	bool _menuInputActive;
@@ -186,9 +187,10 @@ public:
 	bool _optVoicesEnabled;
 	bool _optTextEnabled;
 	bool _optControlsFlipped;
-	// ScummVM-PS2+: Select toggles Y flip, L2 toggles damage, with a notice.
+	// ScummVM-PS2+: L1 flips Y, R1 toggles text, L2 toggles damage, with a notice.
 	uint32 _ps2NoticeUntil;
 	bool _ps2NoticeIsDamage;
+	bool _ps2NoticeIsText;
 	void drawPs2Notice(byte *renderBitmap, int pitch, int width, int height);
 	bool _optRapidFire;
 	int _optVolumeLevel;

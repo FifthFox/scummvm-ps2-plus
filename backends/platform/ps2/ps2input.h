@@ -61,6 +61,7 @@ private:
 	uint16 _mButtons;
 	uint16 _padLastButtons;
 	uint32 _lastPadCheck;
+	int16 _stickAxisX, _stickAxisY; // last positions sent while ps2RequestStickAxes() is active
 	uint16 _padAccel;
 	volatile uint16 _padLatch;   // presses seen by samplePad(), not yet taken
 	uint16 _padSampleLast;       // samplePad()'s previous reading

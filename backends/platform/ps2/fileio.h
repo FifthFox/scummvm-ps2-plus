@@ -33,7 +33,7 @@
 // 64 gives 1.7.0's values (64 KB cache, 32 KB reads, refill below 48 KB);
 // larger caches read ahead further, in steps of up to 128 KB.
 #ifndef PS2PLUS_FILE_CACHE_KB
-#define PS2PLUS_FILE_CACHE_KB 64
+#define PS2PLUS_FILE_CACHE_KB 512
 #endif
 
 enum {

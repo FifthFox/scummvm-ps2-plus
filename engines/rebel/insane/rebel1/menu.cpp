@@ -776,6 +776,20 @@ bool InsaneRebel1::notifyEvent(const Common::Event &event) {
 			event.joystick.axis, event.joystick.position,
 			_menuActive, _interactiveVideoActive && !_menuActive,
 			_joystickAxisX, _joystickAxisY);
+#ifdef __PLAYSTATION2__
+		// ScummVM-PS2+: there is no keymapper, so during gameplay the backend
+		// sends the left stick as raw axes (see wantsAnalogStick()). Use them
+		// the way the mapped-axis events below are used.
+		if (event.joystick.axis == Common::JOYSTICK_AXIS_LEFT_STICK_X ||
+				event.joystick.axis == Common::JOYSTICK_AXIS_LEFT_STICK_Y) {
+			if (event.joystick.axis == Common::JOYSTICK_AXIS_LEFT_STICK_X)
+				_joystickAxisX = event.joystick.position;
+			else
+				_joystickAxisY = event.joystick.position;
+			_activeInputSource = kInputSourceJoystickAnalog;
+			return true;
+		}
+#endif
 	}
 
 	if (event.type == Common::EVENT_JOYBUTTON_DOWN || event.type == Common::EVENT_JOYBUTTON_UP) {
@@ -934,12 +948,27 @@ bool InsaneRebel1::notifyEvent(const Common::Event &event) {
 		}
 	}
 
-	// ScummVM-PS2+: the PS2 pad's Select button sends '1'. Outside the
-	// front-end menus it toggles Y-axis inversion, so it can be changed per
-	// chapter without leaving the flight.
-	if (!_menuActive && _player && event.type == Common::EVENT_KEYDOWN &&
-		event.kbd.keycode == Common::KEYCODE_1 && !event.kbdRepeat) {
-		toggleControlsYFlip();
+	// ScummVM-PS2+: the PS2 pad's Start button sends F5. It opens the
+	// ScummVM menu everywhere in the game, as in other engines (Triangle no
+	// longer does during flight, where it was easy to hit by accident).
+	if (event.type == Common::EVENT_KEYDOWN && event.kbd.keycode == Common::KEYCODE_F5 &&
+		!event.kbdRepeat) {
+		if (_player)
+			openGameplayMainMenu();
+		else
+			_vm->openMainMenuDialog();
+		return true;
+	}
+
+	// ScummVM-PS2+: L1 sends 'n' and R1 sends 'y'. Outside the front-end
+	// menus L1 toggles Y-axis inversion and R1 toggles dialogue text, so they
+	// can be changed without leaving the flight.
+	if (!_menuActive && _player && event.type == Common::EVENT_KEYDOWN && !event.kbdRepeat &&
+		(event.kbd.keycode == Common::KEYCODE_n || event.kbd.keycode == Common::KEYCODE_y)) {
+		if (event.kbd.keycode == Common::KEYCODE_n)
+			toggleControlsYFlip();
+		else
+			toggleDialogueText();
 		return true;
 	}
 
@@ -1007,6 +1036,11 @@ bool InsaneRebel1::notifyEvent(const Common::Event &event) {
 	if (event.type == Common::EVENT_KEYDOWN && _player) {
 		if (_interactiveVideoActive && !_menuActive &&
 			event.kbd.keycode == Common::KEYCODE_ESCAPE) {
+			// ScummVM-PS2+: Triangle (ESC) no longer opens the menu in
+			// flight; Start does (see above).
+#ifdef __PLAYSTATION2__
+			return true;
+#else
 			const uint32 now = _vm->_system->getMillis();
 			const uint32 elapsedSinceAxis = _lastJoystickAxisEventTime ? now - _lastJoystickAxisEventTime : 0xffffffffu;
 			debugC(DEBUG_INSANE, "input keydown-escape: gameplay=1 ascii=%d flags=0x%x repeat=%d elapsedSinceAxis=%u storedAxis=(%d,%d)",
@@ -1019,6 +1053,7 @@ bool InsaneRebel1::notifyEvent(const Common::Event &event) {
 
 			openGameplayMainMenu();
 			return true;
+#endif
 		}
 
 		if (_interactiveVideoActive && !_menuActive &&
@@ -1038,11 +1073,12 @@ bool InsaneRebel1::notifyEvent(const Common::Event &event) {
 	return false;
 }
 
-// ScummVM-PS2+: in-game Y-flip toggle (Select on the PS2 pad).
+// ScummVM-PS2+: in-game Y-flip toggle (L1 on the PS2 pad).
 void InsaneRebel1::toggleControlsYFlip() {
 	_optControlsYFlip = !_optControlsYFlip;
 	ConfMan.setBool("rebel1_y_flip", _optControlsYFlip);
 	_noticeIsDamage = false;
+	_noticeIsText = false;
 	_yFlipNoticeUntil = _vm->_system->getMillis() + 2000;
 }
 
@@ -1051,6 +1087,17 @@ void InsaneRebel1::toggleNoDamage() {
 	_noDamage = !_noDamage;
 	ConfMan.setBool("rebel1_no_damage", _noDamage);
 	_noticeIsDamage = true;
+	_noticeIsText = false;
+	_yFlipNoticeUntil = _vm->_system->getMillis() + 2000;
+}
+
+// ScummVM-PS2+: in-game dialogue text toggle (R1 on the PS2 pad); the same
+// setting as TEXT in the options menu and Subtitles in ScummVM's options.
+void InsaneRebel1::toggleDialogueText() {
+	_optTextEnabled = !ConfMan.getBool("subtitles");
+	ConfMan.setBool("subtitles", _optTextEnabled);
+	_noticeIsDamage = false;
+	_noticeIsText = true;
 	_yFlipNoticeUntil = _vm->_system->getMillis() + 2000;
 }
 
@@ -1062,13 +1109,16 @@ void InsaneRebel1::drawYFlipNotice(byte *dst, int pitch, int width, int height) 
 		return;
 	}
 	const char *text = _noticeIsDamage ? (_noDamage ? "DAMAGE OFF" : "DAMAGE ON") :
+		_noticeIsText ? uiStr(_optTextEnabled ? kR1StrOptTextOn : kR1StrOptTextOff) :
 		uiStr(_optControlsYFlip ? kR1StrOptYFlipped : kR1StrOptYNormal);
 	const int textW = getMenuTalkTextWidth(text);
 	// During flight the screen is a 320x200 window into a larger frame,
 	// moved by the ship's perspective; place the notice inside that window.
 	const int ox = _player ? ra1Player()->_ra1ViewportOffsetX : 0;
 	const int oy = _player ? ra1Player()->_ra1ViewportOffsetY : 0;
-	drawMenuTalkText(dst, pitch, width, height, ox + getRebel1MenuCenteredX(textW), oy + 40, text);
+	// The text notice sits low on the screen, clear of the captions, which
+	// are drawn near the top.
+	drawMenuTalkText(dst, pitch, width, height, ox + getRebel1MenuCenteredX(textW), oy + (_noticeIsText ? 160 : 40), text);
 }
 
 int InsaneRebel1::getMenuTalkTextWidth(const char *text) {

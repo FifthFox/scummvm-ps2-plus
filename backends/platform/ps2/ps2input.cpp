@@ -34,6 +34,8 @@
 #include "backends/platform/ps2/ps2input.h"
 #include "backends/platform/ps2/ps2pad.h"
 #include "backends/platform/ps2/ps2osk.h"
+#include "backends/platform/ps2/ps2stick.h"
+#include "backends/platform/ps2/ps2prof.h"
 #include "backends/platform/ps2/systemps2.h"
 #include "common/events.h"
 #include "common/system.h"
@@ -48,6 +50,7 @@ Ps2Input::Ps2Input(OSystem_PS2 *system, bool mouseLoaded, bool kbdLoaded) {
 	_kbdLoaded = kbdLoaded;
 	_pad = new Ps2Pad(system);
 	_lastPadCheck = 0;
+	_stickAxisX = _stickAxisY = 0;
 	_posX = _posY = _mButtons = _padLastButtons = 0;
 	_padAccel = 0;
 	_padLatch = _padSampleLast = _padTaps = 0;
@@ -274,6 +277,27 @@ void Ps2Input::warpTo(uint16 x, uint16 y) {
 }
 
 #define JOY_THRESHOLD 30
+
+// ps2RequestStickAxes(): see ps2stick.h
+static volatile uint32 g_stickAxesUntil = 0;
+
+void ps2RequestStickAxes() {
+	g_stickAxesUntil = g_system->getMillis() + 250;
+}
+
+// pad stick value (-128..127, 0 = centre) to a joystick axis position
+static int16 stickToAxis(int16 v) {
+	if (ABS(v) <= JOY_THRESHOLD)
+		return 0;
+	// rescale so the dead zone's edge is 0 and full deflection is the maximum
+	const int sign = (v < 0) ? -1 : 1;
+	const int mag = MIN<int>(ABS(v), 127) - JOY_THRESHOLD;
+	return (int16)(sign * (mag * Common::JOYAXIS_MAX / (127 - JOY_THRESHOLD)));
+}
+
+static bool axisMoved(int16 a, int16 b) {
+	return ((a == 0) != (b == 0)) || ABS((int)a - (int)b) >= 512;
+}
 #define PAD_CHECK_TIME 20
 
 int Ps2Input::mapKey(int key, int mod) { // copied from sdl backend
@@ -374,8 +398,11 @@ bool Ps2Input::pollEvent(Common::Event *event) {
 		uint16 buttons;
 		int16 joyh, joyv;
 		readPadLatched(&buttons, &joyh, &joyv);
-		// ScummVM-PS2+: L3 / R3 open the on-screen keyboard.
-		if (buttons & ~_padLastButtons & ~_oskSwallow & (PAD_L3 | PAD_R3)) {
+		// ScummVM-PS2+: L3 / R3 open the on-screen keyboard, except while a
+		// game reads the stick as a joystick, where pressing it in by accident
+		// during a flight would open the keyboard.
+		const bool stickInUse = (int32)(g_stickAxesUntil - _system->getMillis()) > 0;
+		if (!stickInUse && (buttons & ~_padLastButtons & ~_oskSwallow & (PAD_L3 | PAD_R3))) {
 			_padLastButtons = buttons;
 			setOskVisible(true);
 			return false;
@@ -399,11 +426,35 @@ bool Ps2Input::pollEvent(Common::Event *event) {
 				return true;
 			}
 			uint32 time = _system->getMillis();
+			const bool stickAxes = (int32)(g_stickAxesUntil - time) > 0;
+#ifdef PS2PLUS_PROFILE
+			static bool lastStickAxes = false;
+			if (stickAxes != lastStickAxes) {
+				lastStickAxes = stickAxes;
+				PS2PROF_EVENT("pad: left stick %s", stickAxes ? "is a joystick (gameplay)" : "moves the pointer");
+			}
+#endif
+			if (stickAxes) {
+				const int16 ax = stickToAxis(joyh);
+				const int16 ay = stickToAxis(joyv);
+				if (axisMoved(ax, _stickAxisX) || axisMoved(ay, _stickAxisY)) {
+					event->type = Common::EVENT_JOYAXIS_MOTION;
+					if (axisMoved(ax, _stickAxisX)) {
+						event->joystick.axis = Common::JOYSTICK_AXIS_LEFT_STICK_X;
+						event->joystick.position = _stickAxisX = ax;
+					} else {
+						event->joystick.axis = Common::JOYSTICK_AXIS_LEFT_STICK_Y;
+						event->joystick.position = _stickAxisY = ay;
+					}
+					return true;
+				}
+			} else
+				_stickAxisX = _stickAxisY = 0;
 			if (time - _lastPadCheck > PAD_CHECK_TIME) {
 				_lastPadCheck = time;
 				int16 newX = _posX;
 				int16 newY = _posY;
-				if ((ABS(joyh) > JOY_THRESHOLD) || (ABS(joyv) > JOY_THRESHOLD)) {
+				if (!stickAxes && ((ABS(joyh) > JOY_THRESHOLD) || (ABS(joyv) > JOY_THRESHOLD))) {
 					newX += joyh / 20;
 					newY += joyv / 20;
 				} else if (buttons & PAD_DIR_MASK) {

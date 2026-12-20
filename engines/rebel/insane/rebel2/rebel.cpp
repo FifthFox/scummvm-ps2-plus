@@ -573,6 +573,7 @@ InsaneRebel2::InsaneRebel2(ScummEngine_v7 *scumm) :
 	_optControlsFlipped = ConfMan.getBool("rebel2_y_flip"); // ScummVM-PS2+
 	_ps2NoticeUntil = 0;
 	_ps2NoticeIsDamage = false;
+	_ps2NoticeIsText = false;
 	// Unlike the original, this defaults to on.
 	_optRapidFire = ConfMan.hasKey("rebel2_rapid_fire") ? ConfMan.getBool("rebel2_rapid_fire") : true;
 	_optVolumeLevel = _vm->_mixer->getVolumeForSoundType(Audio::Mixer::kMusicSoundType) / 2;
@@ -811,14 +812,31 @@ bool InsaneRebel2::notifyEvent(const Common::Event &event) {
 		return true;
 	}
 
-	// ScummVM-PS2+: in gameplay the pad's Select ('1') flips the Y axis and
-	// L2 (keypad 0) toggles damage; both are saved and flash a notice.
+	// ScummVM-PS2+: the pad's Start (F5) opens the ScummVM menu, in the
+	// game's menus and in gameplay (Triangle no longer does in gameplay).
+	if (event.type == Common::EVENT_KEYDOWN && event.kbd.keycode == Common::KEYCODE_F5 &&
+			!event.kbdRepeat) {
+		if (splayer && _gameState == kStateGameplay)
+			openGameplayMainMenu(splayer);
+		else
+			openMenuMainMenu(splayer);
+		return true;
+	}
+
+	// ScummVM-PS2+: in gameplay the pad's L1 ('n') flips the Y axis, R1 ('y')
+	// toggles dialogue text and L2 (keypad 0) toggles damage; all are saved
+	// and flash a notice.
 	if (_gameState == kStateGameplay && event.type == Common::EVENT_KEYDOWN && !event.kbdRepeat &&
-			(event.kbd.keycode == Common::KEYCODE_1 || event.kbd.keycode == Common::KEYCODE_KP0)) {
+			(event.kbd.keycode == Common::KEYCODE_n || event.kbd.keycode == Common::KEYCODE_y ||
+			 event.kbd.keycode == Common::KEYCODE_KP0)) {
 		_ps2NoticeIsDamage = event.kbd.keycode == Common::KEYCODE_KP0;
+		_ps2NoticeIsText = event.kbd.keycode == Common::KEYCODE_y;
 		if (_ps2NoticeIsDamage) {
 			_noDamage = !_noDamage;
 			ConfMan.setBool("rebel2_no_damage", _noDamage);
+		} else if (_ps2NoticeIsText) {
+			_optTextEnabled = !ConfMan.getBool("subtitles");
+			ConfMan.setBool("subtitles", _optTextEnabled);
 		} else {
 			_optControlsFlipped = !_optControlsFlipped;
 			ConfMan.setBool("rebel2_y_flip", _optControlsFlipped);
@@ -909,6 +927,21 @@ bool InsaneRebel2::notifyEvent(const Common::Event &event) {
 		if (handleMenuRawJoystickAxisEvent(event))
 			return true;
 	}
+
+#ifdef __PLAYSTATION2__
+	// ScummVM-PS2+: during gameplay the backend sends the left stick as raw
+	// axes (see wantsAnalogStick()); use them like the mapped-axis events below.
+	if (!_menuInputActive && event.type == Common::EVENT_JOYAXIS_MOTION) {
+		if (event.joystick.axis == Common::JOYSTICK_AXIS_LEFT_STICK_X) {
+			_joystickAxisX = event.joystick.position;
+			return true;
+		}
+		if (event.joystick.axis == Common::JOYSTICK_AXIS_LEFT_STICK_Y) {
+			_joystickAxisY = event.joystick.position;
+			return true;
+		}
+	}
+#endif
 
 	if (event.type == Common::EVENT_CUSTOM_BACKEND_ACTION_AXIS) {
 		if (_menuInputActive && handleMenuGamepadAxisEvent(event))
@@ -1144,8 +1177,11 @@ bool InsaneRebel2::notifyEvent(const Common::Event &event) {
 				// its first IACT sets _rebelHandler; otherwise ESC there skips the segment
 				// (e.g. spamming ESC after a Level 6 phase-2 death skipped phase 2).
 				if (_gameState == kStateGameplay && (_rebelHandler != 0 || _gameplaySectionActive)) {
+#ifndef __PLAYSTATION2__
+					// ScummVM-PS2+: Start opens the menu; Triangle (ESC) does nothing here
 					debugC(DEBUG_INSANE, "ESC pressed during gameplay - opening global menu");
 					openGameplayMainMenu(splayer);
+#endif
 				} else {
 					debugC(DEBUG_INSANE, "ESC pressed - skipping video");
 					_vm->_smushVideoShouldFinish = true;

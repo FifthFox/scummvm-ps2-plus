@@ -69,6 +69,9 @@ public:
 	void escapeKeyHandler();
 
 	bool isInsaneActive() { return _insaneIsRunning; }
+	// ScummVM-PS2+: true while gameplay reads the analog stick as a joystick
+	// position rather than as a mouse pointer (see ps2stick.h)
+	virtual bool wantsAnalogStick() const { return false; }
 	void syncCurrentSanFlags();
 
  protected:
