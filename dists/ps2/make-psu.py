@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ScummVM-PS2+ - make-psu.py
+# ScummVMM - make-psu.py
 #
 # Packages a SCUMM-<device>.elf as an OPL style app folder and writes it as
 # a .psu (EMS memory card export) file, to paste into APPS/ on the device
@@ -109,9 +109,9 @@ def main():
     elf_name = os.path.basename(elf)
     folder = 'SCUMMVM-' + label.upper()
     files = [
-        ('icon.sys', icon_sys('ScummVM-PS2+', label, 'scummvm.icn')),
+        ('icon.sys', icon_sys('ScummVMM', label, 'scummvm.icn')),
         ('scummvm.icn', icn_data()),
-        ('title.cfg', ('title=ScummVM-PS2+ (%s)\nboot=%s\n' % (label, elf_name)).encode()),
+        ('title.cfg', ('title=ScummVMM (%s)\nboot=%s\n' % (label, elf_name)).encode()),
         (elf_name, open(elf, 'rb').read()),
         ('ScummVM.ini', b''),
     ]
