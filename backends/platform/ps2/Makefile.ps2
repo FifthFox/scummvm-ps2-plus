@@ -29,6 +29,8 @@ ENABLE_DEBUG ?= 0
 DEV_CONSOLE ?= 0
 # ELF launched on quit if present (mc0: or mc1:); empty = back to the PS2 browser
 EXIT_ELF ?= mc0:/BOOT/BOOT.ELF
+# single-precision float constants in QDM2/FFT (see audio/module.mk)
+PS2PLUS_SINGLE_FLOAT = 1
 VERBOSE_BUILD ?= 0
 USE_LIBMAD ?= 1
 USE_VORBIS ?= 1

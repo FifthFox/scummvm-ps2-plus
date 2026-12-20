@@ -1678,7 +1678,7 @@ void QDM2Stream::synthfilt_build_sb_samples(Common::BitStream *gb, int length, i
 
 					case 10:
 						if ((length - gb->pos()) >= 1) {
-							double f = 0.81;
+							float f = 0.81f; // ScummVM-PS2+: was double
 
 							if (gb->getBit())
 								f = -f;
@@ -2336,14 +2336,17 @@ void QDM2Stream::qdm2_fft_generate_tone(FFTTone *tone)
 	float level, f[6];
 	int i;
 	QDM2Complex c;
-	const double iscale = 2.0 * M_PI / 512.0;
+	// ScummVM-PS2+: float maths throughout. The EE's FPU is single precision
+	// only, so double sin()/cos() ran in software emulation for every tone
+	// of every frame, and Myst ME's QDM2 movie audio stalled the main thread.
+	const float iscale = (float)(2.0 * M_PI / 512.0);
 
 	tone->phase += tone->phase_shift;
 
 	// calculate current level (maximum amplitude) of tone
 	level = fft_tone_envelope_table[tone->duration][tone->time_index] * tone->level;
-	c.im = level * sin(tone->phase*iscale);
-	c.re = level * cos(tone->phase*iscale);
+	c.im = level * sinf(tone->phase*iscale);
+	c.re = level * cosf(tone->phase*iscale);
 
 	// generate FFT coefficients for tone
 	if (tone->duration >= 3 || tone->cutoff >= 3) {
@@ -2377,7 +2380,7 @@ void QDM2Stream::qdm2_fft_generate_tone(FFTTone *tone)
 
 void QDM2Stream::qdm2_fft_tone_synthesizer(uint8 sub_packet) {
 	int i, j, ch;
-	const double iscale = 0.25 * M_PI;
+	const float iscale = (float)(0.25 * M_PI); // ScummVM-PS2+: float, see above
 
 	for (ch = 0; ch < _channels; ch++) {
 		memset(_fft.complex[ch], 0, _frameSize * sizeof(QDM2Complex));
@@ -2395,8 +2398,8 @@ void QDM2Stream::qdm2_fft_tone_synthesizer(uint8 sub_packet) {
 			ch = (_channels == 1) ? 0 : _fftCoefs[i].channel;
 			level = (_fftCoefs[i].exp < 0) ? 0.0 : fft_tone_level_table[_superblocktype_2_3 ? 0 : 1][_fftCoefs[i].exp & 63];
 
-			c.re = level * cos(_fftCoefs[i].phase * iscale);
-			c.im = level * sin(_fftCoefs[i].phase * iscale);
+			c.re = level * cosf(_fftCoefs[i].phase * iscale);
+			c.im = level * sinf(_fftCoefs[i].phase * iscale);
 			_fft.complex[ch][_fftCoefs[i].offset + 0].re += c.re;
 			_fft.complex[ch][_fftCoefs[i].offset + 0].im += c.im;
 			_fft.complex[ch][_fftCoefs[i].offset + 1].re -= c.re;
