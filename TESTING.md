@@ -1,4 +1,4 @@
-# ScummVM-PS2+ test matrix
+# ScummVMM test matrix
 
 Test plan for **1.7.0-PS2-r2**. It is split into three phases so that every
 engine and every storage device gets tested without trying every combination
@@ -34,7 +34,7 @@ a **fat SCPH-39001**.
 
 Why one console is enough: the SCPH-70012 has the original I/O processor
 (IOP), USB and memory card controllers and graphics chip, like the fat
-models. Its newer BIOS hardly matters, because ScummVM-PS2+ resets the IOP
+models. Its newer BIOS hardly matters, because ScummVMM resets the IOP
 and loads its own drivers. The consoles most likely to behave differently
 are the later slims, **SCPH-75000 to SCPH-90000** ("Deckard"), which emulate
 the IOP on a PowerPC chip. Reports from those are especially welcome.

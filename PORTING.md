@@ -1,4 +1,4 @@
-# ScummVM-PS2+ porting log
+# ScummVMM porting log
 
 Forward-port of the ScummVM 1.7.0 PlayStation 2 backend (`branch-1-7-0`,
 base commit `c565e0d`) to the current ps2sdk / `mips64r5900el-ps2-elf` GCC 15.2
@@ -357,12 +357,12 @@ the 2022 digital iMUSE rewrite, macgui, `Common::Path`, `PaletteManager` and
 piece. Upstream also removed the PS2 backend, so a rebase was not an option
 either (decision, 2026-12-17: build the Rebel engine on its own).
 
-ScummVM-PS2+ therefore adds a separate engine plugin, `REBEL`
+ScummVMM therefore adds a separate engine plugin, `REBEL`
 (`engines/rebel/`, game ids `rebel1` / `rebel2`), next to the unchanged 1.7.0
 SCUMM engine:
 - The upstream Rebel, SMUSH and NUT code is imported almost verbatim from
   `scummvm-current` (commit 6a492e54) into `namespace Rebel`, and the few hand
-  edits are marked `ScummVM-PS2+`. `engines/rebel/README` lists the files.
+  edits are marked `ScummVM-PS2+` (the project's earlier name). `engines/rebel/README` lists the files.
 - A slim `ScummEngine` / `ScummEngine_v7` (`scumm.h`, `scumm_v7.h`,
   `engine.cpp`) provides the ~45 members the Rebel code uses (screen, mixer,
   input, files, saves). Nothing SCUMM-script related is built.
