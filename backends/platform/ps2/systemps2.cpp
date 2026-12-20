@@ -58,6 +58,7 @@
 #include "common/scummsys.h"
 
 #include "backends/platform/ps2/asyncfio.h"
+#include "backends/platform/ps2/ps2prof.h"
 #include "backends/platform/ps2/fileio.h"
 #include "backends/platform/ps2/Gs2dScreen.h"
 #include "backends/platform/ps2/ps2debug.h"
@@ -169,6 +170,10 @@ extern "C" int __wrap_sceSifCallRpc(SifRpcClientData_t *cd, int rpc_number, int 
 	return __real_sceSifCallRpc(cd, rpc_number, mode, sendbuf, ssize, recvbuf, rsize, end_function, end_param);
 }
 
+#ifdef PS2PLUS_PROFILE
+static void profPrintAndLog(const char *fmt, ...);
+#endif
+
 static void watchdogThread(void *) {
 	static const char *names[3] = { "main", "timer", "sound" };
 	for (;;) {
@@ -183,7 +188,199 @@ static void watchdogThread(void *) {
 				wdPrintf(" [rpc ra=%p cd=%p fno=%d mode=%d]", g_rpcRA[g_wdTid[i]], g_rpcCd[g_wdTid[i]], g_rpcFno[g_wdTid[i]], g_rpcMode[g_wdTid[i]]);
 		}
 		wdPrintf("\n");
+#ifdef PS2PLUS_PROFILE
+		ps2profReport(profPrintAndLog);
+#endif
 	}
+}
+#endif
+
+#ifdef PS2PLUS_PROFILE
+// Frame-timing profiler (ps2prof.h). Dev builds (DEV_CONSOLE=1) report from
+// the watchdog thread and also print to SIO; PROFILE=1 builds have their own
+// reporting thread and only log to PROF.TXT, because on a real console
+// sio_putc busy-waits on the UART and would distort the timings.
+#include <stdarg.h>
+extern AsyncFio fio;
+volatile unsigned long long g_profCycles[PROF_BUCKETS];
+volatile unsigned int g_profCount[PROFC_COUNTERS];
+volatile int g_profInMix = 0;
+
+// PROF lines are also kept in RAM and appended every 30 s (and on quit) to
+// PROF.TXT next to the ELF, so they can be read after a run on a real
+// console, which has no SIO output.
+static char g_profLog[16 * 1024];
+static int g_profLogLen = 0;
+static int g_profLogSema = -1;
+static uint32 g_profLastFlush = 0;
+
+static void profLogAppend(const char *line) {
+	if (g_profLogSema < 0)
+		return;
+	WaitSema(g_profLogSema);
+	int n = strlen(line);
+	if (g_profLogLen + n <= (int)sizeof(g_profLog)) { // full: drop until flushed
+		memcpy(g_profLog + g_profLogLen, line, n);
+		g_profLogLen += n;
+	}
+	SignalSema(g_profLogSema);
+}
+
+static void profPrintAndLog(const char *fmt, ...) {
+	char buf[384];
+	va_list ap;
+	va_start(ap, fmt);
+	vsnprintf(buf, sizeof(buf), fmt, ap);
+	va_end(ap);
+#ifdef PS2PLUS_WATCHDOG
+	wdPrintf("%s", buf);
+#endif
+	profLogAppend(buf);
+}
+
+static void profLogInit(void) {
+	ee_sema_t sema;
+	sema.init_count = 1;
+	sema.max_count = 1;
+	sema.option = 0;
+	g_profLogSema = CreateSema(&sema);
+	profLogAppend("=== ScummVM-PS2+ frame-timing log (new run) ===\n");
+}
+
+// Main thread only. Writes the buffered lines to <bootPath>PROF.TXT if the
+// ELF runs from writable media.
+static void profLogFlush(const char *bootPath, int dev, bool force) {
+	static char out[sizeof(g_profLog)];
+	if (g_profLogSema < 0 || !(dev == USB_DEV || dev == MMCE_DEV || dev == HD_DEV || dev == HOST_DEV))
+		return;
+	if (!force && msecCount - g_profLastFlush < 30000)
+		return;
+	g_profLastFlush = msecCount;
+	WaitSema(g_profLogSema);
+	int n = g_profLogLen;
+	memcpy(out, g_profLog, n);
+	g_profLogLen = 0;
+	SignalSema(g_profLogSema);
+	if (!n)
+		return;
+	char path[288];
+	snprintf(path, sizeof(path), "%sPROF.TXT", bootPath);
+	int fd = fio.open(path, O_WRONLY | O_CREAT | O_APPEND);
+	if (fd < 0) {
+		sioprintf("PROF: cannot open %s (%d)\n", path, fd);
+		return;
+	}
+	fio.write(fd, out, n);
+	fio.sync(fd);
+	fio.close(fd);
+}
+
+void ps2profEvent(const char *fmt, ...) {
+	char buf[256];
+	int n = snprintf(buf, sizeof(buf), "EV %u ", msecCount);
+	va_list ap;
+	va_start(ap, fmt);
+	vsnprintf(buf + n, sizeof(buf) - n - 1, fmt, ap);
+	va_end(ap);
+	strcat(buf, "\n");
+#ifdef PS2PLUS_WATCHDOG
+	wdPrintf("%s", buf);
+#endif
+	profLogAppend(buf);
+}
+
+// CPU cycles -> 1/100 ms (294912 cycles per ms)
+static unsigned int profMs100(unsigned long long cycles) {
+	return (unsigned int)(cycles * 100 / 294912);
+}
+
+void ps2profReport(void (*print)(const char *fmt, ...)) {
+	static unsigned long long lastCycles[PROF_BUCKETS];
+	static unsigned int lastCount[PROFC_COUNTERS];
+	static unsigned int lastNow = 0;
+	unsigned int now = ps2profNow();
+	if (!lastNow) { // first call: just take the snapshot
+		lastNow = now;
+		for (int i = 0; i < PROF_BUCKETS; i++)
+			lastCycles[i] = g_profCycles[i];
+		for (int i = 0; i < PROFC_COUNTERS; i++)
+			lastCount[i] = g_profCount[i];
+		return;
+	}
+	unsigned long long wall = (unsigned int)(now - lastNow);
+	lastNow = now;
+	unsigned long long d[PROF_BUCKETS], used = 0;
+	unsigned int c[PROFC_COUNTERS];
+	for (int i = 0; i < PROF_BUCKETS; i++) {
+		unsigned long long v = g_profCycles[i];
+		d[i] = v - lastCycles[i];
+		lastCycles[i] = v;
+		used += d[i];
+	}
+	for (int i = 0; i < PROFC_COUNTERS; i++) {
+		unsigned int v = g_profCount[i];
+		c[i] = v - lastCount[i];
+		lastCount[i] = v;
+	}
+	unsigned long long other = (wall > used) ? wall - used : 0;
+	unsigned int wallMs = profMs100(wall) / 100;
+	if (!wallMs)
+		return;
+#define PCT(x) (unsigned int)((x) * 100 / wall)
+	// Per-frame decode time (ms/100) over the frames decoded in this window
+	unsigned int perFrame = c[PROFC_FRAMES] ? profMs100(d[PROF_FRAME]) / c[PROFC_FRAMES] : 0;
+	print("PROF %ums: shown=%u (%u.%u fps) skipped=%u decoded=%u (%u.%02u ms each) updates=%u"
+	      " | frame %u%% read %u%% (%u KB in %u reads, %u KB/s) update %u%% idle %u%% mix %u%% other %u%%\n",
+	      wallMs, c[PROFC_SHOWN], c[PROFC_SHOWN] * 1000 / wallMs, (c[PROFC_SHOWN] * 10000 / wallMs) % 10,
+	      c[PROFC_SKIPPED], c[PROFC_FRAMES], perFrame / 100, perFrame % 100, c[PROFC_UPDATES],
+	      PCT(d[PROF_FRAME]), PCT(d[PROF_READ]), c[PROFC_READBYTES] / 1024, c[PROFC_READS],
+	      (unsigned int)((unsigned long long)c[PROFC_READBYTES] * 1000 / 1024 / wallMs),
+	      PCT(d[PROF_UPDATE]), PCT(d[PROF_IDLE]), PCT(d[PROF_MIX]), PCT(other));
+#undef PCT
+}
+#ifndef PS2PLUS_WATCHDOG
+static int g_profSema = -1;
+static uint8 g_profStack[8 * 1024] __attribute__((aligned(64)));
+
+static void profThread(void *) {
+	for (;;) {
+		WaitSema(g_profSema);
+		ps2profReport(profPrintAndLog);
+	}
+}
+#endif
+#endif
+
+#ifdef PS2PLUS_POISON_HEAP
+// POISON_HEAP=1 (testing only): new heap blocks get junk instead of the
+// zeroes PCSX2 leaves in RAM, as on a real console. calloc() is not wrapped.
+#include <malloc.h>
+extern "C" void *__real_malloc(size_t size);
+extern "C" void *__real_memalign(size_t align, size_t size);
+static void poisonFill(void *p, size_t size) {
+	static uint32 seed = 0x2545F491;
+	uint8 *b = (uint8 *)p;
+	size_t i = 0;
+	for (; ((uintptr_t)(b + i) & 3) && i < size; i++)
+		b[i] = 0xA5;
+	for (; i + 4 <= size; i += 4) { // malloc blocks are 8-aligned; fill words
+		seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5;
+		*(uint32 *)(b + i) = seed;
+	}
+	for (; i < size; i++)
+		b[i] = 0x5A;
+}
+extern "C" void *__wrap_malloc(size_t size) {
+	void *p = __real_malloc(size);
+	if (p)
+		poisonFill(p, size);
+	return p;
+}
+extern "C" void *__wrap_memalign(size_t align, size_t size) {
+	void *p = __real_memalign(align, size);
+	if (p)
+		poisonFill(p, size);
+	return p;
 }
 #endif
 
@@ -259,6 +456,9 @@ s32 timerInterruptHandler(s32 cause) {
 #ifdef PS2PLUS_WATCHDOG
 	if (g_WatchdogSema >= 0 && (msecCount % 2000) == 0)
 		iSignalSema(g_WatchdogSema);
+#elif defined(PS2PLUS_PROFILE)
+	if (g_profSema >= 0 && (msecCount % 2000) == 0)
+		iSignalSema(g_profSema);
 #endif
 
 	if (g_MainWakeUp) {
@@ -527,10 +727,30 @@ void OSystem_PS2::initTimer(void) {
 		g_wdTid[0] = GetThreadId();
 		g_wdTid[1] = _timerTid;
 		g_wdTid[2] = _soundTid;
+#ifdef PS2PLUS_PROFILE
+		profLogInit();
+#endif
 		int wdTid = CreateThread(&wd);
 		StartThread(wdTid, NULL);
 		sioprintf("watchdog on: semas sound=%d timer=%d mainWait=%d timerWait=%d\n",
 		          g_SoundThreadSema, g_TimerThreadSema, g_MainWaitSema, g_TimerWaitSema);
+	}
+#elif defined(PS2PLUS_PROFILE)
+	{
+		profLogInit();
+		ee_sema_t sema;
+		sema.init_count = 0;
+		sema.max_count = 1;
+		sema.option = 0;
+		g_profSema = CreateSema(&sema);
+		ee_thread_t pt;
+		memset(&pt, 0, sizeof(pt));
+		pt.initial_priority = thisThread.current_priority - 10;
+		pt.stack = g_profStack;
+		pt.stack_size = sizeof(g_profStack);
+		pt.func = (void *)profThread;
+		pt.gp_reg = &_gp;
+		StartThread(CreateThread(&pt), NULL);
 	}
 #endif
 
@@ -577,7 +797,15 @@ void OSystem_PS2::soundThreadCallback(void) {
 		WD_STAGE(1);
 		while (!_systemQuit && audsrv_available() >= blockBytes) {
 			WD_STAGE(2);
+#ifdef PS2PLUS_PROFILE
+			g_profInMix = 1;
+			unsigned int profT0 = ps2profNow();
+#endif
 			_scummMixer->mixCallback((byte *)soundBuf, blockBytes);
+#ifdef PS2PLUS_PROFILE
+			g_profCycles[PROF_MIX] += (unsigned int)(ps2profNow() - profT0);
+			g_profInMix = 0;
+#endif
 			WD_STAGE(3);
 			audsrv_play_audio((const char *)soundBuf, blockBytes);
 			WD_STAGE(1);
@@ -767,6 +995,11 @@ void OSystem_PS2::updateScreen(void) {
 #ifdef PS2PLUS_WATCHDOG
 	g_wdMain++;
 #endif
+#ifdef PS2PLUS_PROFILE
+	profLogFlush(_bootPath, _bootDevice, false); // outside the timed scope
+#endif
+	PS2PROF_SCOPE(PROF_UPDATE);
+	PS2PROF_COUNT(PROFC_UPDATES, 1);
 	if (_msgClearTime && (_msgClearTime < getMillis())) {
 		if (_input && _input->isOskVisible())
 			_input->redrawOsk(); // ScummVM-PS2+: keep the on-screen keyboard
@@ -800,6 +1033,10 @@ void OSystem_PS2::delayMillis(uint msecs) {
 		g_TimerWakeUp = (int32)msecs;
 		WaitSema(g_TimerWaitSema);
 	} else {
+#ifdef PS2PLUS_PROFILE
+		profLogFlush(_bootPath, _bootDevice, false); // the launcher may not redraw for a while
+#endif
+		PS2PROF_SCOPE(PROF_IDLE);
 		g_MainWakeUp = (int32)msecs;
 		WaitSema(g_MainWaitSema);
 	}
@@ -1073,6 +1310,9 @@ void OSystem_PS2::initBackend() {
 
 void OSystem_PS2::quit(void) {
 	dbg_printf("OSystem_PS2::quit called\n");
+#ifdef PS2PLUS_PROFILE
+	profLogFlush(_bootPath, _bootDevice, true);
+#endif
 	if (_bootDevice == HOST_DEV) {
 		dbg_printf("OSystem_PS2::quit (HOST)\n");
 		#ifndef ENABLE_PROFILING

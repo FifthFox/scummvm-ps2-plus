@@ -56,5 +56,11 @@ MODULE_OBJS += \
 	recorderfile.o
 endif
 
+# ScummVM-PS2+: single-precision constants in the FFT code used by QDM2 (see
+# audio/module.mk).
+ifdef PS2PLUS_SINGLE_FLOAT
+$(MODULE)/fft.o $(MODULE)/rdft.o $(MODULE)/dct.o: CXXFLAGS += -fsingle-precision-constant
+endif
+
 # Include common rules
 include $(srcdir)/rules.mk

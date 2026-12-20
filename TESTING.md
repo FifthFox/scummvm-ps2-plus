@@ -20,6 +20,9 @@ checks such as running without a memory card.
 launcher, and load the save. Listen for music and speech playing at the right
 speed and pitch, and note any slowdown, freezes or graphics errors.
 
+Items marked **next release** are on `main` but not in r2 yet; items marked
+**experimental** are on the `myst` branch (see the end of Phase 1).
+
 When reporting a result, give the build (`SCUMM-USB.elf`, `.psu`, ...), the
 console model, the game, its version and language, and what happened.
 
@@ -65,13 +68,13 @@ games and demos for most engines.
 
 | Engine | Games it runs (examples) | Free option | What it exercises | Result | Notes |
 |---|---|---|---|---|---|
-| **Rebel** | Rebel Assault I, II | — | SMUSH video streaming, pad aiming, passcodes | ✅ | RA1 Mac CD tested r1 |
+| **Rebel** | Rebel Assault I, II | RA2 Mac demo (next release) | SMUSH video streaming, pad aiming, passcodes | ✅ | RA1 Mac CD tested r1; Mac RA2 and its demo detected from the next release |
 | SCUMM v1–2 | Maniac Mansion, Zak McKracken | MM inside DOTT | oldest SCUMM code | — | DOTT's in-game computer runs Maniac Mansion |
 | SCUMM v3 | Indiana Jones 3, Loom (floppy) | demo | 16-colour graphics | — | |
 | SCUMM v4 | Monkey Island 1, Loom CD | demo | CD audio tracks (CD versions) | — | |
 | SCUMM v5 | Monkey Island 2, Indiana Jones 4 | demo | iMUSE MIDI music | — | |
 | SCUMM v6 | Day of the Tentacle, Sam & Max | demo | iMUSE, speech | ✅ | DOTT Mac tested r1 incl. saves |
-| SCUMM v7 | Full Throttle, The Dig | demo | SMUSH video, INSANE bike fights | — | |
+| SCUMM v7 | Full Throttle, The Dig | Mac demos of both | SMUSH video, INSANE bike fights, iMUSE Digital | — | both Mac demos are detected by r2 |
 | SCUMM v8 | Curse of Monkey Island | demo | 640×480, memory use | — | heaviest SCUMM game |
 | SCUMM HE | Freddi Fish 1–4, Spy Fox 1–2, Putt-Putt, Pajama Sam | demos | many sounds, animation | — | Freddi Fish 5 / Spy Fox 3 need 16-bit: unsupported |
 | AGI | King's Quest 1–3, Space Quest 1–2, fan games | fan games | text parser, on-screen keyboard | — | |
@@ -90,7 +93,7 @@ games and demos for most engines.
 | Kyra | Kyrandia 1–3, Lands of Lore, Eye of the Beholder 1–2 | demo | AdLib music, memory use | — | |
 | Lure | Lure of the Temptress | freeware | AdLib music | — | |
 | MADE | Return to Zork | demo | video | — | |
-| Mohawk | Living Books | demo | | — | Myst and Riven are not in this build |
+| Mohawk | Living Books | demo | 640×480, many animations and sounds | — | Myst ME: experimental build only (below); Riven not supported |
 | Mortevielle | Mortville Manor | freeware | | — | |
 | Neverhood | The Neverhood | demo | video, memory use | — | |
 | Parallaction | Nippon Safes Inc., The Big Red Adventure | demo | | — | |
@@ -108,6 +111,27 @@ games and demos for most engines.
 | TsAGE | Ringworld, Blue Force | demo | | — | |
 | Tucker | Bud Tucker in Double Trouble | demo | | — | |
 
+### Test copies on hand
+
+What the tester has, mapped to the rows above. Mac and Steam copies count as
+separate versions where ScummVM treats them differently.
+
+| Row | Copy | Version | Notes |
+|---|---|---|---|
+| Rebel | Rebel Assault I | Mac CD | ✅ r1 |
+| Rebel | Rebel Assault II | DOS (GOG) | ✅ r1 |
+| Rebel | Rebel Assault II demo | Mac (LucasArts Super Sampler) | next release; runs in PCSX2 |
+| SCUMM v4 | Loom | Steam | also tests CD audio tracks |
+| SCUMM v5 | Indiana Jones and the Fate of Atlantis | Mac CD and Steam | compare Mac and PC versions |
+| SCUMM v6 | Day of the Tentacle | Mac | ✅ r1 |
+| SCUMM v6 | Sam & Max Hit the Road | Mac CD | also Phase 2 probe P4 |
+| SCUMM v7 | The Dig | Steam, plus Mac demo | iMUSE Digital, large data files |
+| SCUMM v7 | Full Throttle demo | Mac (Super Sampler) | |
+| Mohawk | Myst Masterpiece Edition | Windows CD (Myst Trilogy) | experimental build |
+| Mohawk | Living Books: Stellaluna, Green Eggs and Ham, Harry and the Haunted House | being located | all three are detected by ScummVM |
+
+Not supported, so not tested: Mortimer demo, X-Wing demo, Riven, Exile.
+
 Features shared by several engines, worth one check each:
 
 | Feature | Test with | Result |
@@ -116,6 +140,28 @@ Features shared by several engines, worth one check each:
 | Ogg Vorbis compressed audio (`.sog`, `.ogg`) | same | — |
 | CD audio tracks ripped to files (`track1.mp3`...) | Monkey Island 1 CD, Loom CD | — |
 | On-screen keyboard (L3/R3) | AGI or SCI text input, save names | ✅ |
+
+### Experimental: Myst Masterpiece Edition (`myst` branch)
+
+Built with `make MYST=1`; not part of r2 or the next release. It adds a
+16-bit game screen, ScummVM 1.9.0's Mohawk engine (the first release with
+Myst marked supported) and libjpeg, about 650 KB in total. Original
+(non-ME) Myst is not supported yet: it needs video dithering that 1.7.0's
+video code lacks.
+
+Files to copy: every `.DAT` file and the `QTW` folder from the CD (about
+570 MB); the Windows installers are not needed.
+
+| Check | What to confirm | Result |
+|---|---|---|
+| M1 start-up | intro movies play in sync with their sound | ✅ PCSX2 |
+| M2 screens | JPEG card screens look right (colours, no tearing) | ✅ PCSX2 (log only) |
+| M3 speed | time from a click to the next card; note anything over ~1 s | — |
+| M4 movies | in-game movies (Cinepak, Sorenson) play smoothly | — |
+| M5 cursor | hand cursors show their colours and hotspots | — |
+| M6 saving | save, quit, load | — |
+| M7 memory | play 30+ minutes across several Ages without a crash | — |
+| M8 Living Books | the Mohawk engine changed: re-run the Mohawk row on this build | — |
 
 ## Phase 2: every device with storage-heavy games
 
@@ -216,3 +262,5 @@ These cases don't fit the grid, so each gets its own run:
 | 2026-12-16 | FifthFox | r1 USB | slim SCPH-70012 | Phase 1 | Day of the Tentacle (Mac) | ✅ | saves, icon in BIOS browser |
 | 2026-12-18 | FifthFox | r1 USB | — | Phase 1 | Rebel Assault I & II | ✅ | passcodes, chapter select |
 | 2026-12-18 | FifthFox | r1 MX4SIO, MMCE | slim SCPH-70012 | setup | — | ✅ | boots, Add Game browses the device |
+| 2026-12-19 | PCSX2 (automated) | next release, USB dev build | emulator | Phase 1 | Rebel Assault II demo (Mac) | ✅ | runs 50 s with no errors; picture not checked |
+| 2026-12-19 | PCSX2 (automated) | `myst` branch, USB dev build | emulator | M1, M2 | Myst ME (Windows, English) | ✅ | 5 min: intro movies, ~20 card screens, Cinepak video, no errors; picture not checked |

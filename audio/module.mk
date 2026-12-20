@@ -64,5 +64,12 @@ MODULE_OBJS += \
 	rate_arm_asm.o
 endif
 
+# ScummVM-PS2+: the EE's FPU is single precision only, so keep floating-point
+# constants in the QDM2 decoder (Myst ME movie audio) single precision instead
+# of promoting whole expressions to software-emulated double.
+ifdef PS2PLUS_SINGLE_FLOAT
+$(MODULE)/decoders/qdm2.o: CXXFLAGS += -fsingle-precision-constant
+endif
+
 # Include common rules
 include $(srcdir)/rules.mk

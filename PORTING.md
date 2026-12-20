@@ -25,10 +25,13 @@ the embedded IRX objects.
 |---|---|---|
 | `STORAGE` | `usb mx4sio mmce ilink ata mc iso` | `usb` |
 | `ENGINES` | `all` (1.7.0 PS2 engine list) / `scumm` | `all` |
-| `GAME_TITLE` | save/config folder fallback id (Stage 4) | `scummvm` |
+| `GAME_TITLE` | save/config folder fallback id; ISO volume name (`STORAGE=iso`) | `scummvm` |
 | `USB_INPUT` | `1` embeds ps2mouse/ps2kbd (usb profile only) | `0` |
 | `BUILDDIR`, `OUTPUT` | override object dir / ELF path | `build/<ENGINES>`, `SCUMM.ELF` |
 | `DEV_CONSOLE` | `1` = debugging build (see below) | `0` |
+| `PROFILE` | `1` = frame-timing log in `PROF.TXT` (see below; on in `DEV_CONSOLE` builds) | `0` |
+| `FILE_CACHE` | read cache per open file, in KB; `64` = 1.7.0's cache (see "File read cache") | `64` |
+| `POISON_HEAP` | `1` = fill new heap blocks with junk (testing in PCSX2, which zeroes RAM) | `0` |
 | `EXIT_ELF` | ELF launched on quit, if present (also tries `mc1:`); empty = PS2 browser. `exit_elf=` in ScummVM.ini overrides it | `mc0:/BOOT/BOOT.ELF` |
 | `PACK` | `1` = strip + lzma-pack `./SCUMM.ELF` with `ps2-packer`; `0` = copy unpacked | `1` |
 
@@ -53,6 +56,37 @@ docker run ... ps2dev-build make -j6 ENGINES=scumm DEV_CONSOLE=1 BUILDDIR=build/
 PCSX2 -batch -nogui -gameargs "mass:/SCUMM.ELF -d1 --path=mass:/dott/ tentacle" -- build/dev/SCUMM-dev.ELF
 ```
 Paths with spaces need the FAT 8.3 short name in `-gameargs`.
+
+Dev builds also have a frame-timing profiler (`ps2prof.h`, `PS2PLUS_PROFILE`).
+`PROFILE=1` adds it to a regular build for measuring on a real console. It
+times with the EE's CPU cycle counter, and every 2 s it records one line in
+`PROF.TXT` next to the ELF (flushed every 30 s and on quit). Dev builds also
+print the line to SIO, but `PROFILE=1` builds don't, because on a real console
+SIO output busy-waits on the UART and would distort the timings:
+
+```
+PROF 2000ms: shown=30 (15.0 fps) skipped=0 decoded=30 (2.86 ms each) updates=30 | frame 4% read 0% (438 KB in 21 reads, 219 KB/s) update 0% idle 92% mix 1% other 1%
+```
+
+* `shown`/`skipped`/`decoded` count SMUSH video frames (Rebel Assault, and the
+  SCUMM v7 videos once hooked). `updates` counts `updateScreen` calls in any
+  engine.
+* The percentages split the main thread's wall time, without overlaps:
+  * `frame`: SMUSH parse, decode and INSANE game logic.
+  * `read`: file reads, including the time spent waiting on the device.
+  * `update`: screen update.
+  * `idle`: `delayMillis`, the engine waiting on purpose.
+  * `mix`: audio mixing, which runs in the sound thread.
+  * `other`: the rest of the engine loop.
+
+High `idle` means there is CPU time to spare. High `read` or growing `skipped`
+together with little `idle` points at storage, and high `frame` points at CPU.
+PCSX2's numbers are only a sanity check, so measure on a real console.
+
+Profiling builds also log engine events as `EV <ms> <text>` lines (Myst ME
+movie starts and ends, card changes, clicks; on the `myst` branch), and accept
+`rebel1_debug_start_level=<chapter>` in a game's ScummVM.ini section to start
+*Rebel Assault* at that chapter, which makes PCSX2 timing runs repeatable.
 
 ## Storage profiles (Stage 1b)
 
@@ -191,6 +225,34 @@ flag live in `backends/platform/ps2/Makefile.ps2` (`IRX_*`) and `irxboot.cpp`
   `common/forbidden.h`.
 - Removed: `iop/CoDyVDfs`, `iop/rpckbd`, `cd.*`, `eecodyvdfs.*`, `rpckbd.*`,
   `Makefile.ps2.dev`.
+
+### File read cache (`fileio.*`)
+Measured with the frame-timing log on a Slim (SCPH-70012, USB), *Rebel
+Assault* chapter 8 (Imperial Walkers) skipped 16% of its frames with 1.7.0's
+64 KB per-file cache: the game jumps back about 7.6 KB on every frame to
+re-read 4 bytes, and the cache had already dropped that data, so each frame
+cost an extra USB request. Reads averaged 22 KB and took 39% of the time,
+fetching about 400 KB/s for a chapter that needs about 140 KB/s.
+`FILE_CACHE=<KB>` larger than 64 changes the cache:
+- It keeps up to 64 KB of already-read data, so short jumps back hit memory.
+- Read-ahead adapts per file. It starts at 32 KB, doubles after 4 read-aheads
+  in a row without a seek (up to 3/4 of the cache), drops back to 32 KB on a
+  seek, and tops up in steps of up to 128 KB. Streaming video grows it to the
+  whole cache. Myst ME's QuickTime movies, which alternate between video in
+  the middle of the file and audio at its end, keep it small, so data isn't
+  fetched only to be thrown away.
+With `FILE_CACHE=512` the same chapter skipped 0.1% of its frames, reads took
+1% of the time (about 100 KB per request), and the game was idle 78% of the
+time. `FILE_CACHE=64` keeps 1.7.0's behaviour exactly.
+
+### QDM2 audio in single precision (`audio/decoders/qdm2.cpp`)
+The EE's FPU is single precision only, so `double` maths runs in software.
+QDM2's tone synthesis called `sin()`/`cos()` on doubles for every tone of
+every frame, and Myst ME's movies with QDM2 audio held the CPU at 95-98%
+with 0-3 screen updates per second. It now uses `float` and `sinf`/`cosf`,
+and `qdm2.o`, `fft.o`, `rdft.o` and `dct.o` are compiled with
+`-fsingle-precision-constant` (`PS2PLUS_SINGLE_FLOAT` in `Makefile.ps2`).
+In PCSX2 the Cyan logo movie now plays in real time (26.8 s, was 43.9 s).
 
 ### Tooltip passes the click through (`gui/gui-manager.*`)
 With a pad the pointer rests on a button before Cross is pressed, so the
@@ -379,7 +441,6 @@ of text). That leaves about 14 MB of EE RAM. The packed `SCUMM.ELF` is 4.69 MB.
 - [ ] Real hardware: USB (FAT32 + exFAT), MX4SIO, MMCE, iLink
 
 ## Known issues carried over from 1.7.0 (not changed yet)
-- `mc0:` saves get no per-game `icon.sys`. Only `mc0:ScummVM/` has one
-  (Stage 4 adds per-title icons).
+- `mc0:` saves get no per-game `icon.sys`. Only `mc0:ScummVM/` has one.
 - `Gs2dScreen` reads `rom0:ROMVER` for the BIOS region. PAL/NTSC
   auto-detection is unchanged.

@@ -1463,6 +1463,14 @@ void InsaneRebel1::runGame() {
 	};
 
 	bool loadedStartupSave = false;
+#ifdef PS2PLUS_PROFILE
+	// ScummVM-PS2+ profiling builds: rebel1_debug_start_level=<n> in the
+	// game's ScummVM.ini section starts chapter <n> directly (for timing runs)
+	if (ConfMan.hasKey("rebel1_debug_start_level")) {
+		runLevelsFrom(ConfMan.getInt("rebel1_debug_start_level"), true);
+		return;
+	}
+#endif
 	if (ConfMan.hasKey("save_slot")) {
 		const int saveSlot = ConfMan.getInt("save_slot");
 		if (loadGameState(saveSlot, true).getCode() == Common::kNoError) {

@@ -12,7 +12,7 @@
 # Objects go to build/<ENGINES>/ (shared by all STORAGE profiles: switching
 # profile only rebuilds the few files that include ps2plus_config.h, plus the
 # embedded IRX objects). The finished ELF is copied to ./SCUMM.ELF.
-# BUILDDIR and OUTPUT may be overridden (used by per-game profiles, Stage 4).
+# BUILDDIR and OUTPUT may be overridden (e.g. to keep dev and release builds apart).
 #
 # PACK=1 (default): ./SCUMM.ELF is stripped and lzma-packed with ps2-packer
 # (24 MB -> ~4.5 MB), so the loader reads far less over the PS2's USB 1.1

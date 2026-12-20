@@ -1,4 +1,4 @@
-# ScummVM-PS2+ & Single-Game Custom PS2 Builds
+# ScummVM-PS2+
 
 <p align="center"><img src="dists/ps2/scummvm-ps2plus-logo.png" alt="ScummVM-PS2+ logo" width="600"></p>
 
@@ -13,13 +13,21 @@ ScummVM-PS2+ is an **unofficial** port and is not affiliated with or endorsed by
 ## Download
 Get the [latest release](https://github.com/FifthFox/scummvm-ps2-plus/releases/latest). There is one build per storage device: **USB** (FAT32/exFAT), **MX4SIO** (SD card adapter in memory card slot 2) and **MMCE** (SD2PSX / MemCard PRO 2 style devices in slot 1). Each comes as a `.psu` to paste into `APPS/` on the device with uLaunchELF (it then shows up in OPL's Apps list), as a zip, or as a bare `.elf`. The release notes cover setup and controls. Build instructions and the details of the port are in [`PORTING.md`](./PORTING.md). Test results and the engine and device test plan are in [`TESTING.md`](./TESTING.md).
 
-## Architectural Philosophy: Single-Game Custom ELFs vs. Multi-Game Launcher
-Official ScummVM is designed as a unified, multi-engine application that manages and runs dozens of adventure games from a single interface. While flexible on modern hardware, a "Swiss Army knife" build strains the PlayStation 2's strict hardware ceilings (**32 MB EE RAM** and **2 MB IOP RAM**)—especially when loading heavy video/audio streaming engines like *Star Wars: Rebel Assault* alongside multiple storage drivers.
+## What It Is
+ScummVM-PS2+ is ScummVM 1.7.0, the last release with official PlayStation 2 support, brought forward to run on today's PS2 homebrew toolchain and storage devices. It is the full multi-game ScummVM: the normal launcher lets you add games, change settings and save, and the engines and games that the 1.7.0 PS2 port supported are all still there.
 
-This project takes a different approach:
-1. **ScummVM-PS2+ (Reusable Source Baseline):** Forward-ports the legacy PS2 backend (`1.7.0`) to the modern `ps2sdk`, integrates updated game engine support (such as INSANE/SMUSH for *Rebel Assault 1 & 2*), and provides modular compile-time storage profiles (`USB` FAT32/exFAT, `MX4SIO`, `MMCE`, `i.Link`, `ATA/APA-Jail`, `Memory Card`, and `ISO9660`).
-2. **Lean Single-Game Custom Builds (`SCUMM.ELF`):** Compiles stripped-down, single-engine binaries tailored to one specific game and one target storage device—eliminating unused engines, launcher GUI overhead, and conflicting IOP drivers to maximize available PS2 RAM and streaming performance.
-3. **Preserving Attribution:** Compiled binaries retain the name `SCUMM.ELF` inside self-contained game folders (e.g., `rebel1/SCUMM.ELF` + `rebel1/game/`) to maintain clear lineage back to the ScummVM project.
+What's new compared with the original PS2 port:
+* **Built with the current [ps2sdk](https://github.com/ps2dev/ps2sdk)**, with its newer drivers.
+* **Storage:** USB drives formatted FAT32 or exFAT, MX4SIO, and MMCE devices, with one build per device. Settings can be kept next to the ELF on the device. Saves go to the memory card.
+* **Star Wars: Rebel Assault I & II,** using the engine from current ScummVM.
+* **Fixes to the original PS2 port,** listed in [`PORTING.md`](./PORTING.md).
+
+### Experimental
+* **Myst Masterpiece Edition** (Windows version): the `myst` branch adds ScummVM 1.9.0's Myst engine and a 16-bit screen mode. It starts and plays its videos in PCSX2 but is not yet tested on a real PS2, and it isn't in a release. The original 1993 Myst is not supported yet.
+
+### Possible future work
+These are ideas, not promises:
+* **Per-game launchers:** a small launcher in each `APPS/<game>/` folder that starts ScummVM-PS2+ straight into one game. Each game would then get its own entry in OPL's Apps list, while ScummVM's launcher still handles adding games and settings.
 
 ## Copyright & Game Assets Notice
 * **No Copyrighted Game Data Included:** This repository contains **zero** commercial game files, artwork, audio, or copyrighted assets. Users must supply their own legally owned game discs/files.
