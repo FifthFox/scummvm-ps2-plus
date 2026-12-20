@@ -30,7 +30,7 @@ the embedded IRX objects.
 | `BUILDDIR`, `OUTPUT` | override object dir / ELF path | `build/<ENGINES>`, `SCUMM.ELF` |
 | `DEV_CONSOLE` | `1` = debugging build (see below) | `0` |
 | `PROFILE` | `1` = frame-timing log in `PROF.TXT` (see below; on in `DEV_CONSOLE` builds) | `0` |
-| `FILE_CACHE` | read cache per open file, in KB; `64` = 1.7.0's cache (see "File read cache") | `64` |
+| `FILE_CACHE` | read cache per open file, in KB; `64` = 1.7.0's cache (see "File read cache") | `512` |
 | `POISON_HEAP` | `1` = fill new heap blocks with junk (testing in PCSX2, which zeroes RAM) | `0` |
 | `EXIT_ELF` | ELF launched on quit, if present (also tries `mc1:`); empty = PS2 browser. `exit_elf=` in ScummVM.ini overrides it | `mc0:/BOOT/BOOT.ELF` |
 | `PACK` | `1` = strip + lzma-pack `./SCUMM.ELF` with `ps2-packer`; `0` = copy unpacked | `1` |
@@ -248,7 +248,9 @@ fetching about 400 KB/s for a chapter that needs about 140 KB/s.
   fetched only to be thrown away.
 With `FILE_CACHE=512` the same chapter skipped 0.1% of its frames, reads took
 1% of the time (about 100 KB per request), and the game was idle 78% of the
-time. `FILE_CACHE=64` keeps 1.7.0's behaviour exactly.
+time. `FILE_CACHE=512` is the default from the release after r2;
+`FILE_CACHE=64` keeps 1.7.0's behaviour exactly. Each open file holds its
+own cache, so a game with many files open at once uses more memory.
 
 ### QDM2 audio in single precision (`audio/decoders/qdm2.cpp`)
 The EE's FPU is single precision only, so `double` maths runs in software.
@@ -378,7 +380,19 @@ SCUMM engine:
   as-is.
 - Input: the keymapper does not exist in 1.7.0, so `ScummEngine::parseEvents`
   maps upstream's default keys to the Insane actions. On the pad, the D-pad
-  pointer and Cross/Circle act as the mouse, which is how both games aim.
+  pointer and Cross/Circle act as the mouse.
+- Analog stick (`ps2stick.h`): during gameplay (`Insane::wantsAnalogStick()`,
+  renewed every SMUSH frame, lapsing 250 ms after the last renewal) the
+  backend sends the left stick as `EVENT_JOYAXIS_MOTION` instead of moving
+  the pointer, and L3/R3 don't open the on-screen keyboard. Both games read
+  it as upstream's gamepad axes. The pointer-speed mapping had made RA1's
+  flight sections overshoot: they steer by the pointer's distance from the
+  centre, so holding the stick kept adding steering. In cutscenes, menus and
+  ScummVM's dialogs the stick moves the pointer as before.
+- Pad buttons in both games: Start (F5) opens the ScummVM menu; Triangle
+  (Esc) skips cutscenes but no longer opens the menu during gameplay. During
+  gameplay L1 (`n`) flips the Y axis, R1 (`y`) toggles dialogue text, and L2
+  (keypad 0) toggles damage, each with a two-second notice.
 - Not supported: demos, Rebel Assault II for Mac (SCUMM Mac containers), and
   Rebel Assault II for PSX.
 

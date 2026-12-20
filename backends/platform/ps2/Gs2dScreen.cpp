@@ -565,6 +565,10 @@ void Gs2dScreen::setCursorPalette(const uint8 *pal, uint8 start, uint16 num) {
 		_cursorClut[dest] = pal[0] | (pal[1] << 8) | (pal[2] << 16);
 		pal += 3;
 	}
+	// Setting a cursor palette also turns it on, as in the SDL backend:
+	// CursorMan relies on that, and without it the GUI arrow kept the last
+	// game's palette (e.g. dark blue after quitting Rebel Assault).
+	_useCursorClut = true;
 	_cursorClutChanged = true;
 	SignalSema(g_DmacSema);
 }

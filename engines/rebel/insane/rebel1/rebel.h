@@ -150,6 +150,7 @@ public:
 	void handleGameChunk(int32 subSize, Common::SeekableReadStream &b,
 		byte *renderBitmap = nullptr, int width = 0, int height = 0);
 	bool isInteractiveVideoActive() const { return _interactiveVideoActive; }
+	bool wantsAnalogStick() const override { return _interactiveVideoActive && !_menuActive; }
 	bool shouldPreserveWalkerRouteVideoState() const {
 		return _interactiveVideoActive && _currentLevel == 7 && _health >= 0 &&
 			_walkerHealth > 0 && !_interactiveVideoCheatSkipped;
@@ -615,14 +616,16 @@ private:
 	bool _optSfxEnabled;
 	bool _optTextEnabled;
 	bool _optControlsYFlip;
-	uint32 _yFlipNoticeUntil; // ScummVM-PS2+: on-screen notice after Select / L2 toggles
+	uint32 _yFlipNoticeUntil; // ScummVM-PS2+: on-screen notice after L1 / R1 / L2 toggles
 	bool _passcodeError;        // ScummVM-PS2+: show "INVALID PASSCODE" until typing resumes
 	uint32 _passcodeAcceptedUntil; // ScummVM-PS2+: passcode result message shown until then
 	const char *_passcodeResultMsg;
 	int checkPasscode();
 	void showPasscodeResult(const char *msg);
 	bool _noticeIsDamage;     // ScummVM-PS2+: the notice shows the damage state, not Y flip
+	bool _noticeIsText;       // ScummVM-PS2+: the notice shows the dialogue text state
 	void toggleControlsYFlip();
+	void toggleDialogueText();
 	void toggleNoDamage();
 	void drawYFlipNotice(byte *dst, int pitch, int width, int height);
 	bool _optRapidFire;

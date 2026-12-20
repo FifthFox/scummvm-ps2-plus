@@ -2535,7 +2535,7 @@ void InsaneRebel2::procPostRendering(byte *renderBitmap, int32 codecparam, int32
 	renderGameplayPostFrame(renderBitmap, pitch, width, height, videoWidth, videoHeight, statusBarY, curFrame);
 }
 
-// ScummVM-PS2+: two-second notice after Select / L2 changes a setting.
+// ScummVM-PS2+: two-second notice after L1 / R1 / L2 changes a setting.
 // Gameplay frames are larger than the screen (e.g. 424x260) and scroll, so
 // draw with the frame's own pitch, offset by the current view position.
 void InsaneRebel2::drawPs2Notice(byte *renderBitmap, int pitch, int width, int height) {
@@ -2548,6 +2548,11 @@ void InsaneRebel2::drawPs2Notice(byte *renderBitmap, int pitch, int width, int h
 	const char *text;
 	if (_ps2NoticeIsDamage) {
 		text = _noDamage ? "^f01Damage is Off" : "^f01Damage is On";
+	} else if (_ps2NoticeIsText) {
+		SmushPlayer *splayer = ((ScummEngine_v7 *)_vm)->_splayer;
+		text = splayer ? splayer->getString(_optTextEnabled ? 96 : 97) : nullptr;
+		if (!text || !text[0])
+			text = _optTextEnabled ? "^f01Text is On" : "^f01Text is Off";
 	} else {
 		SmushPlayer *splayer = ((ScummEngine_v7 *)_vm)->_splayer;
 		text = splayer ? splayer->getString(_optControlsFlipped ? 99 : 98) : nullptr;
@@ -2573,7 +2578,8 @@ void InsaneRebel2::drawPs2Notice(byte *renderBitmap, int pitch, int width, int h
 		textW += font->getCharWidth((byte)upper[i]);
 	Common::Rect clipRect(0, 0, width, height);
 	int x = _viewX + 160 * scale - textW / 2;
-	const int y = _viewY + 40 * scale;
+	// The text notice sits low, above the status bar, clear of the captions.
+	const int y = _viewY + (_ps2NoticeIsText ? 160 : 40) * scale;
 	for (uint i = 0; i < upper.size(); i++) {
 		const int charW = font->getCharWidth((byte)upper[i]);
 		if (x >= 0 && charW > 0)
