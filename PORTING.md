@@ -79,6 +79,11 @@ PROF 2000ms: shown=30 (15.0 fps) skipped=0 decoded=30 (2.86 ms each) updates=30 
   * `mix`: audio mixing, which runs in the sound thread.
   * `other`: the rest of the engine loop.
 
+* `mem free` is free EE memory: the never-used space above the heap plus free
+  blocks inside it, with its lowest value so far. `files` counts open files,
+  each of which holds a `FILE_CACHE` read cache. With `FILE_CACHE=512`, PCSX2
+  showed 6.8 MB free at worst in Myst ME (3 files) and 9.9 MB in RA1 chapter 8.
+
 High `idle` means there is CPU time to spare. High `read` or growing `skipped`
 together with little `idle` points at storage, and high `frame` points at CPU.
 PCSX2's numbers are only a sanity check, so measure on a real console.

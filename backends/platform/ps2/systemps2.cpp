@@ -201,10 +201,12 @@ static void watchdogThread(void *) {
 // reporting thread and only log to PROF.TXT, because on a real console
 // sio_putc busy-waits on the UART and would distort the timings.
 #include <stdarg.h>
+#include <unistd.h> // sbrk
 extern AsyncFio fio;
 volatile unsigned long long g_profCycles[PROF_BUCKETS];
 volatile unsigned int g_profCount[PROFC_COUNTERS];
 volatile int g_profInMix = 0;
+volatile int g_profOpenFiles = 0, g_profMaxOpenFiles = 0;
 
 // PROF lines are also kept in RAM and appended every 30 s (and on quit) to
 // PROF.TXT next to the ELF, so they can be read after a run on a real
@@ -329,13 +331,25 @@ void ps2profReport(void (*print)(const char *fmt, ...)) {
 #define PCT(x) (unsigned int)((x) * 100 / wall)
 	// Per-frame decode time (ms/100) over the frames decoded in this window
 	unsigned int perFrame = c[PROFC_FRAMES] ? profMs100(d[PROF_FRAME]) / c[PROFC_FRAMES] : 0;
+	// Free EE memory: never-used space between the heap top and the end of
+	// the heap area, plus free blocks inside the heap (newlib rarely gives
+	// memory back, so the first figure only shrinks: it is the low-water mark
+	// of what the program has ever needed at once).
+	struct mallinfo mi = mallinfo();
+	unsigned int untouched = (unsigned int)((char *)EndOfHeap() - (char *)sbrk(0));
+	unsigned int freeKB = (untouched + (unsigned int)mi.fordblks) / 1024;
+	static unsigned int minFreeKB = 0xFFFFFFFF;
+	if (freeKB < minFreeKB)
+		minFreeKB = freeKB;
 	print("PROF %ums: shown=%u (%u.%u fps) skipped=%u decoded=%u (%u.%02u ms each) updates=%u"
-	      " | frame %u%% read %u%% (%u KB in %u reads, %u KB/s) update %u%% idle %u%% mix %u%% other %u%%\n",
+	      " | frame %u%% read %u%% (%u KB in %u reads, %u KB/s) update %u%% idle %u%% mix %u%% other %u%%"
+	      " | mem free %u KB (min %u, never used %u) files %d (max %d)\n",
 	      wallMs, c[PROFC_SHOWN], c[PROFC_SHOWN] * 1000 / wallMs, (c[PROFC_SHOWN] * 10000 / wallMs) % 10,
 	      c[PROFC_SKIPPED], c[PROFC_FRAMES], perFrame / 100, perFrame % 100, c[PROFC_UPDATES],
 	      PCT(d[PROF_FRAME]), PCT(d[PROF_READ]), c[PROFC_READBYTES] / 1024, c[PROFC_READS],
 	      (unsigned int)((unsigned long long)c[PROFC_READBYTES] * 1000 / 1024 / wallMs),
-	      PCT(d[PROF_UPDATE]), PCT(d[PROF_IDLE]), PCT(d[PROF_MIX]), PCT(other));
+	      PCT(d[PROF_UPDATE]), PCT(d[PROF_IDLE]), PCT(d[PROF_MIX]), PCT(other),
+	      freeKB, minFreeKB, untouched / 1024, g_profOpenFiles, g_profMaxOpenFiles);
 #undef PCT
 }
 #ifndef PS2PLUS_WATCHDOG

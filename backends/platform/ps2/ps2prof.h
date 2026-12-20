@@ -61,6 +61,7 @@ enum {
 extern volatile unsigned long long g_profCycles[PROF_BUCKETS];
 extern volatile unsigned int g_profCount[PROFC_COUNTERS];
 extern volatile int g_profInMix; // set while the sound thread mixes
+extern volatile int g_profOpenFiles, g_profMaxOpenFiles; // Ps2File objects (each holds a read cache)
 
 static inline unsigned int ps2profNow() {
 	unsigned int c;
