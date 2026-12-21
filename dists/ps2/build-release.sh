@@ -1,0 +1,42 @@
+#!/bin/sh
+# ScummVMM - build-release.sh
+#
+# Builds the release ELFs for every storage device, twice: the normal build
+# for players, and a profiler build (PROFILE=1) for testers, which writes
+# PROF-<DEVICE>.TXT next to the ELF. Each ELF is also packaged as a .psu
+# (dists/ps2/make-psu.py). The profiler builds get their own app folder,
+# SCUMMVM-<DEVICE>-PROF/, so the two never get mixed up on a device.
+#
+#   dists/ps2/build-release.sh [outdir]        (default: build/release)
+#
+# Run it on the host from the repository root; it compiles in the
+# ps2dev-build docker image. Logs go to <outdir>/build-*.log.
+#
+# This program is free software; you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the Free
+# Software Foundation; either version 3 of the License, or (at your option)
+# any later version. See COPYING.
+
+set -e
+OUT=${1:-build/release}
+VERSION=$(sed -n 's/^#define SCUMMVM_VERSION "\([^"]*\)".*/\1/p' base/internal_version.h)
+mkdir -p "$OUT"
+
+for dev in usb mx4sio mmce; do
+	DEV=$(echo $dev | tr a-z A-Z)
+	for prof in 0 1; do
+		if [ $prof = 1 ]; then
+			label=$DEV-PROF; objdir=build/release-obj-$dev-prof
+		else
+			label=$DEV; objdir=build/release-obj-$dev
+		fi
+		elf=$OUT/SCUMM-$label.elf
+		log=$OUT/build-$(echo $label | tr A-Z a-z).log
+		echo "Building $elf"
+		docker run --rm -v "$PWD:/src" -w /src ps2dev-build /bin/sh -c \
+			"make -j6 STORAGE=$dev PROFILE=$prof BUILDDIR=$objdir OUTPUT=$elf > $log 2>&1" \
+			|| { tail -n 30 "$log"; exit 1; }
+		python3 dists/ps2/make-psu.py "$elf" "$label" "$OUT/ScummVMM-$VERSION-$label.psu"
+	done
+done
+ls -l "$OUT"

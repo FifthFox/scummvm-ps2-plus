@@ -307,6 +307,13 @@ make -j6 STORAGE=mx4sio BUILDDIR=build/rel-mx4sio OUTPUT=build/rel/SCUMM-MX4SIO.
 make -j6 STORAGE=mmce   BUILDDIR=build/rel-mmce   OUTPUT=build/rel/SCUMM-MMCE.elf
 ```
 
+`dists/ps2/build-release.sh` builds all three into `build/release/`, each
+twice: the normal build for players and a profiler build (`PROFILE=1`,
+`SCUMM-<DEVICE>-PROF.elf`) for testers, with a `.psu` for each. A profiler
+build's app folder is `SCUMMVM-<DEVICE>-PROF/` (OPL title "ScummVMM
+(<DEVICE>-PROF)"), so it sits beside the normal one and keeps its own game
+list. Only testers need the profiler builds.
+
 Builds are reproducible: a rebuild of r1's source gave a byte-identical
 `SCUMM.ELF`. Each is released as the bare `.elf`, a zip (`.elf`, `COPYING`,
 `README.txt`) and a `.psu` made by `dists/ps2/make-psu.py`. The `.psu` holds an
