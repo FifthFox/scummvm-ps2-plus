@@ -4,8 +4,9 @@
 # Builds the release ELFs for every storage device, twice: the normal build
 # for players, and a profiler build (PROFILE=1) for testers, which writes
 # PROF-<DEVICE>.TXT next to the ELF. Each ELF is also packaged as a .psu
-# (dists/ps2/make-psu.py). The profiler builds get their own app folder,
-# SCUMMVM-<DEVICE>-PROF/, so the two never get mixed up on a device.
+# (dists/ps2/make-psu.py) and as a zip with COPYING and a README.txt made
+# from dists/ps2/README-release.txt. The profiler builds get their own app
+# folder, SCUMMVM-<DEVICE>-PROF/, so the two never get mixed up on a device.
 #
 #   dists/ps2/build-release.sh [outdir]        (default: build/release)
 #
@@ -37,6 +38,22 @@ for dev in usb mx4sio mmce; do
 			"make -j6 STORAGE=$dev PROFILE=$prof BUILDDIR=$objdir OUTPUT=$elf > $log 2>&1" \
 			|| { tail -n 30 "$log"; exit 1; }
 		python3 dists/ps2/make-psu.py "$elf" "$label" "$OUT/ScummVMM-$VERSION-$label.psu"
+		case $dev in
+			usb)    where="games on a USB drive" ;;
+			mx4sio) where="SD card in an MX4SIO adapter, slot 2" ;;
+			mmce)   where="SD card in an MMCE device, slot 1" ;;
+		esac
+		if [ $prof = 1 ]; then keep='s/^PROF|//'; else keep='/^PROF|/d'; fi
+		tmp=$OUT/zip-$label
+		rm -rf "$tmp" && mkdir -p "$tmp"
+		sed -e "$keep" -e "s/@VERSION@/$VERSION/g" -e "s/@LABEL@/$label/g" \
+			-e "s/@DEVICE@/$DEV/g" -e "s/@WHERE@/$where/g" \
+			-e "s/@ELF@/$(printf '%-14s' SCUMM-$label.elf)/" \
+			dists/ps2/README-release.txt | perl -pe 's/\n/\r\n/' > "$tmp/README.txt"
+		cp "$elf" COPYING "$tmp/"
+		rm -f "$OUT/ScummVMM-$VERSION-$label.zip"
+		(cd "$tmp" && zip -q -X "../ScummVMM-$VERSION-$label.zip" SCUMM-$label.elf COPYING README.txt)
+		rm -rf "$tmp"
 	done
 done
 ls -l "$OUT"

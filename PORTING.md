@@ -293,9 +293,9 @@ engine sets the same arrow for both games.
 
 ### Version
 
-`base/internal_version.h`: `1.7.0-PS2-r2` (r1: 2026-12-18, USB only). r2
-drops 1.7.0's " - PlayStation2" suffix in `base/version.cpp`, so the launcher
-shows `ScummVM 1.7.0-PS2-r2`.
+`base/internal_version.h`: `1.7.0-PS2-r3` (r1: 2026-12-18, USB only; r2:
+2026-12-19, per-device builds). r2 dropped 1.7.0's " - PlayStation2" suffix
+in `base/version.cpp`; since r3 the launcher shows `ScummVMM 1.7.0-PS2-r3`.
 
 ### Release packaging (r2)
 
@@ -309,7 +309,8 @@ make -j6 STORAGE=mmce   BUILDDIR=build/rel-mmce   OUTPUT=build/rel/SCUMM-MMCE.el
 
 `dists/ps2/build-release.sh` builds all three into `build/release/`, each
 twice: the normal build for players and a profiler build (`PROFILE=1`,
-`SCUMM-<DEVICE>-PROF.elf`) for testers, with a `.psu` for each. A profiler
+`SCUMM-<DEVICE>-PROF.elf`) for testers, each with a `.psu` and a zip (the
+zip's `README.txt` comes from `dists/ps2/README-release.txt`). A profiler
 build's app folder is `SCUMMVM-<DEVICE>-PROF/` (OPL title "ScummVMM
 (<DEVICE>-PROF)"), so it sits beside the normal one and keeps its own game
 list. Only testers need the profiler builds.
