@@ -2530,15 +2530,27 @@ void InsaneRebel2::procPostRendering(byte *renderBitmap, int32 codecparam, int32
 	if (handlePostRenderMenuModes(renderBitmap, pitch, width, height, introPlaying))
 		return;
 
-	if (handlePostRenderIntro(renderBitmap, pitch, width, height, curFrame, maxFrame))
+	if (handlePostRenderIntro(renderBitmap, pitch, width, height, curFrame, maxFrame)) {
+		// ScummVMM: cutscenes too, where R1 (captions) is most used; these
+		// frames do not scroll, so no view offset.
+		drawPs2Notice(renderBitmap, pitch, width, height, false);
 		return;
+	}
 	renderGameplayPostFrame(renderBitmap, pitch, width, height, videoWidth, videoHeight, statusBarY, curFrame);
+}
+
+void InsaneRebel2::noteCaptionDrawn(int top, int bottom) {
+	_captionTop = top;
+	_captionBottom = bottom;
+	_captionMillis = _vm->_system->getMillis();
+	if (!_captionMillis)
+		_captionMillis = 1;
 }
 
 // ScummVM-PS2+: two-second notice after L1 / R1 / L2 changes a setting.
 // Gameplay frames are larger than the screen (e.g. 424x260) and scroll, so
 // draw with the frame's own pitch, offset by the current view position.
-void InsaneRebel2::drawPs2Notice(byte *renderBitmap, int pitch, int width, int height) {
+void InsaneRebel2::drawPs2Notice(byte *renderBitmap, int pitch, int width, int height, bool scrolled) {
 	if (!_ps2NoticeUntil || !renderBitmap)
 		return;
 	if (_vm->_system->getMillis() >= _ps2NoticeUntil) {
@@ -2577,9 +2589,16 @@ void InsaneRebel2::drawPs2Notice(byte *renderBitmap, int pitch, int width, int h
 	for (uint i = 0; i < upper.size(); i++)
 		textW += font->getCharWidth((byte)upper[i]);
 	Common::Rect clipRect(0, 0, width, height);
-	int x = _viewX + 160 * scale - textW / 2;
-	// The text notice sits low, above the status bar, clear of the captions.
-	const int y = _viewY + (_ps2NoticeIsText ? 160 : 40) * scale;
+	const int viewX = scrolled ? _viewX : 0;
+	const int viewY = scrolled ? _viewY : 0;
+	int x = viewX + 160 * scale - textW / 2;
+	// ScummVMM: the text notice sits low, above the status bar, the others
+	// high; if a caption drawn in the last half second is in that spot (each
+	// movie places its own captions), the notice takes the other one.
+	int y = viewY + (_ps2NoticeIsText ? 160 : 40) * scale;
+	if (_captionMillis && _vm->_system->getMillis() - _captionMillis < 500 &&
+			_captionBottom > y - 4 * scale && _captionTop < y + 16 * scale)
+		y = viewY + (_ps2NoticeIsText ? 40 : 160) * scale;
 	for (uint i = 0; i < upper.size(); i++) {
 		const int charW = font->getCharWidth((byte)upper[i]);
 		if (x >= 0 && charW > 0)

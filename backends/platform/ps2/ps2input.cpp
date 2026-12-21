@@ -61,6 +61,7 @@ Ps2Input::Ps2Input(OSystem_PS2 *system, bool mouseLoaded, bool kbdLoaded) {
 	_osk = NULL;
 	_oskWasActive = false;
 	_oskPassthrough = _oskSwallow = 0;
+	_startUpPending = false;
 	if (_mouseLoaded) {
 		if (PS2MouseInit() >= 0) {
 			PS2MouseSetReadMode(PS2MOUSE_READMODE_ABS);
@@ -393,6 +394,17 @@ bool Ps2Input::pollEvent(Common::Event *event) {
 		_oskSwallow = _padLastButtons;
 	}
 
+	if (_startUpPending) {
+		// ScummVMM: Start's F5 key-up follows its key-down straight away, so
+		// a held Start does not repeat (which would close the menu it opened).
+		_startUpPending = false;
+		event->type = Common::EVENT_KEYUP;
+		event->kbd.keycode = Common::KEYCODE_F5;
+		event->kbd.flags = 0;
+		event->kbd.ascii = mapKey(Common::KEYCODE_F5, 0);
+		return true;
+	}
+
 	if (checkPadMouse || checkPadKbd) {
 		// no usb mouse, simulate it using the pad
 		uint16 buttons;
@@ -484,6 +496,29 @@ bool Ps2Input::pollEvent(Common::Event *event) {
 			}
 		}
 		if (checkPadKbd) {
+			if (btnChange & PAD_START) {
+				_padLastButtons = (_padLastButtons & ~PAD_START) | (buttons & PAD_START);
+				if (buttons & PAD_START) {
+					if (buttons & PAD_SELECT) {
+						// ScummVMM: Select+Start opens ScummVM's menu in any
+						// game, even where the game's scripts switch off F5.
+						event->type = Common::EVENT_MAINMENU;
+						PS2PROF_EVENT("pad: Select+Start (menu)");
+					} else {
+						// Start is F5: it opens the menu, and closes it again
+						// (engines/dialogs.cpp). Sent as a tap, see above.
+						event->type = Common::EVENT_KEYDOWN;
+						event->kbd.keycode = Common::KEYCODE_F5;
+						event->kbd.flags = 0;
+						event->kbd.ascii = mapKey(Common::KEYCODE_F5, 0);
+						_startUpPending = true;
+						PS2PROF_EVENT("pad: Start pressed (F5)");
+					}
+					return true;
+				}
+				// Release: its key-up was already sent.
+				btnChange &= ~PAD_START;
+			}
 			if (getKeyEvent(event, btnChange, (btnChange & buttons) != 0)) {
 				_padLastButtons = buttons;
 				return true;

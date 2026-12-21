@@ -47,6 +47,13 @@
 #include "gui/KeysDialog.h"
 #endif
 
+// ScummVMM: the in-game menu shows the port's own name on the PS2.
+#ifdef __PLAYSTATION2__
+#define GMM_TITLE "ScummVMM"
+#else
+#define GMM_TITLE "ScummVM"
+#endif
+
 class ConfigDialog : public GUI::OptionsDialog {
 protected:
 #ifdef SMALL_SCREEN_DEVICE
@@ -71,11 +78,11 @@ MainMenuDialog::MainMenuDialog(Engine *engine)
 		_logo->useThemeTransparency(true);
 		_logo->setGfx(g_gui.theme()->getImageSurface(GUI::ThemeEngine::kImageLogoSmall));
 	} else {
-		GUI::StaticTextWidget *title = new GUI::StaticTextWidget(this, "GlobalMenu.Title", "ScummVM");
+		GUI::StaticTextWidget *title = new GUI::StaticTextWidget(this, "GlobalMenu.Title", GMM_TITLE);
 		title->setAlign(Graphics::kTextAlignCenter);
 	}
 #else
-	GUI::StaticTextWidget *title = new GUI::StaticTextWidget(this, "GlobalMenu.Title", "ScummVM");
+	GUI::StaticTextWidget *title = new GUI::StaticTextWidget(this, "GlobalMenu.Title", GMM_TITLE);
 	title->setAlign(Graphics::kTextAlignCenter);
 #endif
 
@@ -122,6 +129,19 @@ MainMenuDialog::~MainMenuDialog() {
 	delete _loadDialog;
 	delete _saveDialog;
 }
+
+#ifdef __PLAYSTATION2__
+// ScummVMM: the pad's Start button sends F5, which opens this menu, so let it
+// close the menu again (the PS2 backend sends Start as a tap, so a held Start
+// does not repeat and close the menu as soon as it opens).
+void MainMenuDialog::handleKeyDown(Common::KeyState state) {
+	if (state.keycode == Common::KEYCODE_F5 && state.hasFlags(0)) {
+		close();
+		return;
+	}
+	Dialog::handleKeyDown(state);
+}
+#endif
 
 void MainMenuDialog::handleCommand(GUI::CommandSender *sender, uint32 cmd, uint32 data) {
 	switch (cmd) {
@@ -198,7 +218,7 @@ void MainMenuDialog::reflowLayout() {
 	} else {
 		GUI::StaticTextWidget *title = (GUI::StaticTextWidget *)findWidget("GlobalMenu.Title");
 		if (!title) {
-			title = new GUI::StaticTextWidget(this, "GlobalMenu.Title", "ScummVM");
+			title = new GUI::StaticTextWidget(this, "GlobalMenu.Title", GMM_TITLE);
 			title->setAlign(Graphics::kTextAlignCenter);
 		}
 

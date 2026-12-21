@@ -333,6 +333,9 @@ public:
 	int getFontBankStringWidth(const char *text);
 	int getFontBankLineAdvance(const char *text);
 	void processAudioFrame(int16 feedSize);
+	// ScummVMM: the movie's captions report where they were drawn, so the
+	// in-game notice can take the other half of the screen.
+	void noteCaptionDrawn(int top, int bottom);
 private:
 
 	ScummEngine_v7 *_vm;
@@ -624,6 +627,8 @@ private:
 	void showPasscodeResult(const char *msg);
 	bool _noticeIsDamage;     // ScummVM-PS2+: the notice shows the damage state, not Y flip
 	bool _noticeIsText;       // ScummVM-PS2+: the notice shows the dialogue text state
+	int _captionTop, _captionBottom; // ScummVMM: rows of the latest caption
+	uint32 _captionMillis;          // ScummVMM: when it was drawn (0 = none)
 	void toggleControlsYFlip();
 	void toggleDialogueText();
 	void toggleNoDamage();

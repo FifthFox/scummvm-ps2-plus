@@ -179,6 +179,18 @@ int AsyncFio::mkdir(const char *name) {
 	return res;
 }
 
+// ScummVMM: entry type and size without opening it (MMCE opens folders as
+// files and files as folders, so opens cannot tell them apart).
+int AsyncFio::getstat(const char *name, iox_stat_t *st) {
+	int res;
+	WaitSema(_ioSema);
+	checkSync();
+	fileXioGetStat(name, st);
+	fileXioWaitAsync(FXIO_WAIT, &res);
+	SignalSema(_ioSema);
+	return res;
+}
+
 int AsyncFio::dopen(const char *name) {
 	int res;
 	WaitSema(_ioSema);

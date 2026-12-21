@@ -189,9 +189,15 @@ public:
 	bool _optControlsFlipped;
 	// ScummVM-PS2+: L1 flips Y, R1 toggles text, L2 toggles damage, with a notice.
 	uint32 _ps2NoticeUntil;
+	uint32 _ps2PadButtons;    // ScummVMM: Cross (1) / Circle (2) held in gamepad aim
 	bool _ps2NoticeIsDamage;
 	bool _ps2NoticeIsText;
-	void drawPs2Notice(byte *renderBitmap, int pitch, int width, int height);
+	void drawPs2Notice(byte *renderBitmap, int pitch, int width, int height, bool scrolled = true);
+	// ScummVMM: rows of the latest caption (screen pixels) and when it was
+	// drawn, so the notice can take the other half of the screen.
+	int _captionTop, _captionBottom;
+	uint32 _captionMillis;
+	void noteCaptionDrawn(int top, int bottom);
 	bool _optRapidFire;
 	int _optVolumeLevel;
 

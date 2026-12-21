@@ -1116,9 +1116,22 @@ void InsaneRebel1::drawYFlipNotice(byte *dst, int pitch, int width, int height) 
 	// moved by the ship's perspective; place the notice inside that window.
 	const int ox = _player ? ra1Player()->_ra1ViewportOffsetX : 0;
 	const int oy = _player ? ra1Player()->_ra1ViewportOffsetY : 0;
-	// The text notice sits low on the screen, clear of the captions, which
-	// are drawn near the top.
-	drawMenuTalkText(dst, pitch, width, height, ox + getRebel1MenuCenteredX(textW), oy + (_noticeIsText ? 160 : 40), text);
+	// ScummVMM: the text notice sits low, the others high; if a caption drawn
+	// in the last half second is in that spot (each movie places its own
+	// captions, e.g. low at a chapter end), the notice takes the other one.
+	int y = oy + (_noticeIsText ? 160 : 40);
+	if (_captionMillis && _vm->_system->getMillis() - _captionMillis < 500 &&
+			_captionBottom > y - 4 && _captionTop < y + 16)
+		y = oy + (_noticeIsText ? 40 : 160);
+	drawMenuTalkText(dst, pitch, width, height, ox + getRebel1MenuCenteredX(textW), y, text);
+}
+
+void InsaneRebel1::noteCaptionDrawn(int top, int bottom) {
+	_captionTop = top;
+	_captionBottom = bottom;
+	_captionMillis = _vm->_system->getMillis();
+	if (!_captionMillis)
+		_captionMillis = 1;
 }
 
 int InsaneRebel1::getMenuTalkTextWidth(const char *text) {

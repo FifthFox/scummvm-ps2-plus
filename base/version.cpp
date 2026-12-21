@@ -59,9 +59,9 @@ const char *gScummVMVersion = SCUMMVM_VERSION;
 #ifdef __PLAYSTATION2__
 const char *gScummVMBuildDate = "Git Master"; /* ScummVM Git Master */
 // ScummVM-PS2+: the version already says "PS2", so 1.7.0's " - PlayStation2"
-// suffix is dropped.
+// suffix is dropped. ScummVMM: the port's own name on the launcher.
 const char *gScummVMVersionDate = SCUMMVM_VERSION;
-const char *gScummVMFullVersion = "ScummVM " SCUMMVM_VERSION;
+const char *gScummVMFullVersion = "ScummVMM " SCUMMVM_VERSION;
 #else
 const char *gScummVMBuildDate = __DATE__ " " __TIME__;
 const char *gScummVMVersionDate = SCUMMVM_VERSION " (" __DATE__ " " __TIME__ ")";

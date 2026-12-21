@@ -574,6 +574,8 @@ InsaneRebel2::InsaneRebel2(ScummEngine_v7 *scumm) :
 	_ps2NoticeUntil = 0;
 	_ps2NoticeIsDamage = false;
 	_ps2NoticeIsText = false;
+	_captionTop = _captionBottom = 0;
+	_captionMillis = 0;
 	// Unlike the original, this defaults to on.
 	_optRapidFire = ConfMan.hasKey("rebel2_rapid_fire") ? ConfMan.getBool("rebel2_rapid_fire") : true;
 	_optVolumeLevel = _vm->_mixer->getVolumeForSoundType(Audio::Mixer::kMusicSoundType) / 2;
@@ -585,6 +587,7 @@ InsaneRebel2::InsaneRebel2(ScummEngine_v7 *scumm) :
 	_joystickAxisX = 0;
 	_joystickAxisY = 0;
 	_gamepadAimActive = false;
+	_ps2PadButtons = 0;
 	_gameplaySectionActive = false;
 	_gameplayMouseSettleUntil = 0;
 	_lastGameplayMenuCloseTime = 0;
@@ -904,6 +907,17 @@ bool InsaneRebel2::notifyEvent(const Common::Event &event) {
 			_gamepadAimActive ? 1 : 0, _menuInputActive ? 1 : 0);
 	}
 
+#ifdef __PLAYSTATION2__
+	// ScummVMM: the pad's Cross/Circle arrive as mouse buttons, carrying the
+	// backend pointer's position, which the stick does not move in flight.
+	// A release always clears the latch below, whatever the mode.
+	const uint32 ps2Latched = _ps2PadButtons;
+	if (event.type == Common::EVENT_LBUTTONUP)
+		_ps2PadButtons &= ~1;
+	else if (event.type == Common::EVENT_RBUTTONUP)
+		_ps2PadButtons &= ~2;
+#endif
+
 	// Suppress locked-cursor artifacts while the gamepad owns the reticle.
 	if (_gamepadAimActive && _gameState == kStateGameplay && !_menuInputActive) {
 		switch (event.type) {
@@ -913,11 +927,33 @@ bool InsaneRebel2::notifyEvent(const Common::Event &event) {
 				break;
 			}
 			return true;
+#ifdef __PLAYSTATION2__
+		// ScummVMM: on the PS2 these are the pad's Cross and Circle, the only
+		// fire/switch buttons (1.7.0 has no keymapper actions). Swallowed
+		// here the event manager never records them, and passed on they
+		// would move the reticle to the stale pointer position; so latch them
+		// for processMouse() and swallow both press and release.
+		case Common::EVENT_LBUTTONDOWN:
+			_ps2PadButtons |= 1;
+			return true;
+		case Common::EVENT_RBUTTONDOWN:
+			_ps2PadButtons |= 2;
+			return true;
+		case Common::EVENT_LBUTTONUP:
+			if (ps2Latched & 1)
+				return true;
+			break; // pressed before gamepad aim: let the event manager clear it
+		case Common::EVENT_RBUTTONUP:
+			if (ps2Latched & 2)
+				return true;
+			break;
+#else
 		case Common::EVENT_LBUTTONDOWN:
 		case Common::EVENT_RBUTTONDOWN:
 			return true;
 			// Let LBUTTONUP/RBUTTONUP fall through so the backend _buttonState latch
 			// always clears and can never stick when a real mouse later takes over.
+#endif
 		default:
 			break;
 		}
@@ -1709,6 +1745,9 @@ int32 InsaneRebel2::processMouse() {
 		currentButtons |= 1;
 	if (_vm->getActionState(kScummActionInsaneSwitch))
 		currentButtons |= 2;
+#ifdef __PLAYSTATION2__
+	currentButtons |= _ps2PadButtons; // ScummVMM: pad buttons held in gamepad aim
+#endif
 
 	bool leftPressed = (currentButtons & 1) != 0;
 	bool leftWasPressed = (_prevMouseButtons & 1) != 0;
