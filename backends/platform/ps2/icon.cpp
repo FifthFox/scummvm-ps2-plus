@@ -38,7 +38,7 @@
 // byte offset 15. The browser then listed the folder as "Corrupted Data".
 // The lines are now converted separately and the break sits at byte
 // 2 * strlen(line 1).
-const char _infoLine1[] = "ScummVM";
+const char _infoLine1[] = "ScummVMM"; // ScummVMM
 const char _infoLine2[] = "Folder";
 
 const iconIVECTOR _bgcolor[4] = {

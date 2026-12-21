@@ -39,6 +39,8 @@
 #include "backends/platform/ps2/fileio.h"
 #include "backends/platform/ps2/systemps2.h"
 #include "backends/platform/ps2/ps2debug.h"
+#include "backends/platform/ps2/ps2prof.h"
+#include <string.h>
 
 #include <fileXio_rpc.h>
 #include <fcntl.h>
@@ -161,6 +163,68 @@ Ps2FilesystemNode::Ps2FilesystemNode(const Ps2FilesystemNode *node) {
 	_verified = node->_verified;
 }
 
+// ScummVMM: MMCE paths need a '/' after the device ("mmce0:/RA2/"); the
+// node code built "mmce0:RA2/" for folders at the card's root, which the
+// USB/MX4SIO driver accepts but the MMCE driver may not.
+static void fixMmcePath(Common::String &path) {
+	if (strncmp(path.c_str(), "mmce", 4) != 0)
+		return;
+	const char *colon = strchr(path.c_str(), ':');
+	if (colon && colon[1] && colon[1] != '/')
+		path.insertChar('/', colon - path.c_str() + 1);
+}
+
+// ScummVMM: 1 = folder, 0 = file, -1 = missing, for an MMCE path. Uses
+// getstat; if the driver lacks it, looks the entry up in its parent folder's
+// listing (which reports folders correctly on MMCE).
+static int mmceEntryKind(const Common::String &fullPath) {
+	Common::String path = fullPath;
+	while (path.size() > 1 && path.lastChar() == '/' && path[path.size() - 2] != ':')
+		path.deleteLastChar();
+	if (path.lastChar() == ':' || (path.lastChar() == '/' && path[path.size() - 2] == ':'))
+		return 1; // device root
+
+	static int statWorks = -1; // unknown until the first answer
+	if (statWorks != 0) {
+		iox_stat_t st;
+		memset(&st, 0, sizeof(st));
+		const int res = fio.getstat(path.c_str(), &st);
+		if (res >= 0) {
+			if (statWorks < 0)
+				PS2PROF_EVENT("mmce: getstat works");
+			statWorks = 1;
+			return (st.mode & FIO_S_IFDIR) ? 1 : 0;
+		}
+		if (statWorks == 1)
+			return -1; // getstat works, so the entry is missing
+	}
+
+	// No usable getstat (yet): find the entry in the parent's listing.
+	const char *s = path.c_str();
+	const char *slash = strrchr(s, '/');
+	if (!slash)
+		return -1;
+	const Common::String parent(s, slash + 1);
+	const Common::String name(slash + 1);
+	int fd = fio.dopen(parent.c_str());
+	if (fd < 0)
+		return -1;
+	int kind = -1;
+	iox_dirent_t dirent;
+	while (fio.dread(fd, &dirent) > 0) {
+		if (name.equalsIgnoreCase(dirent.name)) {
+			kind = (dirent.stat.mode & FIO_S_IFDIR) ? 1 : 0;
+			break;
+		}
+	}
+	fio.dclose(fd);
+	if (statWorks < 0 && kind >= 0) {
+		PS2PROF_EVENT("mmce: no getstat, using folder listings");
+		statWorks = 0;
+	}
+	return kind;
+}
+
 void Ps2FilesystemNode::doverify(void) {
 	PS2Device medium;
 	int fd;
@@ -199,6 +263,20 @@ void Ps2FilesystemNode::doverify(void) {
 	if (medium == ERR_DEV) {
 		_isHere = false;
 		_isDirectory = false;
+		return;
+	}
+
+	if (medium == MMCE_DEV) {
+		// ScummVMM: the MMCE driver opens folders as files and files as
+		// folders, so the open()/dopen() tests below cannot tell them apart
+		// (game folders were "files", ScummVM.ini a "folder" that was never
+		// saved). Ask for the entry's type instead.
+		fixMmcePath(_path);
+		const int kind = mmceEntryKind(_path);
+		_isHere = kind >= 0;
+		_isDirectory = kind == 1;
+		if (_isDirectory && _path.lastChar() != '/')
+			_path += '/';
 		return;
 	}
 
@@ -317,6 +395,7 @@ AbstractFSNode *Ps2FilesystemNode::getChild(const Common::String &n) const {
 
 				dirEntry->_path = _path;
 				dirEntry->_path += dirent.name;
+				fixMmcePath(dirEntry->_path); // ScummVMM
 				if (dirEntry->_isDirectory && dirEntry->_path.lastChar() != '/')
 					dirEntry->_path += '/';
 				dirEntry->_displayName = dirent.name;
@@ -395,6 +474,7 @@ bool Ps2FilesystemNode::getChildren(AbstractFSList &list, ListMode mode, bool hi
 
 					dirEntry._path = _path;
 					dirEntry._path += dirent.name;
+					fixMmcePath(dirEntry._path); // ScummVMM
 					if (dirEntry._isDirectory && dirEntry._path.lastChar() != '/')
 						dirEntry._path += '/';
 					dirEntry._displayName = dirent.name;

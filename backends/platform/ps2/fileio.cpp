@@ -139,9 +139,13 @@ bool Ps2File::open(const char *name, int mode) {
 		dbg_printf("  _fileSize = %d\n", _fileSize);
 		// dbg_printf("  _filePos = %d\n", _filePos);
 
+		// ScummVMM: profiling builds log each open (and its size) and write
+		// the log out at once, so a crash leaves the last file on the card.
+		PS2PROF_EVENT("open %s (%d bytes)", name, _fileSize);
 		return true;
 	}
 
+	PS2PROF_EVENT("open %s failed (%d)", name, _fd);
 	return false;
 #else
 	uint32 r;
@@ -382,6 +386,8 @@ void Ps2File::cacheReadAhead() {
 void Ps2File::cacheReadSync() {
 	if (_cacheOpRunning) {
 		int res = fio.sync(_fd);
+		if (res < 0) // ScummVMM: record a failed read before the assert stops us
+			PS2PROF_EVENT("read-ahead failed (%d) at %d of %d", res, _physFilePos, _fileSize);
 		assert(res >= 0);
 		_bytesInCache += res;
 		_physFilePos += res;
@@ -467,7 +473,14 @@ uint32 Ps2File::read(void *dest, uint32 len) {
 			fio.read(_fd, _cacheBuf, doRead);
 			_cachePos = _physFilePos;
 			_cacheOfs = 0;
-			_bytesInCache = fio.sync(_fd);
+			{
+				const int res = fio.sync(_fd);
+				if (res < 0) { // ScummVMM: was taken as a huge byte count
+					PS2PROF_EVENT("read of %d failed (%d) at %d of %d", doRead, res, _physFilePos, _fileSize);
+					break;
+				}
+				_bytesInCache = res;
+			}
 			_physFilePos += _bytesInCache;
 			if (!_bytesInCache)
 				break; // EOF

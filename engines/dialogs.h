@@ -56,6 +56,11 @@ public:
 
 	virtual void reflowLayout();
 
+#ifdef __PLAYSTATION2__
+	// ScummVMM: Start (F5) closes the menu as well as opening it
+	virtual void handleKeyDown(Common::KeyState state);
+#endif
+
 protected:
 	void save();
 	void load();

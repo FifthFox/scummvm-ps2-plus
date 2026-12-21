@@ -132,6 +132,10 @@ static const EnginePlugin *detectPlugin() {
 }
 
 // TODO: specify the possible return values here
+#if defined(__PLAYSTATION2__) && defined(PS2PLUS_PROFILE)
+void ps2profEvent(const char *fmt, ...); // ScummVMM: backends/platform/ps2/systemps2.cpp
+#endif
+
 static Common::Error runGame(const EnginePlugin *plugin, OSystem &system, const Common::String &edebuglevels) {
 	// Determine the game data path, for validation and error messages
 	Common::FSNode dir(ConfMan.get("path"));
@@ -152,8 +156,14 @@ static Common::Error runGame(const EnginePlugin *plugin, OSystem &system, const 
 #endif
 
 	// Verify that the game path refers to an actual directory
-	if (!(dir.exists() && dir.isDirectory()))
+	if (!(dir.exists() && dir.isDirectory())) {
 		err = Common::kPathNotDirectory;
+#if defined(__PLAYSTATION2__) && defined(PS2PLUS_PROFILE)
+		// ScummVMM: record what was checked, for "Path not a directory"
+		ps2profEvent("game path %s: exists=%d folder=%d", dir.getPath().c_str(),
+			dir.exists() ? 1 : 0, dir.isDirectory() ? 1 : 0);
+#endif
+	}
 
 	// Create the game engine
 	if (err.getCode() == Common::kNoError)

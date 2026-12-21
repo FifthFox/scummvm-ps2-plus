@@ -29,7 +29,7 @@ the embedded IRX objects.
 | `USB_INPUT` | `1` embeds ps2mouse/ps2kbd (usb profile only) | `0` |
 | `BUILDDIR`, `OUTPUT` | override object dir / ELF path | `build/<ENGINES>`, `SCUMM.ELF` |
 | `DEV_CONSOLE` | `1` = debugging build (see below) | `0` |
-| `PROFILE` | `1` = frame-timing log in `PROF.TXT` (see below; on in `DEV_CONSOLE` builds) | `0` |
+| `PROFILE` | `1` = frame-timing log in `PROF-<DEVICE>.TXT` (see below; on in `DEV_CONSOLE` builds) | `0` |
 | `FILE_CACHE` | read cache per open file, in KB; `64` = 1.7.0's cache (see "File read cache") | `512` |
 | `POISON_HEAP` | `1` = fill new heap blocks with junk (testing in PCSX2, which zeroes RAM) | `0` |
 | `EXIT_ELF` | ELF launched on quit, if present (also tries `mc1:`); empty = PS2 browser. `exit_elf=` in ScummVM.ini overrides it | `mc0:/BOOT/BOOT.ELF` |
@@ -60,7 +60,11 @@ Paths with spaces need the FAT 8.3 short name in `-gameargs`.
 Dev builds also have a frame-timing profiler (`ps2prof.h`, `PS2PLUS_PROFILE`).
 `PROFILE=1` adds it to a regular build for measuring on a real console. It
 times with the EE's CPU cycle counter, and every 2 s it records one line in
-`PROF.TXT` next to the ELF (flushed every 30 s and on quit). Dev builds also
+`PROF-<DEVICE>.TXT` next to the ELF, named after the build's `STORAGE`
+(`PROF-USB.TXT`, `PROF-MX4SIO.TXT`, `PROF-MMCE.TXT`). The file is written
+every 30 s, on quit, and straight after any `EV` line (boot path, file
+opens and failed reads, pad mode changes), so a crash still leaves the last
+file opened on the card. Dev builds also
 print the line to SIO, but `PROFILE=1` builds don't, because on a real console
 SIO output busy-waits on the UART and would distort the timings:
 
@@ -324,6 +328,16 @@ button's tooltip appeared). The 10 ms timer thread now calls
 `Ps2Pad::sampleButtons()` (a read that never touches the pad state machine).
 `readPadLatched()` reports a latched press the main thread never saw as held
 for one read, so the GUI or game still gets a down and an up event.
+
+### ScummVM menu on Start and Select+Start (`ps2input.*`, `engines/dialogs.*`, `engines/scumm/input.cpp`)
+Start sends F5, which opens ScummVM's menu, and now closes it again
+(`MainMenuDialog::handleKeyDown`). Start goes out as a tap (its key-up
+follows the key-down on the next poll), so a held Start does not repeat and
+close the menu the moment it opens. Select+Start sends `EVENT_MAINMENU`,
+which opens the menu in any engine even where a game ignores F5. Full
+Throttle's scripts switch the menu key off (`VAR_MAINMENU_KEY`), which left
+PS2 players no way to save, load or quit; the PS2 build always enables it
+there, as upstream does for The Curse of Monkey Island.
 
 ### On-screen keyboard (`ps2osk.*`)
 A pad-driven grid keyboard (controls in `README.PS2`). It draws on the

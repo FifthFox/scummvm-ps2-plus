@@ -834,6 +834,16 @@ void SmushPlayerRebel2::ra2HandleTextResource(const char *str, int fontId, int c
 		Common::Rect clipRect(0, 0, _width, _height);
 		_multiFont->drawString(str, _dst, clipRect, pos_x, pos_y, _width, color, flg);
 	}
+
+	// ScummVMM: tell the engine roughly which rows the caption covers (a
+	// wrapped caption is allowed three lines), for the in-game notice.
+	int lines = 1;
+	for (const char *s = str; *s; s++)
+		if (*s == '\n')
+			lines++;
+	if ((flg & kStyleWordWrap) && lines < 3)
+		lines = 3;
+	static_cast<InsaneRebel2 *>(_insane)->noteCaptionDrawn(pos_y - 4 * scale, pos_y + lines * 14 * scale);
 }
 
 void SmushPlayerRebel2::ra2PrepareFrameObjectSurface(int left, int top, int width, int height) {

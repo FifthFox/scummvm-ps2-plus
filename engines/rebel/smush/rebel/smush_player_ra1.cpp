@@ -1345,6 +1345,7 @@ void SmushPlayerRebel1::ra1HandleText(int32 subSize, Common::SeekableReadStream 
 	int start = 0;
 	if (textLen > 0 && textBuf[0] == '.')
 		start = 1;
+	const int captionTop = cursorY;
 
 	int remaining = textLen - start;
 	while (remaining > 0) {
@@ -1376,6 +1377,7 @@ void SmushPlayerRebel1::ra1HandleText(int32 subSize, Common::SeekableReadStream 
 	}
 
 	free(textBuf);
+	rebel1->noteCaptionDrawn(captionTop, cursorY);
 }
 
 } // End of namespace Rebel

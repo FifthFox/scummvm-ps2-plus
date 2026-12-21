@@ -40,6 +40,7 @@ public:
 	int seek(int fd, int offset, int whence);
 	int mkdir(const char *name);
 	int dopen(const char *name);
+	int getstat(const char *name, iox_stat_t *st); // ScummVMM
 	int dread(int fd, iox_dirent_t *dest);
 	void dclose(int fd);
 	int chdir(const char *name);

@@ -53,6 +53,7 @@
 #include "ps2plus_config.h"
 
 #include "common/config-manager.h"
+#include "common/fs.h"
 #include "common/events.h"
 #include "common/file.h"
 #include "common/scummsys.h"
@@ -198,7 +199,7 @@ static void watchdogThread(void *) {
 #ifdef PS2PLUS_PROFILE
 // Frame-timing profiler (ps2prof.h). Dev builds (DEV_CONSOLE=1) report from
 // the watchdog thread and also print to SIO; PROFILE=1 builds have their own
-// reporting thread and only log to PROF.TXT, because on a real console
+// reporting thread and only log to PROF-<DEVICE>.TXT, because on a real console
 // sio_putc busy-waits on the UART and would distort the timings.
 #include <stdarg.h>
 #include <unistd.h> // sbrk
@@ -209,12 +210,13 @@ volatile int g_profInMix = 0;
 volatile int g_profOpenFiles = 0, g_profMaxOpenFiles = 0;
 
 // PROF lines are also kept in RAM and appended every 30 s (and on quit) to
-// PROF.TXT next to the ELF, so they can be read after a run on a real
+// PROF-<DEVICE>.TXT next to the ELF, so they can be read after a run on a real
 // console, which has no SIO output.
 static char g_profLog[16 * 1024];
 static int g_profLogLen = 0;
 static int g_profLogSema = -1;
 static uint32 g_profLastFlush = 0;
+static volatile bool g_profFlushSoon = false; // ScummVMM: an EV line is waiting
 
 static void profLogAppend(const char *line) {
 	if (g_profLogSema < 0)
@@ -246,17 +248,18 @@ static void profLogInit(void) {
 	sema.max_count = 1;
 	sema.option = 0;
 	g_profLogSema = CreateSema(&sema);
-	profLogAppend("=== ScummVM-PS2+ frame-timing log (new run) ===\n");
+	profLogAppend("=== ScummVMM frame-timing log (new run) ===\n");
 }
 
-// Main thread only. Writes the buffered lines to <bootPath>PROF.TXT if the
+// Main thread only. Writes the buffered lines to <bootPath>PROF-<DEVICE>.TXT if the
 // ELF runs from writable media.
 static void profLogFlush(const char *bootPath, int dev, bool force) {
 	static char out[sizeof(g_profLog)];
 	if (g_profLogSema < 0 || !(dev == USB_DEV || dev == MMCE_DEV || dev == HD_DEV || dev == HOST_DEV))
 		return;
-	if (!force && msecCount - g_profLastFlush < 30000)
+	if (!force && !g_profFlushSoon && msecCount - g_profLastFlush < 30000)
 		return;
+	g_profFlushSoon = false;
 	g_profLastFlush = msecCount;
 	WaitSema(g_profLogSema);
 	int n = g_profLogLen;
@@ -266,12 +269,22 @@ static void profLogFlush(const char *bootPath, int dev, bool force) {
 	if (!n)
 		return;
 	char path[288];
-	snprintf(path, sizeof(path), "%sPROF.TXT", bootPath);
+	// ScummVMM: named after the build's device (PROF-USB.TXT, PROF-MMCE.TXT,
+	// ...), so logs from several devices can sit side by side.
+	char devName[16];
+	snprintf(devName, sizeof(devName), "%s", PS2PLUS_STORAGE_NAME);
+	for (char *c = devName; *c; c++)
+		if (*c >= 'a' && *c <= 'z')
+			*c -= 'a' - 'A';
+	snprintf(path, sizeof(path), "%sPROF-%s.TXT", bootPath, devName);
 	int fd = fio.open(path, O_WRONLY | O_CREAT | O_APPEND);
 	if (fd < 0) {
 		sioprintf("PROF: cannot open %s (%d)\n", path, fd);
 		return;
 	}
+	// ScummVMM: the MMCE driver ignores O_APPEND (each flush overwrote the
+	// start of the file), so move to the end explicitly.
+	fio.seek(fd, 0, SEEK_END);
 	fio.write(fd, out, n);
 	fio.sync(fd);
 	fio.close(fd);
@@ -289,6 +302,7 @@ void ps2profEvent(const char *fmt, ...) {
 	wdPrintf("%s", buf);
 #endif
 	profLogAppend(buf);
+	g_profFlushSoon = true; // written at the next frame, not in 30 s
 }
 
 // CPU cycles -> 1/100 ms (294912 cycles per ms)
@@ -1228,7 +1242,38 @@ void OSystem_PS2::powerOffCallback(void) {
 // ScummVM-PS2+: called by scummvm_main() once the config is loaded. Cache
 // exit_elf here, because scummvm_main() destroys ConfMan before it returns
 // and quit() runs.
+// ScummVMM: a ScummVM.ini copied from one device to another (USB to MMCE,
+// say) keeps the old device in each game's path ("mass:/ra2/"), which the
+// new build has no driver for, so the game would not start ("Path not a
+// directory"). If a path's device is missing and the same folder exists on
+// the boot device, use that. Saved with the next config write.
+static void remapGamePathsToBootDevice(const char *bootPath) {
+	const char *bootColon = strchr(bootPath, ':');
+	if (!bootColon)
+		return;
+	const Common::String bootDev(bootPath, bootColon + 1);
+	for (Common::ConfigManager::DomainMap::iterator i = ConfMan.beginGameDomains(); i != ConfMan.endGameDomains(); ++i) {
+		Common::ConfigManager::Domain &dom = i->_value;
+		if (!dom.contains("path"))
+			continue;
+		const Common::String path = dom.getVal("path");
+		const char *colon = strchr(path.c_str(), ':');
+		if (!colon || path.hasPrefix(bootDev))
+			continue;
+		if (Common::FSNode(path).isDirectory())
+			continue;
+		const Common::String moved = bootDev + Common::String(colon + 1);
+		if (Common::FSNode(moved).isDirectory()) {
+			sioprintf("Game %s: path %s -> %s\n", i->_key.c_str(), path.c_str(), moved.c_str());
+			PS2PROF_EVENT("game %s: path %s -> %s", i->_key.c_str(), path.c_str(), moved.c_str());
+			dom.setVal("path", moved);
+		}
+	}
+}
+
 void OSystem_PS2::initBackend() {
+	PS2PROF_EVENT("boot path %s", _bootPath); // ScummVMM
+	remapGamePathsToBootDevice(_bootPath);
 	Common::String want = ConfMan.hasKey("exit_elf") ? ConfMan.get("exit_elf") : Common::String(PS2PLUS_EXIT_ELF);
 	strncpy(_exitElf, want.c_str(), sizeof(_exitElf) - 1);
 	_exitElf[sizeof(_exitElf) - 1] = '\0';

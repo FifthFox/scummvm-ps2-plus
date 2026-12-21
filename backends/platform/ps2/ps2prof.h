@@ -24,7 +24,7 @@
 // PS2PLUS_PROFILE; PROFILE=1 turns it on in other builds). Time is measured
 // with the EE's COP0 Count register, which counts CPU cycles (294.912 MHz).
 // Every 2 s one "PROF" line records where the main thread spent that time;
-// lines are appended to PROF.TXT next to the ELF (and printed to SIO in
+// lines are appended to PROF-<DEVICE>.TXT next to the ELF (and printed to SIO in
 // DEV_CONSOLE builds).
 //
 // Buckets are exclusive: a scope subtracts the audio mixing (sound thread,

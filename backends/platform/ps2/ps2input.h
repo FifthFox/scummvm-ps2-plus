@@ -72,6 +72,7 @@ private:
 	bool _oskWasActive;
 	uint16 _oskPassthrough; // held when the keyboard opened: release goes to the game/GUI
 	uint16 _oskSwallow;     // held when the keyboard closed: ignored until released
+	bool _startUpPending;   // Start is sent as a tap: its key-up goes out next poll
 	int _keyFlags;
 	static const Common::KeyCode _padCodes[16], _padFlags[16];
 	static const Common::KeyCode _usbToSdlk[0x100];

@@ -87,7 +87,11 @@ AboutDialog::AboutDialog()
 	for (i = 0; i < 1; i++)
 		_lines.push_back("");
 
+#ifdef __PLAYSTATION2__
+	Common::String version("C0""ScummVMM "); // ScummVMM: the port's own name
+#else
 	Common::String version("C0""ScummVM ");
+#endif
 	version += gScummVMVersion;
 	_lines.push_back(version);
 
