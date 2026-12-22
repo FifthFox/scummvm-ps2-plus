@@ -72,9 +72,9 @@ games and demos for most engines.
 | SCUMM v1–2 | Maniac Mansion, Zak McKracken | MM inside DOTT | oldest SCUMM code | — | DOTT's in-game computer runs Maniac Mansion |
 | SCUMM v3 | Indiana Jones 3, Loom (floppy) | demo | 16-colour graphics | — | |
 | SCUMM v4 | Monkey Island 1, Loom CD | demo | CD audio tracks (CD versions) | — | |
-| SCUMM v5 | Monkey Island 2, Indiana Jones 4 | demo | iMUSE MIDI music | — | |
+| SCUMM v5 | Monkey Island 2, Indiana Jones 4 | demo | iMUSE MIDI music | ✅ | Fate of Atlantis tested r3 on MMCE, incl. saving from the Start menu |
 | SCUMM v6 | Day of the Tentacle, Sam & Max | demo | iMUSE, speech | ✅ | DOTT Mac tested r1 incl. saves |
-| SCUMM v7 | Full Throttle, The Dig | Mac demos of both | SMUSH video, INSANE bike fights, iMUSE Digital | — | both Mac demos are detected by r2 |
+| SCUMM v7 | Full Throttle, The Dig | Mac demos of both | SMUSH video, INSANE bike fights, iMUSE Digital | ✅ | Full Throttle demo r3 (MX4SIO); Dig demo needs r4 or later (USB, MX4SIO) |
 | SCUMM v8 | Curse of Monkey Island | demo | 640×480, memory use | — | heaviest SCUMM game |
 | SCUMM HE | Freddi Fish 1–4, Spy Fox 1–2, Putt-Putt, Pajama Sam | demos | many sounds, animation | — | Freddi Fish 5 / Spy Fox 3 need 16-bit: unsupported |
 | AGI | King's Quest 1–3, Space Quest 1–2, fan games | fan games | text parser, on-screen keyboard | — | |
@@ -100,7 +100,7 @@ games and demos for most engines.
 | Queen | Flight of the Amazon Queen | freeware | speech, music | — | |
 | SAGA | Inherit the Earth, I Have No Mouth | demo | speech | — | |
 | SCI | Sierra SCI0–SCI1.1: King's Quest 4–6, Space Quest 3–5, Quest for Glory 1–3 | demos | many resource files | — | Gabriel Knight 1+ (SCI32) is not supported |
-| Sky | Beneath a Steel Sky | freeware | speech and music streaming | — | |
+| Sky | Beneath a Steel Sky | freeware | speech and music streaming | ✅ | CD version 1.2, r3 on MX4SIO |
 | Sword1 | Broken Sword 1 (original) | demo | video, speech streaming | — | not the Director's Cut |
 | Sword2 | Broken Sword 2 (original) | demo | video, speech streaming | — | not the Remastered edition |
 | TeenAgent | Teen Agent | freeware | | — | |
@@ -188,11 +188,11 @@ Each game here stresses storage in a different way.
 
 | Probe | USB FAT32 | USB exFAT | MX4SIO (exFAT SD) | MMCE (exFAT SD) |
 |---|---|---|---|---|
-| P1 video streaming | · | — | — | — |
-| P2 speech streaming | — | · | — | — |
+| P1 video streaming | ✅ (RA1, r3, r4) | — | — | ✅ (RA2, r3) |
+| P2 speech streaming | — | · | ✅ (BASS CD, r3) | — |
 | P3 many files | · | — | — | — |
 | P4 large data file | — | · | — | — |
-| P5 saving | — | — | — | — |
+| P5 saving | — | — | — | ✅ (Fate of Atlantis, r3) |
 
 Phase 2 total: 16 runs (6 USB + 5 MX4SIO + 5 MMCE).
 
@@ -264,3 +264,11 @@ These cases don't fit the grid, so each gets its own run:
 | 2026-12-18 | FifthFox | r1 MX4SIO, MMCE | slim SCPH-70012 | setup | — | ✅ | boots, Add Game browses the device |
 | 2026-12-19 | PCSX2 (automated) | next release, USB dev build | emulator | Phase 1 | Rebel Assault II demo (Mac) | ✅ | runs 50 s with no errors; picture not checked |
 | 2026-12-19 | PCSX2 (automated) | `myst` branch, USB dev build | emulator | M1, M2 | Myst ME (Windows, English) | ✅ | 5 min: intro movies, ~20 card screens, Cinepak video, no errors; picture not checked |
+| 2026-12-21 | FifthFox | r3 USB (FAT32), PROF | slim SCPH-70012 | Phase 1 | Rebel Assault I (Mac CD), chapters 1–3 | ✅ | stick steering, on/off notices |
+| 2026-12-21 | FifthFox | r3 USB (FAT32) and MMCE, PROF | slim SCPH-70012 | Phase 1, P1 (MMCE) | Rebel Assault II, chapters 1–15 | ✅ | firing while steering; dialogue notice in cutscenes; ~15 fps, at least 7.5 MB free on MMCE |
+| 2026-12-21 | FifthFox | r3 MMCE, PROF | slim SCPH-70012 | Phase 1, P5 (MMCE) | Fate of Atlantis | ✅ | saved from the Start menu; MMCE paths and settings fixed |
+| 2026-12-21 | FifthFox | r3 MX4SIO, PROF | slim SCPH-70012 | Phase 1 | Full Throttle demo (Mac) | ✅ | Start opens the menu; Return to Launcher; at least 5.4 MB free |
+| 2026-12-21 | FifthFox | r3 MX4SIO, PROF | slim SCPH-70012 | Phase 1, P2 (MX4SIO) | Beneath a Steel Sky (CD 1.2) | ✅ | ~3 min; quit through the game's own control panel |
+| 2026-12-22 | FifthFox | r3 + Dig fix (tester build) USB (FAT32), PROF | slim SCPH-70012 | Phase 1 | The Dig demo (Mac) | ✅ | Add Game finds it (r3 and earlier did not); ~4½ min played, at least 6.9 MB free |
+| 2026-12-22 | FifthFox | r4 MX4SIO, PROF | slim SCPH-70012 | Phase 1 | The Dig demo (Mac), Full Throttle demo, Beneath a Steel Sky | ✅ | Dig loads after recopying a damaged file on the card; a second Start press closes the menu; no read failures |
+| 2026-12-22 | FifthFox | r4 USB (FAT32), PROF | slim SCPH-70012 | Phase 1 | Rebel Assault I (Mac CD), chapters 1–3 | ✅ | chapter-end notice clears the captions; ~14.8 fps, at least 10.7 MB free |
