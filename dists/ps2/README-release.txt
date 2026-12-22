@@ -12,12 +12,27 @@ This zip contains:
   README.txt       this file
 
 PROF|PROFILER BUILD (FOR TESTERS)
-PROF|  This build also writes a timing log, PROF-@DEVICE@.TXT, next to the
-PROF|  .elf: frame rate, file reads, free memory and events such as files
-PROF|  opened and menu keys. It is meant for testers sending reports; players
-PROF|  should use the normal SCUMM-@DEVICE@.elf, which does not keep the log.
-PROF|  Its OPL app folder is SCUMMVM-@DEVICE@-PROF, so it can sit beside the
-PROF|  normal build.
+PROF|  This build also writes a log, PROF-@DEVICE@.TXT, next to the .elf. It
+PROF|  is meant for testers sending reports; players should use the normal
+PROF|  SCUMM-@DEVICE@.elf, which keeps no log. Read what it records before
+PROF|  you use it, and before you send the log to anyone:
+PROF|    - the date and time from the console clock, and the tester= name
+PROF|      from ScummVM.ini if you set one
+PROF|    - console: model number, region, BIOS, MechaCon, DVD player and OSD
+PROF|      versions, CPU and graphics chip revisions
+PROF|    - memory cards: type, formatted or not, free space (not their
+PROF|      contents)
+PROF|    - IOP memory and the IOP drivers loaded
+PROF|    - storage: the USB device's vendor and product IDs, partition table,
+PROF|      file system, size, volume label and volume serial number; for
+PROF|      MMCE, the device's product and firmware, card and channel numbers
+PROF|    - controller type and video mode
+PROF|    - games: names, folder paths, files opened and their sizes,
+PROF|      frame rate, file reads, free memory, how many buttons were
+PROF|      pressed every 2 seconds (not which), and menu keys
+PROF|  It does not record the console ID, the i.LINK ID or any GUID. The log
+PROF|  stays on your device until you send it. Its OPL app folder is
+PROF|  SCUMMVM-@DEVICE@-PROF, so it can sit beside the normal build.
 PROF|
 Three builds are available. They differ only in which storage driver they load:
   SCUMM-USB.elf      games on a USB drive (FAT32 or exFAT), device mass:

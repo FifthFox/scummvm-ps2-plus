@@ -91,6 +91,7 @@ static const IrxMeta s_meta[] = {
 	{ "cdfs",        CD_DRIVER,    IRX_OPTIONAL, NULL, 0 },
 	{ "ps2mouse",    MOUSE_DRIVER, IRX_OPTIONAL, NULL, 0 },
 	{ "ps2kbd",      KBD_DRIVER,   IRX_OPTIONAL, NULL, 0 },
+	{ "ps2info",     NOTHING,      IRX_OPTIONAL, NULL, 0 }, // ScummVMM: profiler builds
 	{ NULL,          NOTHING,      IRX_REQUIRED, NULL, 0 }
 };
 

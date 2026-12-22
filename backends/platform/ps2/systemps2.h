@@ -49,6 +49,8 @@ public:
 	OSystem_PS2(const char *elfPath);
 	const char *getBootPath(void) const { return _bootPath; }
 	virtual void initBackend();
+	virtual void engineInit(); // ScummVMM: profiler log names the game
+	virtual void engineDone();
 	virtual ~OSystem_PS2(void);
 	virtual void initSize(uint width, uint height, const Graphics::PixelFormat *format);
 #ifdef USE_RGB_COLOR

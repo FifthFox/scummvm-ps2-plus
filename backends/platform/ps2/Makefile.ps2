@@ -232,12 +232,33 @@ DEFINES += -DPS2PLUS_USB_INPUT
 endif
 endif
 
+# ScummVMM: profiler builds on a BDM device (USB, MX4SIO, iLink, ATA) also
+# embed ps2info.irx, built here from backends/platform/ps2/iop/ps2info. It
+# describes the IOP side (modules, block devices, USB IDs) for the
+# PROF-<DEVICE>.TXT header; see ps2sysinfo.cpp.
+ifeq ($(PROFILE),1)
+ifneq ($(filter bdm,$(IRX_MODULES)),)
+IRX_MODULES += ps2info
+DEFINES += -DPS2PLUS_PS2INFO
+endif
+endif
+
 irx_sym = $(subst -,_,$(1))
 IRX_OBJS := $(foreach m,$(IRX_MODULES),irx/$(call irx_sym,$(m))_irx.o)
 
 irx/%_irx.c:
 	$(QUIET)$(MKDIR) irx
 	$(QUIET)$(BIN2C) $(PS2SDK)/iop/irx/$(subst ps2hdd_bdm,ps2hdd-bdm,$*).irx $@ $*_irx
+
+PS2INFO_DIR := $(PS2_DIR)/iop/ps2info
+irx/ps2info.irx: $(addprefix $(PS2INFO_DIR)/,ps2info.c imports.lst irx_imports.h Makefile)
+	$(QUIET)$(MKDIR) irx
+	$(QUIET)$(MAKE) --no-print-directory -C $(PS2INFO_DIR) IOP_BIN=$(CURDIR)/irx/ps2info.irx \
+		IOP_OBJS_DIR=$(CURDIR)/irx/ps2info-obj/ USB=$(if $(filter usb,$(STORAGE)),1,0) > $(CURDIR)/irx/ps2info.log 2>&1 \
+		|| (cat $(CURDIR)/irx/ps2info.log && exit 1)
+
+irx/ps2info_irx.c: irx/ps2info.irx
+	$(QUIET)$(BIN2C) $< $@ ps2info_irx
 
 # ---------------------------------------------------------------------
 # Generated files (rewritten only when their content changes)

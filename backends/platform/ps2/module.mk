@@ -14,6 +14,7 @@ MODULE_OBJS := \
 	systemps2.o \
 	ps2mutex.o \
 	ps2time.o \
+	ps2sysinfo.o \
 	ps2debug.o
 
 # We don't use rules.mk but rather manually update OBJS and MODULE_DIRS.

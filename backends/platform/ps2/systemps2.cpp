@@ -60,6 +60,7 @@
 
 #include "backends/platform/ps2/asyncfio.h"
 #include "backends/platform/ps2/ps2prof.h"
+#include "backends/platform/ps2/ps2sysinfo.h"
 #include "backends/platform/ps2/fileio.h"
 #include "backends/platform/ps2/Gs2dScreen.h"
 #include "backends/platform/ps2/ps2debug.h"
@@ -357,13 +358,13 @@ void ps2profReport(void (*print)(const char *fmt, ...)) {
 		minFreeKB = freeKB;
 	print("PROF %ums: shown=%u (%u.%u fps) skipped=%u decoded=%u (%u.%02u ms each) updates=%u"
 	      " | frame %u%% read %u%% (%u KB in %u reads, %u KB/s) update %u%% idle %u%% mix %u%% other %u%%"
-	      " | mem free %u KB (min %u, never used %u) files %d (max %d)\n",
+	      " | mem free %u KB (min %u, never used %u) files %d (max %d) | input %u\n",
 	      wallMs, c[PROFC_SHOWN], c[PROFC_SHOWN] * 1000 / wallMs, (c[PROFC_SHOWN] * 10000 / wallMs) % 10,
 	      c[PROFC_SKIPPED], c[PROFC_FRAMES], perFrame / 100, perFrame % 100, c[PROFC_UPDATES],
 	      PCT(d[PROF_FRAME]), PCT(d[PROF_READ]), c[PROFC_READBYTES] / 1024, c[PROFC_READS],
 	      (unsigned int)((unsigned long long)c[PROFC_READBYTES] * 1000 / 1024 / wallMs),
 	      PCT(d[PROF_UPDATE]), PCT(d[PROF_IDLE]), PCT(d[PROF_MIX]), PCT(other),
-	      freeKB, minFreeKB, untouched / 1024, g_profOpenFiles, g_profMaxOpenFiles);
+	      freeKB, minFreeKB, untouched / 1024, g_profOpenFiles, g_profMaxOpenFiles, c[PROFC_INPUT]);
 #undef PCT
 }
 #ifndef PS2PLUS_WATCHDOG
@@ -1360,11 +1361,24 @@ static void remapGamePathsToBootDevice(const char *bootPath) {
 
 void OSystem_PS2::initBackend() {
 	PS2PROF_EVENT("boot path %s", _bootPath); // ScummVMM
+#ifdef PS2PLUS_PROFILE
+	ps2sysinfoLogMachine(); // ScummVMM: console, memory cards, storage device
+#endif
 	remapGamePathsToBootDevice(_bootPath);
 	Common::String want = ConfMan.hasKey("exit_elf") ? ConfMan.get("exit_elf") : Common::String(PS2PLUS_EXIT_ELF);
 	strncpy(_exitElf, want.c_str(), sizeof(_exitElf) - 1);
 	_exitElf[sizeof(_exitElf) - 1] = '\0';
 	EventsBaseBackend::initBackend();
+}
+
+void OSystem_PS2::engineInit() {
+#ifdef PS2PLUS_PROFILE
+	ps2sysinfoLogGame();
+#endif
+}
+
+void OSystem_PS2::engineDone() {
+	PS2PROF_EVENT("game ended"); // ScummVMM: closes the game's time in the tester log
 }
 
 void OSystem_PS2::quit(void) {

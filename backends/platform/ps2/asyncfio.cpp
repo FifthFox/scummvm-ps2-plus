@@ -191,6 +191,26 @@ int AsyncFio::getstat(const char *name, iox_stat_t *st) {
 	return res;
 }
 
+int AsyncFio::devctl(const char *name, int cmd, void *arg, unsigned int arglen, void *buf, unsigned int buflen) {
+	int res;
+	WaitSema(_ioSema);
+	checkSync();
+	fileXioDevctl(name, cmd, arg, arglen, buf, buflen);
+	fileXioWaitAsync(FXIO_WAIT, &res);
+	SignalSema(_ioSema);
+	return res;
+}
+
+int AsyncFio::ioctl2(int fd, int cmd, void *arg, unsigned int arglen, void *buf, unsigned int buflen) {
+	int res;
+	WaitSema(_ioSema);
+	checkSync();
+	fileXioIoctl2(fd, cmd, arg, arglen, buf, buflen);
+	fileXioWaitAsync(FXIO_WAIT, &res);
+	SignalSema(_ioSema);
+	return res;
+}
+
 int AsyncFio::dopen(const char *name) {
 	int res;
 	WaitSema(_ioSema);

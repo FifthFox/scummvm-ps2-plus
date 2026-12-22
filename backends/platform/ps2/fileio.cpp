@@ -29,6 +29,7 @@
 #define FORBIDDEN_SYMBOL_EXCEPTION_printf
 
 #include "backends/platform/ps2/ps2prof.h"
+#include "backends/platform/ps2/ps2sysinfo.h"
 #include "backends/platform/ps2/fileio.h"
 
 #include <tamtypes.h>
@@ -141,6 +142,14 @@ bool Ps2File::open(const char *name, int mode) {
 
 		// ScummVMM: profiling builds log each open (and its size) and write
 		// the log out at once, so a crash leaves the last file on the card.
+		// The first open of each file on a FAT/exFAT device also says how
+		// many pieces it is stored in (fragmented files read more slowly).
+#ifdef PS2PLUS_PROFILE
+		int frags = ps2sysinfoFragments(name, _fd);
+		if (frags > 0)
+			PS2PROF_EVENT("open %s (%d bytes, %d fragment%s)", name, _fileSize, frags, frags == 1 ? "" : "s");
+		else
+#endif
 		PS2PROF_EVENT("open %s (%d bytes)", name, _fileSize);
 		return true;
 	}
