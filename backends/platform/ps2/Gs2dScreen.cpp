@@ -38,6 +38,7 @@
 #include "graphics/surface.h"
 #include "graphics/colormasks.h"
 #include "backends/platform/ps2/ps2debug.h"
+#include "backends/platform/ps2/ps2prof.h"
 
 extern void *_gp;
 
@@ -282,6 +283,9 @@ Gs2dScreen::Gs2dScreen(uint16 width, uint16 height) {
 	_tvPitch = ps2_mode[mode].pitch;
 
 	printf("Setting up GFX mode: %d x %d\n", _tvWidth, _tvHeight);
+	// ScummVMM: the profiler log records the video mode
+	PS2PROF_EVENT("video: %s, mode %d, %d x %d", _tvMode == TV_NTSC ? "NTSC" : _tvMode == TV_PAL ? "PAL" :
+	              _tvMode == TV_HDTV ? "HDTV" : "VESA", _gfxMode, _tvWidth, _tvHeight);
 
 	kFullScreen[0].z = kFullScreen[1].z = 0;
 	kFullScreen[0].x = ORIGIN_X;

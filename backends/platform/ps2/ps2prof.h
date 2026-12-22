@@ -55,6 +55,7 @@ enum {
 	PROFC_UPDATES,   // updateScreen calls (any engine)
 	PROFC_READBYTES, // bytes read from the storage device
 	PROFC_READS,     // device read requests
+	PROFC_INPUT,     // ScummVMM: new button presses and stick pushes (tester game time)
 	PROFC_COUNTERS
 };
 

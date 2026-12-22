@@ -32,6 +32,7 @@
 #include "backends/platform/ps2/systemps2.h"
 #include "backends/platform/ps2/ps2pad.h"
 #include "backends/platform/ps2/ps2debug.h"
+#include "backends/platform/ps2/ps2prof.h"
 
 Ps2Pad::Ps2Pad(OSystem_PS2 *system) {
 	_system = system;
@@ -104,6 +105,11 @@ void Ps2Pad::initPad(void) {
 					break;
 				case STAT_WAIT_READY:
 					_padStatus = STAT_OKAY;
+					// ScummVMM: the profiler log says which controller is in use
+					PS2PROF_EVENT("pad port %d: mode id %d (%s), pressure buttons %s, actuators %d", _port + 1,
+					              padInfoMode(_port, _slot, PAD_MODECURID, 0),
+					              _isDualShock ? "DualShock" : "digital or other",
+					              padInfoPressMode(_port, _slot) == 1 ? "yes" : "no", _actuators);
 					break;
 				case STAT_OKAY:
 				case STAT_NONE:

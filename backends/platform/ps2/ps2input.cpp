@@ -410,6 +410,25 @@ bool Ps2Input::pollEvent(Common::Event *event) {
 		uint16 buttons;
 		int16 joyh, joyv;
 		readPadLatched(&buttons, &joyh, &joyv);
+#ifdef PS2PLUS_PROFILE
+		{
+			// ScummVMM: count new button presses and stick pushes, so the
+			// tester log can leave out stretches with no one playing.
+			static uint16 profLastButtons = 0;
+			static bool profStickOut = false;
+			const uint16 newly = buttons & ~profLastButtons;
+			profLastButtons = buttons;
+			unsigned int n = 0;
+			for (uint16 b = newly; b; b &= b - 1)
+				n++;
+			const bool out = ABS(joyh) > JOY_THRESHOLD || ABS(joyv) > JOY_THRESHOLD;
+			if (out && !profStickOut)
+				n++;
+			profStickOut = out;
+			if (n)
+				PS2PROF_COUNT(PROFC_INPUT, n);
+		}
+#endif
 		// ScummVM-PS2+: L3 / R3 open the on-screen keyboard, except while a
 		// game reads the stick as a joystick, where pressing it in by accident
 		// during a flight would open the keyboard.

@@ -1,0 +1,296 @@
+{
+ "runs": [
+  {
+   "key": "27b9389ac37c64b9b0ca2371bb0c30824fc24664",
+   "lines": 378,
+   "prefix": "7b5e2ae13e56b08e0b7176ace88be872b95ebc8c",
+   "tester": "fifthfox",
+   "source": "PROF-run1-cache64.TXT",
+   "date": "2026-12-20",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "game not recorded": 9.6
+   }
+  },
+  {
+   "key": "a9085db9720144cc83493002e610c50a71da32e6",
+   "lines": 643,
+   "prefix": "e0383e572750ec35d871cd2d922585133feacd05",
+   "tester": "fifthfox",
+   "source": "PROF-run2-cache512.TXT",
+   "date": "2026-12-20",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "game not recorded": 11.6
+   }
+  },
+  {
+   "key": "37c61110660776e68cd5c32663a1746aaf55d5cd",
+   "lines": 98,
+   "prefix": "050e2899c1deeae9ee9b70ccdb74c17c2b5ce7b8",
+   "tester": "fifthfox",
+   "source": "PROF-run4-pad.TXT",
+   "date": "2026-12-21",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "game not recorded": 2.8
+   }
+  },
+  {
+   "key": "d0625b41a57726d5f43fcde506797dade268fc3b",
+   "lines": 252,
+   "prefix": "252edd6a321b063b84997c8091bdb2f33c5226a9",
+   "tester": "fifthfox",
+   "source": "PROF-run5-ra2.TXT",
+   "date": "2026-12-21",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "Rebel Assault II": 6.6
+   }
+  },
+  {
+   "key": "8acb01fdb2cd803b59897b442e7f71137eaec6b4",
+   "lines": 18,
+   "prefix": "8acb01fdb2cd803b59897b442e7f71137eaec6b4",
+   "tester": "fifthfox",
+   "source": "PROF-mmce-run1-overwritten.TXT",
+   "date": "2026-12-20",
+   "console": "SCPH-70012",
+   "device": "MMCE",
+   "build": "before r5",
+   "estimated": true,
+   "games": {}
+  },
+  {
+   "key": "b7e434696733f4c22e7aca1538d9c55a676843c1",
+   "lines": 46,
+   "prefix": "ca0b2a2c28a569cb6ada594aad31da780bd84634",
+   "tester": "fifthfox",
+   "source": "PROF-mmce-run2-fate.TXT",
+   "date": "2026-12-20",
+   "console": "SCPH-70012",
+   "device": "MMCE",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "Fate of Atlantis": 0.5
+   }
+  },
+  {
+   "key": "244ca87a58b0599f4fc80de9acb05c025bbaec51",
+   "lines": 204,
+   "prefix": "3310621e5299b300e17f6e94c54ab064b9e2f7c3",
+   "tester": "fifthfox",
+   "source": "PROF-mmce-run3-ra2.TXT",
+   "date": "2026-12-20",
+   "console": "SCPH-70012",
+   "device": "MMCE",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "Rebel Assault II": 4.1
+   }
+  },
+  {
+   "key": "dba21197cd6e466c03e15049e57a88d202a1e524",
+   "lines": 247,
+   "prefix": "c27827235dde3f7b259bc4d5b542e726515f972f",
+   "tester": "fifthfox",
+   "source": "PROF-mmce-run5-foa-ra2.TXT",
+   "date": "2026-12-22",
+   "console": "SCPH-70012",
+   "device": "MMCE",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "Fate of Atlantis": 2.6,
+    "Rebel Assault II": 2.6
+   }
+  },
+  {
+   "key": "5b80985c7cafeae84647b2870116d66dbc514312",
+   "lines": 4158,
+   "prefix": "e057ae7af8b426f6a26cf83ac60ceb791bdcaa25",
+   "tester": "fifthfox",
+   "source": "PROF-mmce-run6-foa-ra2-full.TXT",
+   "date": "2026-12-22",
+   "console": "SCPH-70012",
+   "device": "MMCE",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "Fate of Atlantis": 5.8,
+    "Rebel Assault II": 105.5
+   }
+  },
+  {
+   "key": "f3a7358eda72b4f92a2e261bb375b5e8470526d0",
+   "lines": 420,
+   "prefix": "d60261bbe6c4519fe169d94f511ac03e2591ad85",
+   "tester": "fifthfox",
+   "source": "PROF-mx4sio-run1-bass-ft.TXT",
+   "date": "2026-12-20",
+   "console": "SCPH-70012",
+   "device": "MX4SIO",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "Beneath a Steel Sky": 5.4,
+    "Full Throttle (demo)": 5.4
+   }
+  },
+  {
+   "key": "894fbb732b7916505cc9171d450ff9f41035a017",
+   "lines": 120,
+   "prefix": "d2bb5972493e3e3aab15eb9421eab18c41b17cf8",
+   "tester": "fifthfox",
+   "source": "PROF-mx4sio-run1-bass-ft.TXT",
+   "date": "2026-12-20",
+   "console": "SCPH-70012",
+   "device": "MX4SIO",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "Beneath a Steel Sky": 1.9,
+    "Full Throttle (demo)": 1.9
+   }
+  },
+  {
+   "key": "fed1e0e5d8b141ccfa3f46a0b1d294d884b5c900",
+   "lines": 143,
+   "prefix": "472482fb347bb47bce9f3d92f8c59dd23352ad91",
+   "tester": "fifthfox",
+   "source": "PROF-mx4sio-run2-ft-start.TXT",
+   "date": "2026-12-22",
+   "console": "SCPH-70012",
+   "device": "MX4SIO",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "Full Throttle (demo)": 2.5
+   }
+  },
+  {
+   "key": "e18338cf43d1023832df2d98271c63f2000229f1",
+   "lines": 108,
+   "prefix": "164eef809809bed1e55b0a176f9c79ab9d581b6b",
+   "tester": "fifthfox",
+   "source": "PROF-mx4sio-run3-ft-start.TXT",
+   "date": "2026-12-22",
+   "console": "SCPH-70012",
+   "device": "MX4SIO",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "Full Throttle (demo)": 1.6
+   }
+  },
+  {
+   "key": "50c9b2dbcf774d3158fddeef67c21395d419cba7",
+   "lines": 617,
+   "prefix": "503a803896ff9f0b9ee056b2b2c8038813914b81",
+   "tester": "fifthfox",
+   "source": "PROF-mx4sio-run4-ft-bass.TXT",
+   "date": "2026-12-22",
+   "console": "SCPH-70012",
+   "device": "MX4SIO",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "Full Throttle (demo)": 13.1,
+    "Beneath a Steel Sky": 3.0
+   }
+  },
+  {
+   "key": "dcdc661f21866563603e965aac53fd1d7277f9f6",
+   "lines": 306,
+   "prefix": "ad7ce86d8619ad854b8894dfd2cb8810ab0247fe",
+   "tester": "fifthfox",
+   "source": "PROF-mx4sio-run5-dig-ft-bass-r4.TXT",
+   "date": "2026-12-23",
+   "console": "SCPH-70012",
+   "device": "MX4SIO",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "The Dig (demo)": 0.1
+   }
+  },
+  {
+   "key": "c20b084dc467cd998f6fb54be6835f18ec279d0f",
+   "lines": 68,
+   "prefix": "650a878aaf4ac2a8b52f6c81ae4f47689e9b6ec7",
+   "tester": "fifthfox",
+   "source": "PROF-mx4sio-run5-dig-ft-bass-r4.TXT",
+   "date": "2026-12-23",
+   "console": "SCPH-70012",
+   "device": "MX4SIO",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "The Dig (demo)": 0.1
+   }
+  },
+  {
+   "key": "eb4db8e5db8f36b9b66ee8f73b83579922159601",
+   "lines": 971,
+   "prefix": "88f6388d3f760afec6f54d8aceffb344c8a45a1e",
+   "tester": "fifthfox",
+   "source": "PROF-mx4sio-run5-dig-ft-bass-r4.TXT",
+   "date": "2026-12-23",
+   "console": "SCPH-70012",
+   "device": "MX4SIO",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "The Dig (demo)": 17.4,
+    "Full Throttle (demo)": 3.7,
+    "Beneath a Steel Sky": 3.2
+   }
+  },
+  {
+   "key": "3cf0c4eebc38e5d77abe09ed1df73ce76d448165",
+   "lines": 319,
+   "prefix": "5409302c70347a44d933371d4f421cfeb66b228e",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run7-digdemo.TXT",
+   "date": "2026-12-22",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "The Dig (demo)": 5.5
+   }
+  },
+  {
+   "key": "8bb074908b61aab8bdd6b7087aa9ddc959c2503d",
+   "lines": 1718,
+   "prefix": "6d5ab003cf7ed9d52260ee6abd93d44170d3707c",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run8-ra1-r4.TXT",
+   "date": "2026-12-23",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "Rebel Assault I": 6.8,
+    "Day of the Tentacle": 37.6
+   }
+  }
+ ],
+ "bugs": []
+}

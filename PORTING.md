@@ -97,6 +97,46 @@ movie starts and ends, card changes, clicks; on the `myst` branch), and accept
 `rebel1_debug_start_level=<chapter>` in a game's ScummVM.ini section to start
 *Rebel Assault* at that chapter, which makes PCSX2 timing runs repeatable.
 
+#### Machine report (`ps2sysinfo.*`, `iop/ps2info/`)
+
+Each run of a profiler build starts with `EV` lines that describe the
+machine, so logs from different consoles and devices can be told apart:
+
+* `build:` version, device build, build date; `date:` the console clock;
+  `tester:` the `tester=` name from `ScummVM.ini` (`[scummvm]`), for the
+  tester log in `TESTING.md` (`dists/ps2/test-log.py`).
+* `console:` model name and MechaCon version (`sceCdRM`, `sceCdMV`; the
+  model reads "unknown" in PCSX2), BIOS version, region and date (`ROMVER`),
+  DVD player and OSD versions (`rom1:DVDVER`, `rom0:OSDVER`), EE, FPU and GS
+  revisions.
+* `memory card slot 1/2:` card type, formatted or not, free KB (libmc).
+* `video:` NTSC/PAL and mode; `pad port 1:` controller mode, pressure
+  buttons, actuators (logged when the pad is ready).
+* `game:` target, gameid, platform, language and path, when a game starts
+  (`OSystem_PS2::engineInit`), and `game ended` when it stops
+  (`engineDone`). Each PROF line also ends with `| input N`, the new button
+  presses and stick pushes in those 2 s (`ps2input.cpp`), so the tester log
+  can leave out stretches of more than 10 minutes with nobody playing.
+* The first open of each file on a FAT/exFAT device adds its fragment count
+  (`USBMASS_IOCTL_GET_FRAGLIST`), since fragmented files read more slowly.
+* **BDM builds** (USB, MX4SIO, iLink, ATA) embed `ps2info.irx`, built from
+  `backends/platform/ps2/iop/ps2info/` by `Makefile.ps2`. It registers a
+  `ps2info:` file device; opening it builds a text report with free IOP RAM,
+  every loaded IOP module and its version, each block device (size, MBR or
+  GPT, partition type, FAT32/exFAT, cluster size, volume serial and label,
+  read straight from the boot sector and root directory) and, in USB builds,
+  each USB device's vendor:product ID. Notes for IOP code here: format with
+  `prnt()` (`vsprintf` is missing from older BIOS sysclib, and `prnt` also
+  calls back with markers above 255), keep big buffers off the small fileXio
+  thread stack, and avoid 64-bit shifts and divisions (no libgcc).
+* **MMCE builds** ask mmceman instead (`devctl` on `mmce0:`/`mmce1:`): product
+  (SD2PSX, MemCard PRO2, PicoMemcard+, PicoMemcardZero), revision, protocol,
+  and the current card and channel. MMCE does not expose its SD card's size
+  or filesystem.
+
+Unique IDs (console ID, i.LINK ID, GUID) are left out on purpose, so logs are
+safe to share. Normal builds contain none of this.
+
 ## Storage profiles (Stage 1b)
 
 IOP modules are embedded with `bin2c` from `$PS2SDK/iop/irx/` and executed in
@@ -308,10 +348,14 @@ make -j6 STORAGE=mx4sio BUILDDIR=build/rel-mx4sio OUTPUT=build/rel/SCUMM-MX4SIO.
 make -j6 STORAGE=mmce   BUILDDIR=build/rel-mmce   OUTPUT=build/rel/SCUMM-MMCE.elf
 ```
 
-`dists/ps2/build-release.sh` builds all three into `build/release/`, each
-twice: the normal build for players and a profiler build (`PROFILE=1`,
-`SCUMM-<DEVICE>-PROF.elf`) for testers, each with a `.psu` and a zip (the
-zip's `README.txt` comes from `dists/ps2/README-release.txt`). A profiler
+`dists/ps2/build-release.sh` builds all three, each twice: the normal build
+for players into `build/release/`, and a profiler build (`PROFILE=1`,
+`SCUMM-<DEVICE>-PROF.elf`) for testers into `build/release-prof/`, each with
+a `.psu` and a zip (the zip's `README.txt` comes from
+`dists/ps2/README-release.txt`, whose profiler part lists everything the log
+records). Only `build/release/` goes on GitHub: the profiler builds record
+details of the console and storage device, so they are handed to testers on
+Discord, where they can read what they are agreeing to first. A profiler
 build's app folder is `SCUMMVM-<DEVICE>-PROF/` (OPL title "ScummVMM
 (<DEVICE>-PROF)"), so it sits beside the normal one and keeps its own game
 list. Only testers need the profiler builds.
