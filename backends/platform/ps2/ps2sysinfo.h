@@ -32,6 +32,11 @@ void ps2sysinfoLogGame(void);
 // Fragment count of a file just opened on a FAT/exFAT device, the first
 // time each file is opened; -1 otherwise.
 int ps2sysinfoFragments(const char *name, int fd);
+// Temperature from the MechaCon's sensor in tenths of a degree C, or
+// PS2SYSINFO_NO_TEMP if this console gives no reading. Cheap enough for
+// every 30 s; logged once at start-up by ps2sysinfoLogMachine.
+#define PS2SYSINFO_NO_TEMP (-10000)
+int ps2sysinfoTemperature(void);
 #endif
 
 #endif

@@ -43,6 +43,13 @@ enum GsInterlace {
 	GS_INTERLACED
 };
 
+// ScummVMM: how the game picture is enlarged to the TV resolution. These are
+// the ids of the "Graphics mode" option (OSystem_PS2::_graphicsModes).
+enum ScreenFilter {
+	FILTER_MODE_SMOOTH = 0, // bilinear (default)
+	FILTER_MODE_SHARP       // whole-number enlargement first, then bilinear
+};
+
 class Gs2dScreen {
 public:
 	Gs2dScreen(uint16 width, uint16 height);
@@ -90,11 +97,17 @@ public:
 	void playAnim(void);
 	void wantAnim(bool runIt);
 
+	void setFilterMode(int mode);
+
 	void quit(void);
 
 private:
 	void uploadToVram(void);
 	void createAnimTextures(void);
+	void setupPrescale(void);
+	void drawGameScreen(void);
+	void setGameTex(uint8 filter);
+	void drawMouse(void);
 
 	DmaPipe *_dmaPipe;
 	uint8 _gfxMode;
@@ -133,6 +146,11 @@ private:
 #else
 	enum { _bpp = 1 }; // CLUT8 only: keeps 8-bit builds' code unchanged
 #endif
+
+	int    _filterMode;
+	uint8  _prescaleX, _prescaleY;  // FILTER_MODE_SHARP: whole-number enlargement
+	uint32 _prescalePtr;            // vram pointer of the enlarged picture
+	uint16 _prescalePitch;
 	int16  _mouseX, _mouseY, _hotSpotX, _hotSpotY;
 	uint32 _mouseScaleX, _mouseScaleY;
 	uint8  _mTraCol;

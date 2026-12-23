@@ -178,7 +178,8 @@ private:
 	int _timerTid, _soundTid;
 	int _intrId;
 	volatile bool _systemQuit;
-	static const GraphicsMode _graphicsMode;
+	static const GraphicsMode _graphicsModes[];
+	int _graphicsMode;
 
 	int _bootDevice;
 	char _exitElf[128]; // exit_elf setting, cached: ConfMan is gone by quit()

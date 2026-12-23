@@ -105,7 +105,7 @@ machine, so logs from different consoles and devices can be told apart:
 * `build:` version, device build, build date; `date:` the console clock;
   `tester:` the `tester=` name from `ScummVM.ini` (`[scummvm]`), for the
   tester log in `TESTING.md` (`dists/ps2/test-log.py`).
-* `console:` model name and MechaCon version (`sceCdRM`, `sceCdMV`; the
+* `console:` model name and MechaCon version (S-command 0x17, `sceCdMV`; the
   model reads "unknown" in PCSX2), BIOS version, region and date (`ROMVER`),
   DVD player and OSD versions (`rom1:DVDVER`, `rom0:OSDVER`), EE, FPU and GS
   revisions.
@@ -117,6 +117,16 @@ machine, so logs from different consoles and devices can be told apart:
   (`engineDone`). Each PROF line also ends with `| input N`, the new button
   presses and stick pushes in those 2 s (`ps2input.cpp`), so the tester log
   can leave out stretches of more than 10 minutes with nobody playing.
+* `temperature:` the MechaCon's temperature sensor at start-up, and
+  `| temp 46.5C` on the PROF lines, read every 30 s (`ps2sysinfoTemperature`).
+  It is S-command 0x03 with sub-command 0xEF, as ps2sdk's
+  `cdvdman_152_get_temperature` sends it, sent from the EE with
+  `sceCdApplySCmd` (libcdvd serializes S-commands, so the profiler thread
+  can send it). The reply is a status byte and a 16-bit value whose top 14
+  bits count 1/32 °C. Consoles without the sensor refuse it or answer 0 or
+  0xffff; the start-up line then says "not available" and the PROF lines
+  leave the field out. `dists/ps2/test-log.py temps` exports the readings
+  with CPU load and game as CSV.
 * The first open of each file on a FAT/exFAT device adds its fragment count
   (`USBMASS_IOCTL_GET_FRAGLIST`), since fragmented files read more slowly.
 * **BDM builds** (USB, MX4SIO, iLink, ATA) embed `ps2info.irx`, built from
@@ -330,6 +340,16 @@ instead of borrowing the game's, which made the GUI's animated crosshair change
 colour and often vanish (black on black). On PS2 the GUI uses the default
 white arrow with a black outline in place of that crosshair, and the Rebel
 engine sets the same arrow for both games.
+
+### Picture filters (`Gs2dScreen.*`, `DmaPipe.*`, `systemps2.*`)
+- The "Graphics mode" option (GFX tab, global or per game; `gfx_mode=` in the game's section) was empty on PS2. It now picks how the game picture is enlarged: `smooth` (bilinear, as before; default) or `sharp`. This is separate from `gfx_mode` in `[PlayStation2]`, which is the TV mode.
+- `sharp` has the GS enlarge the picture and pointer by whole numbers into spare video memory, unfiltered, then stretch that bilinearly, so only pixel edges are blended. The EE does no extra pixel work. If video memory is short (e.g. 576p), the vertical enlargement is reduced. Games already at 640x480 look the same as `smooth`.
+- ScummVM's own menus always use bilinear.
+- Checked in PCSX2 (The Dig demo and Rebel Assault; NTSC, PAL and 480p). On a slim SCPH-70012 (*Day of the Tentacle*, 448i) both cost about the same: 6.4 and 6.6 ms per screen update, up to 60 updates a second. An unfiltered `pixels` mode was tried and dropped: at 448i the tester could not tell it from `sharp` (320 pixels double exactly to 640, so they differ only vertically). The tester slightly preferred `smooth`.
+
+### Freeze when opening a long drop-down list (`graphics/VectorRendererSpec.cpp`)
+- Opening GFX > Render mode froze the console. The list is tall enough to be pushed against the bottom of the screen, and `drawBevelSquareAlg()` limited its border's size but not its position, so the last border row was written past the end of the 320x200 surface, over the next heap block. The machine crashed at the next timer tick.
+- Fixed with the clamp current ScummVM uses. The bug is in the original 1.7.0. Reproduced and checked in PCSX2.
 
 ### Version
 

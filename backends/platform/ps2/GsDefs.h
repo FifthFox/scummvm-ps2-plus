@@ -227,6 +227,11 @@ enum PrimTypes {
 	((uint64)(lcm) | ((uint64)(mxl) << 2)  | ((uint64)(mmag) << 5) | ((uint64)(mmin) << 6) | \
 	((uint64)(mtba) << 9) | ((uint64)(l) << 19) | ((uint64)(k) << 32))
 
+// CLAMP_1: region clamp, so filtering never reads past the picture's edges
+#define GS_SET_CLAMP_REGION(minu, maxu, minv, maxv) \
+	((uint64)2 | ((uint64)2 << 2) | ((uint64)(minu) << 4) | ((uint64)(maxu) << 14) | \
+	((uint64)(minv) << 24) | ((uint64)(maxv) << 34))
+
 enum AlphaBlendColor {
 	SOURCE_COLOR = 0,
 	DEST_COLOR,

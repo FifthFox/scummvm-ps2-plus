@@ -171,6 +171,8 @@ Gs2dScreen::Gs2dScreen(uint16 width, uint16 height) {
 
 	_tvMode = 0; // force detection
 	_gfxMode = 0;
+	_filterMode = FILTER_MODE_SMOOTH;
+	_prescaleX = _prescaleY = 1;
 
 	_width = width;
 	_height = height;
@@ -512,6 +514,7 @@ void Gs2dScreen::newScreenSize(uint16 width, uint16 height, uint8 bytesPerPixel)
 	_mouseScaleX = (_tvWidth << 8) / _width;
 	_mouseScaleY = (_tvHeight << 8) / _height;
 	setMouseXy(_width / 2, _height / 2);
+	setupPrescale();
 
 	SignalSema(g_VblankSema);
 	SignalSema(g_DmacSema);
@@ -685,6 +688,123 @@ void Gs2dScreen::uploadToVram(void) {
 extern "C" void _ps2sdk_alloc_lock(void);
 extern "C" void _ps2sdk_alloc_unlock(void);
 
+void Gs2dScreen::setFilterMode(int mode) {
+	WaitSema(_screenSema);
+	_filterMode = mode;
+	setupPrescale();
+	SignalSema(_screenSema);
+}
+
+// ScummVMM: FILTER_MODE_SHARP enlarges the picture by whole numbers before the
+// bilinear stretch, so only the edges between pixels are blended. Pick the
+// largest enlargement that fits the TV resolution and the free video memory.
+void Gs2dScreen::setupPrescale(void) {
+	_prescaleX = _prescaleY = 1;
+	if (_filterMode != FILTER_MODE_SHARP)
+		return;
+
+	if (_tvWidth > _width)
+		_prescaleX = _tvWidth / _width;
+	if (_tvHeight > _height)
+		_prescaleY = _tvHeight / _height;
+	_prescalePitch = (_width * _prescaleX + 63) & ~63;
+
+	// The buffer goes after the game picture (per 8 KB page: 128 x 64 in 8 bit,
+	// 64 x 64 in 16 bit).
+	// It may overlap the end of the 16 bit overlay picture: the two are never
+	// on screen together, and each is written again before it is shown.
+	const uint32 texSize = (_pitch * _bpp / 128) * ((_height + 63) / 64) * 8192;
+	_prescalePtr = (_texPtrs[SCREEN] + texSize + 8191) & ~8191;
+
+	while (_prescaleY >= 1) {
+		// 64 x 32 per 8 KB page
+		const uint32 size = (_prescalePitch / 64) * ((_height * _prescaleY + 31) / 32) * 8192;
+		if (_prescalePtr + size <= 4 * 1024 * 1024)
+			break;
+		_prescaleY--;
+	}
+	if (_prescaleY < 1) // no room at all: plain bilinear
+		_prescaleX = _prescaleY = 1;
+
+	printf("Sharp filter: %d x %d enlarged %d x %d\n", _width, _height, _prescaleX, _prescaleY);
+}
+
+void Gs2dScreen::drawMouse(void) {
+	GsVertex mouseCoords[2];
+	mouseCoords[0].x = (((_mouseX - _hotSpotX) * _mouseScaleX + 8) >> 4) + ORIGIN_X;
+	mouseCoords[0].y = (((_mouseY - _hotSpotY) * _mouseScaleY + 8) >> 4) + ORIGIN_Y;
+	mouseCoords[1].x = mouseCoords[0].x + (((M_SIZE * _mouseScaleX) + 8) >> 4);
+	mouseCoords[1].y = mouseCoords[0].y + (((M_SIZE * _mouseScaleY) + 8) >> 4);
+	mouseCoords[0].z = mouseCoords[1].z = 0;
+
+	_dmaPipe->setTex(_texPtrs[MOUSE], M_SIZE, M_POW, M_POW, GS_PSMT8H, _clutPtrs[MOUSE], 0, 64, GS_PSMCT32);
+	_dmaPipe->textureRect(mouseCoords + 0, mouseCoords + 1, kMouseTex + 0, kMouseTex + 1);
+}
+
+// The game picture as the GS texture: 8 bit with a palette, or 16 bit.
+void Gs2dScreen::setGameTex(uint8 filter) {
+	if (_bpp == 2)
+		_dmaPipe->setTex(_texPtrs[SCREEN], _pitch, TEX_POW, TEX_POW, GS_PSMCT16, 0, 0, 0, 0, filter);
+	else
+		_dmaPipe->setTex(_texPtrs[SCREEN], _pitch, TEX_POW, TEX_POW, GS_PSMT8, _clutPtrs[SCREEN], 0, 64, GS_PSMCT32, filter);
+}
+
+// Draws the game picture and the pointer (not the overlay) with the chosen filter.
+void Gs2dScreen::drawGameScreen(void) {
+	if (_prescaleX == 1 && _prescaleY == 1) { // smooth, or nothing to enlarge
+		setGameTex(FILTER_LINEAR);
+		_dmaPipe->textureRect(_blitCoords + 0, _blitCoords + 1, _texCoords + 0, _texCoords + 1);
+		if (_showMouse)
+			drawMouse();
+		return;
+	}
+
+	// The GS samples at the top left of each output pixel. Starting half an
+	// output pixel into the texture samples at the pixel's centre instead.
+	setGameTex(FILTER_NEAREST);
+	_dmaPipe->setTexClamp(_width - 1, _height - 1);
+	TexVertex tex[2];
+
+	// 1: enlarge into the spare buffer, unfiltered
+	const uint16 w = _width * _prescaleX, h = _height * _prescaleY;
+	GsVertex pos[2];
+	pos[0].x = ORIGIN_X;
+	pos[0].y = ORIGIN_Y;
+	pos[1].x = SCALE(w) + ORIGIN_X;
+	pos[1].y = SCALE(h) + ORIGIN_Y;
+	pos[0].z = pos[1].z = 0;
+	tex[0].u = 8 / _prescaleX;
+	tex[0].v = 8 / _prescaleY;
+	tex[1].u = tex[0].u + SCALE(_width);
+	tex[1].v = tex[0].v + SCALE(_height);
+	_dmaPipe->setDrawBuffer(_prescalePtr, _prescalePitch, GS_PSMCT24, 0);
+	_dmaPipe->setScissorRect(0, 0, w - 1, h - 1);
+	_dmaPipe->textureRect(pos + 0, pos + 1, tex + 0, tex + 1);
+
+	if (_showMouse) {
+		pos[0].x = SCALE((_mouseX - _hotSpotX) * _prescaleX) + ORIGIN_X;
+		pos[0].y = SCALE((_mouseY - _hotSpotY) * _prescaleY) + ORIGIN_Y;
+		pos[1].x = pos[0].x + SCALE(M_SIZE * _prescaleX);
+		pos[1].y = pos[0].y + SCALE(M_SIZE * _prescaleY);
+		tex[1].u = tex[0].u + SCALE(M_SIZE);
+		tex[1].v = tex[0].v + SCALE(M_SIZE);
+		_dmaPipe->setTex(_texPtrs[MOUSE], M_SIZE, M_POW, M_POW, GS_PSMT8H, _clutPtrs[MOUSE], 0, 64, GS_PSMCT32, FILTER_NEAREST);
+		_dmaPipe->setTexClamp(M_SIZE - 1, M_SIZE - 1);
+		_dmaPipe->textureRect(pos + 0, pos + 1, tex + 0, tex + 1);
+	}
+
+	// 2: stretch that to the TV resolution, bilinear
+	_dmaPipe->setDrawBuffer(_frameBufPtr[_curDrawBuf], _tvPitch, GS_PSMCT24, 0);
+	_dmaPipe->setScissorRect(0, 0, _tvWidth - 1, _tvHeight - 1);
+	_dmaPipe->setTex(_prescalePtr, _prescalePitch, TEX_POW, TEX_POW, GS_PSMCT24, 0, 0, 0, 0);
+	_dmaPipe->setTexClamp(w - 1, h - 1);
+	tex[0].u = (w * 8) / _tvWidth;
+	tex[0].v = (h * 8) / _tvHeight;
+	tex[1].u = tex[0].u + SCALE(w);
+	tex[1].v = tex[0].v + SCALE(h);
+	_dmaPipe->textureRect(_blitCoords + 0, _blitCoords + 1, tex + 0, tex + 1);
+}
+
 void Gs2dScreen::updateScreen(void) {
 	WaitSema(_screenSema);
 	uploadToVram();
@@ -698,27 +818,10 @@ void Gs2dScreen::updateScreen(void) {
 			_dmaPipe->setTex(_texPtrs[SCREEN], _width, TEX_POW, TEX_POW, GS_PSMCT16, 0, 0, 0, 0);
 #endif
 			_dmaPipe->textureRect(kFullScreen + 0, kFullScreen + 1, _texCoords + 0, _texCoords + 1);
-#ifdef USE_RGB_COLOR
-		} else if (_bpp == 2) {
-			_dmaPipe->setTex(_texPtrs[SCREEN], _pitch, TEX_POW, TEX_POW, GS_PSMCT16, 0, 0, 0, 0);
-			_dmaPipe->textureRect(_blitCoords + 0, _blitCoords + 1, _texCoords + 0, _texCoords + 1);
-#endif
-		} else {
-			_dmaPipe->setTex(_texPtrs[SCREEN], _pitch, TEX_POW, TEX_POW, GS_PSMT8, _clutPtrs[SCREEN], 0, 64, GS_PSMCT32);
-			_dmaPipe->textureRect(_blitCoords + 0, _blitCoords + 1, _texCoords + 0, _texCoords + 1);
-		}
-
-		if (_showMouse) {
-			GsVertex mouseCoords[2];
-			mouseCoords[0].x = (((_mouseX - _hotSpotX) * _mouseScaleX + 8) >> 4) + ORIGIN_X;
-			mouseCoords[0].y = (((_mouseY - _hotSpotY) * _mouseScaleY + 8) >> 4) + ORIGIN_Y;
-			mouseCoords[1].x = mouseCoords[0].x + (((M_SIZE * _mouseScaleX) + 8) >> 4);
-			mouseCoords[1].y = mouseCoords[0].y + (((M_SIZE * _mouseScaleY) + 8) >> 4);
-			mouseCoords[0].z = mouseCoords[1].z = 0;
-
-			_dmaPipe->setTex(_texPtrs[MOUSE], M_SIZE, M_POW, M_POW, GS_PSMT8H, _clutPtrs[MOUSE], 0, 64, GS_PSMCT32);
-			_dmaPipe->textureRect(mouseCoords + 0, mouseCoords + 1, kMouseTex + 0, kMouseTex + 1);
-		}
+			if (_showMouse)
+				drawMouse();
+		} else
+			drawGameScreen();
 
 		_dmaPipe->setTex(_texPtrs[PRINTF], 3 * 128, TEX_POW, TEX_POW, GS_PSMT8H, _clutPtrs[TEXT], 0, 64, GS_PSMCT32);
 		_dmaPipe->textureRect(kFullScreen + 0, kFullScreen + 1, kPrintTex + 0, kPrintTex + 1);
@@ -925,27 +1028,19 @@ void Gs2dScreen::playAnim(void) {
 			_dmaPipe->flatRect(kFullScreen + 0, kFullScreen + 1, GS_RGBA(0, 0, 0, 0)); // clear screen
 
 			if (_showOverlay) {
+#ifdef USE_RGB_COLOR
+				_dmaPipe->setTex(_texPtrs[SCREEN], _pitch, TEX_POW, TEX_POW, GS_PSMCT16, 0, 0, 0, 0);
+#else
 				_dmaPipe->setTex(_texPtrs[SCREEN], _width, TEX_POW, TEX_POW, GS_PSMCT16, 0, 0, 0, 0);
+#endif
 				_dmaPipe->textureRect(kFullScreen + 0, kFullScreen + 1, _texCoords + 0, _texCoords + 1);
-			} else {
-				_dmaPipe->setTex(_texPtrs[SCREEN], _pitch, TEX_POW, TEX_POW, GS_PSMT8, _clutPtrs[SCREEN], 0, 64, GS_PSMCT32);
-				_dmaPipe->textureRect(_blitCoords + 0, _blitCoords + 1, _texCoords + 0, _texCoords + 1);
-			}
+				if (_showMouse)
+					drawMouse();
+			} else
+				drawGameScreen();
 
 			_dmaPipe->setTex(_texPtrs[PRINTF], 3 * 128, TEX_POW, TEX_POW, GS_PSMT8H, _clutPtrs[TEXT], 0, 64, GS_PSMCT32);
 			_dmaPipe->textureRect(kFullScreen + 0, kFullScreen + 1, kPrintTex + 0, kPrintTex + 1);
-
-			if (_showMouse) {
-				GsVertex mouseCoords[2];
-				mouseCoords[0].x = (((_mouseX - _hotSpotX) * _mouseScaleX + 8) >> 4) + ORIGIN_X;
-				mouseCoords[0].y = (((_mouseY - _hotSpotY) * _mouseScaleY + 8) >> 4) + ORIGIN_Y;
-				mouseCoords[1].x = mouseCoords[0].x + (((M_SIZE * _mouseScaleX) + 8) >> 4);
-				mouseCoords[1].y = mouseCoords[0].y + (((M_SIZE * _mouseScaleY) + 8) >> 4);
-				mouseCoords[0].z = mouseCoords[1].z = 0;
-
-				_dmaPipe->setTex(_texPtrs[MOUSE], M_SIZE, M_POW, M_POW, GS_PSMT8H, _clutPtrs[MOUSE], 0, 64, GS_PSMCT32);
-				_dmaPipe->textureRect(mouseCoords + 0, mouseCoords + 1, kMouseTex + 0, kMouseTex + 1);
-			}
 
 			_dmaPipe->setAlphaBlend(SOURCE_COLOR, ZERO_COLOR, SOURCE_ALPHA, DEST_COLOR, 0);
 			yPos -= scrlSpeed;

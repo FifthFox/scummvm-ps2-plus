@@ -122,15 +122,21 @@ void DmaPipe::uploadTex(uint32 dest, uint16 bufWidth, uint16 destOfsX, uint16 de
 	_pipes[_curPipe]->setReg(GPR_TEXFLUSH, 1);
 }
 
-void DmaPipe::setTex(uint32 tex, uint32 texBufWidth, uint8 texPowW, uint8 texPowH, uint8 texPixFmt, uint32 clut, uint8 csm, uint32 clutBufWidth, uint32 clutPixFmt) {
+void DmaPipe::setTex(uint32 tex, uint32 texBufWidth, uint8 texPowW, uint8 texPowH, uint8 texPixFmt, uint32 clut, uint8 csm, uint32 clutBufWidth, uint32 clutPixFmt, uint8 filter) {
 	checkSpace(7);
 	_pipes[_curPipe]->setGifLoopTag(6);
 	_pipes[_curPipe]->setReg( GPR_TEXCLUT, 256 / 64);
 	_pipes[_curPipe]->setReg(GPR_TEXFLUSH, 0);
 	_pipes[_curPipe]->setReg(    GPR_TEXA, GS_SET_TEXA(128, 1, 0));
-	_pipes[_curPipe]->setReg(  GPR_TEX1_1, GS_SET_TEX1(0, 0, FILTER_LINEAR, FILTER_LINEAR, 0, 0, 0));
+	_pipes[_curPipe]->setReg(  GPR_TEX1_1, GS_SET_TEX1(0, 0, filter, filter, 0, 0, 0));
 	_pipes[_curPipe]->setReg(  GPR_TEX0_1, GS_SET_TEX0(tex / 256, texBufWidth / 64, texPixFmt, texPowW, texPowH, 1, 0, clut / 256, clutBufWidth / 64, csm, 0, 1));
 	_pipes[_curPipe]->setReg( GPR_CLAMP_1, 0);
+}
+
+void DmaPipe::setTexClamp(uint16 maxU, uint16 maxV) {
+	checkSpace(2);
+	_pipes[_curPipe]->setGifLoopTag(1);
+	_pipes[_curPipe]->setReg( GPR_CLAMP_1, GS_SET_CLAMP_REGION(0, maxU, 0, maxV));
 }
 
 void DmaPipe::textureRect(const GsVertex *p1, const GsVertex *p2, const TexVertex *t1, const TexVertex *t2) {
