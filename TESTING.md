@@ -314,7 +314,7 @@ logged but earn none.
 
 | Tester | Games tested | Runs | Game time | Bug medallions |
 |---|---|---|---|---|
-| fifthfox | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) | 35 | 7 h 21 min | 🏅 × 4 |
+| fifthfox | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) | 35 | 7 h 21 min | 🏅 × 5 |
 
 ```mermaid
 xychart-beta
@@ -344,4 +344,5 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 | B002 | 2026-12-22 | fifthfox | Myst (test build) | USB | Console reboots when quitting Myst | PS2 port | fixed | 🏅 |
 | B003 | 2026-12-23 | fifthfox | Myst (test build) | USB, memory card saves | Second Myst save replaces the first | PS2 port | fixed | 🏅 |
 | B004 | 2026-12-23 | fifthfox | Myst (test build) | USB | Myst intro and book movies play in bursts | PS2 port | fixed | 🏅 |
+| B005 | 2026-12-23 | fifthfox | Myst (test build) | USB, memory card saves | Picture breaks into shifted strips while saving in Myst | PS2 port | fixed | 🏅 |
 <!-- tester-log:end -->

@@ -1492,6 +1492,17 @@
    "kind": "port",
    "status": "fixed",
    "notes": "Sound was decoded half a second at a time, and picture decoding was slow. Fixed in PCSX2; console check pending."
+  },
+  {
+   "id": "B005",
+   "date": "2026-12-23",
+   "tester": "fifthfox",
+   "title": "Picture breaks into shifted strips while saving in Myst",
+   "game": "Myst (test build)",
+   "device": "USB, memory card saves",
+   "kind": "port",
+   "status": "fixed",
+   "notes": "The saving animation redrew the 16 bit picture with the wrong line width. Looks right in PCSX2; console check pending."
   }
  ]
 }
