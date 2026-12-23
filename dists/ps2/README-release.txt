@@ -18,8 +18,9 @@ PROF|  SCUMM-@DEVICE@.elf, which keeps no log. At start-up it says what it
 PROF|  records and asks you to agree. Answer No and it keeps no log and asks
 PROF|  again next time; Yes is remembered (prof_agreed= in ScummVM.ini;
 PROF|  delete that line to be asked again). The full list:
-PROF|    - the date (not the time) from the console clock, and the tester= name
-PROF|      from ScummVM.ini if you set one
+PROF|    - the date (not the time) from the console clock, and the name you pick
+PROF|      for the tester list (it asks once; leave it empty to be
+PROF|      anonymous; tester= in ScummVM.ini changes it)
 PROF|    - console: model number, region, BIOS, MechaCon, DVD player and OSD
 PROF|      versions, CPU and graphics chip revisions
 PROF|    - memory cards: type, formatted or not, free space (not their

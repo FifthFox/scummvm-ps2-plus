@@ -103,6 +103,7 @@ A profiler build first shows a notice of what it records
 (`ps2sysinfoAskConsent()`). Until the tester agrees, nothing is measured or
 written; "no" keeps the log off for that run. "Yes" is saved as
 `prof_agreed=1` in `ScummVM.ini` (set it by hand for unattended test runs).
+If there is no `tester=` name yet, it then asks for one (empty: `anonymous`).
 Raise `kProfNoticeVersion` when the log records something new, so testers are
 asked again.
 

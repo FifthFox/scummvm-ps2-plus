@@ -49,7 +49,11 @@
 #include "common/system.h"
 #include "backends/platform/ps2/asyncfio.h"
 #include "backends/platform/ps2/ps2prof.h"
+#include "gui/dialog.h"
+#include "gui/gui-manager.h"
 #include "gui/message.h"
+#include "gui/widget.h"
+#include "gui/widgets/edittext.h"
 
 extern AsyncFio fio;
 
@@ -342,6 +346,59 @@ static void logMachine(void) {
 #endif
 }
 
+// Asks for the name shown in the tester list. It sits at the top of the
+// screen, above the on-screen keyboard, which it opens.
+class TesterNameDialog : public GUI::Dialog {
+public:
+	TesterNameDialog() : GUI::Dialog(30, 6, 260, 82) {
+		_x = (g_system->getOverlayWidth() - _w) / 2;
+		new GUI::StaticTextWidget(this, 8, 8, _w - 16, kLineHeight, "Pick a name for the tester list", Graphics::kTextAlignCenter);
+		new GUI::StaticTextWidget(this, 8, 21, _w - 16, kLineHeight, "(Discord name, not your real name)", Graphics::kTextAlignCenter);
+		_edit = new GUI::EditTextWidget(this, 30, 37, 200, kLineHeight + 2, "", 0, 0, kDoneCmd);
+		new GUI::StaticTextWidget(this, 8, 62, 160, kLineHeight, "Leave empty: anonymous", Graphics::kTextAlignCenter);
+		new GUI::ButtonWidget(this, 174, 61, 72, 14, "OK", 0, kDoneCmd);
+	}
+
+	Common::String getName() const {
+		Common::String name = _edit->getEditString();
+		name.trim();
+		while (name.size() > 32)
+			name.deleteLastChar();
+		return name.empty() ? Common::String("anonymous") : name;
+	}
+
+	void open() {
+		GUI::Dialog::open();
+		setFocusWidget(_edit);
+		// The keyboard opens in the half of the screen without the pointer
+		g_system->warpMouse(_x + 130, _y + 44);
+		g_system->setFeatureState(OSystem::kFeatureVirtualKeyboard, true);
+	}
+
+	void close() {
+		g_system->setFeatureState(OSystem::kFeatureVirtualKeyboard, false);
+		GUI::Dialog::close();
+	}
+
+	void handleKeyDown(Common::KeyState state) {
+		if (state.keycode == Common::KEYCODE_ESCAPE)
+			close(); // keeps what was typed, like OK
+		else
+			GUI::Dialog::handleKeyDown(state);
+	}
+
+	void handleCommand(GUI::CommandSender *sender, uint32 cmd, uint32 data) {
+		if (cmd == kDoneCmd)
+			close();
+		else
+			GUI::Dialog::handleCommand(sender, cmd, data);
+	}
+
+private:
+	enum { kDoneCmd = 'TNAM' };
+	GUI::EditTextWidget *_edit;
+};
+
 // Raise this when the log starts to record something new: testers who agreed
 // to the older list are then asked again. Keep the notice, README-release.txt
 // and TESTING.md in step.
@@ -352,6 +409,7 @@ void ps2sysinfoAskConsent(void) {
 	// asks again.
 	const Common::String &app = Common::ConfigManager::kApplicationDomain;
 	bool agreed = ConfMan.get("prof_agreed", app) == kProfNoticeVersion;
+	bool save = false;
 	if (!agreed) {
 		// Two pages, because the launcher screen is 320x200 and MessageDialog
 		// cuts off lines that do not fit.
@@ -362,7 +420,7 @@ void ps2sysinfoAskConsent(void) {
 			"Memory cards, storage, controller\n"
 			"Games, folders, files, speed, memory\n"
 			"Menu keys, number of button presses\n"
-			"The date, and your tester= name", "Next");
+			"The date, and a tester name you pick", "Next");
 		if (what.runModal() == GUI::kMessageOK) {
 			GUI::MessageDialog ask(
 				"It leaves out the time of day, console\n"
@@ -375,9 +433,17 @@ void ps2sysinfoAskConsent(void) {
 		}
 		if (agreed) {
 			ConfMan.set("prof_agreed", kProfNoticeVersion, app);
-			ConfMan.flushToDisk();
+			save = true;
 		}
 	}
+	if (agreed && ConfMan.get("tester", app).empty()) {
+		TesterNameDialog dialog;
+		dialog.runModal();
+		ConfMan.set("tester", dialog.getName(), app);
+		save = true;
+	}
+	if (save)
+		ConfMan.flushToDisk();
 	ps2profSetConsent(agreed);
 	if (agreed)
 		logMachine();

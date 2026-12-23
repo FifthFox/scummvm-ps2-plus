@@ -51,11 +51,12 @@ the details.
 1. Get a profiler build (`-PROF` in the file name) from the testers on
    Discord. They are not attached to the GitHub releases, because of what
    they record (below).
-2. Add your name to `ScummVM.ini`, in the `[scummvm]` section:
-   `tester=yourname`. Use a Discord name, never your real name, or
-   `tester=anonymous` to have your time counted without a name.
-3. Start it. From r5 on, it first tells you what it records and asks you to
+2. Start it. From r5 on, it first tells you what it records and asks you to
    agree. If you answer No, it keeps no log.
+3. Pick a name for the tester list when it asks: a Discord name, never your
+   real name. Leave it empty to have your time counted as anonymous. It asks
+   only once; to change the name, edit `tester=` in the `[scummvm]` section
+   of `ScummVM.ini`.
 4. Play about 10 minutes, then save, quit to the launcher, and load the save.
    Listen for music and speech at the right speed and pitch, and watch for
    slowdown, freezes or graphics errors.
