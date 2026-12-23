@@ -1,7 +1,7 @@
 ScummVMM @VERSION@ (@LABEL@ build)
 ==================================================
 
-ScummVMM ("the M is for Modified") is ScummVM 1.7.0 for the PlayStation 2,
+ScummVMM ("M is for Modified") is ScummVM 1.7.0 for the PlayStation 2,
 rebuilt on the current PS2SDK, with Star Wars: Rebel Assault I & II added.
 It includes every engine that was in ScummVM 1.7.0 for PS2, plus the Rebel
 Assault engine.

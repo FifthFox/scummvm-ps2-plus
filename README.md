@@ -14,7 +14,7 @@ Although official PlayStation 2 support in upstream ScummVM was discontinued aft
 Get the [latest release](https://github.com/FifthFox/scummvm-ps2-plus/releases/latest). There is one build per storage device: **USB** (FAT32/exFAT), **MX4SIO** (SD card adapter in memory card slot 2) and **MMCE** (SD2PSX / MemCard PRO 2 style devices in slot 1). Each comes as a `.psu` to paste into `APPS/` on the device with uLaunchELF (it then shows up in OPL's Apps list), as a zip, or as a bare `.elf`. The release notes cover setup and controls. Build instructions and the details of the port are in [`PORTING.md`](./PORTING.md). Test results and the engine and device test plan are in [`TESTING.md`](./TESTING.md).
 
 ## What It Is
-<img src="dists/ps2/scummvmm-wordmark.png" alt="ScummVMM" height="12"> (the M is for Modified) is ScummVM 1.7.0, the last release with official PlayStation 2 support, brought forward to run on today's PS2 homebrew toolchain and storage devices. It is the full multi-game ScummVM: the normal launcher lets you add games, change settings and save, and the engines and games that the 1.7.0 PS2 port supported are all still there.
+<img src="dists/ps2/scummvmm-wordmark.png" alt="ScummVMM" height="12"> (M is for Modified) is ScummVM 1.7.0, the last release with official PlayStation 2 support, brought forward to run on today's PS2 homebrew toolchain and storage devices. It is the full multi-game ScummVM: the normal launcher lets you add games, change settings and save, and the engines and games that the 1.7.0 PS2 port supported are all still there.
 
 What's new compared with the original PS2 port:
 * **Built with the current [ps2sdk](https://github.com/ps2dev/ps2sdk)**, with its newer drivers.
