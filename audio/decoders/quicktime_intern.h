@@ -91,12 +91,14 @@ protected:
 		Track *_parentTrack;
 		QueuingAudioStream *_queue;
 		uint _curChunk;
+		uint _curPiece; // next piece of _curChunk, see getChunkPieces()
 		Timestamp _curMediaPos, _skipSamples;
 		uint32 _curEdit, _samplesQueued;
 		bool _skipAACPrimer;
 
 		QueuingAudioStream *createStream() const;
-		AudioStream *readAudioChunk(uint chunk);
+		AudioStream *readAudioChunk(uint chunk, uint piece);
+		uint getChunkPieces(uint chunk) const;
 		bool isOldDemuxing() const;
 		void skipSamples(const Timestamp &length, AudioStream *stream);
 		void findEdit(const Timestamp &position);

@@ -298,30 +298,9 @@ void YUVToRGBManager::convert420(Graphics::Surface *dst, YUVToRGBManager::Lumina
 		convertYUV420ToRGB<uint32>((byte *)dst->getPixels(), dst->pitch, lookup, _colorTab, ySrc, uSrc, vSrc, yWidth, yHeight, yPitch, uvPitch);
 }
 
-#define READ_QUAD(ptr, prefix) \
-	byte prefix##A = ptr[index]; \
-	byte prefix##B = ptr[index + 1]; \
-	byte prefix##C = ptr[index + uvPitch]; \
-	byte prefix##D = ptr[index + uvPitch + 1]
-
-#define DO_INTERPOLATION(out) \
-	out = (out##A * (4 - xDiff) * (4 - yDiff) + out##B * xDiff * (4 - yDiff) + \
-			out##C * yDiff * (4 - xDiff) + out##D * xDiff * yDiff) >> 4
-
-#define DO_YUV410_PIXEL() \
-	DO_INTERPOLATION(u); \
-	DO_INTERPOLATION(v); \
-	\
-	cr_r  = Cr_r_tab[v]; \
-	crb_g = Cr_g_tab[v] + Cb_g_tab[u]; \
-	cb_b  = Cb_b_tab[u]; \
-	\
-	PUT_PIXEL(*ySrc, dstPtr); \
-	dstPtr += sizeof(PixelInt); \
-	\
-	ySrc++; \
-	xDiff++
-
+// ScummVMM: same result as the straightforward bilinear version it replaces,
+// without multiplying four chroma samples twice for every pixel (that took
+// 40 ms for a 544x336 frame on the PS2).
 template<typename PixelInt>
 void convertYUV410ToRGB(byte *dstPtr, int dstPitch, const YUVToRGBLookup *lookup, int16 *colorTab, const byte *ySrc, const byte *uSrc, const byte *vSrc, int yWidth, int yHeight, int yPitch, int uvPitch) {
 	// Keep the tables in pointers here to avoid a dereference on each pixel
@@ -331,40 +310,70 @@ void convertYUV410ToRGB(byte *dstPtr, int dstPitch, const YUVToRGBLookup *lookup
 	const int16 *Cb_b_tab = Cb_g_tab + 256;
 	const uint32 *rgbToPix = lookup->getRGBToPix();
 
-	int quarterWidth = yWidth >> 2;
+	const int quarterWidth = yWidth >> 2;
 
 	for (int y = 0; y < yHeight; y++) {
+		const int yDiff = y & 3;
+		const byte *u = uSrc + (y >> 2) * uvPitch;
+		const byte *v = vSrc + (y >> 2) * uvPitch;
+		const byte *yPtr = ySrc;
+		PixelInt *dst = (PixelInt *)dstPtr;
+
+		// Chroma of the column to the left and right, times 4
+		int uLeft = u[0] * (4 - yDiff) + u[uvPitch] * yDiff;
+		int vLeft = v[0] * (4 - yDiff) + v[uvPitch] * yDiff;
+
 		for (int x = 0; x < quarterWidth; x++) {
-			// Perform bilinear interpolation on the the chroma values
-			// Based on the algorithm found here: http://tech-algorithm.com/articles/bilinear-image-scaling/
-			// Feel free to optimize further
-			int targetY = y >> 2;
-			int xDiff = 0;
-			int yDiff = y & 3;
-			int index = targetY * uvPitch + x;
+			u++;
+			v++;
+			const int uRight = u[0] * (4 - yDiff) + u[uvPitch] * yDiff;
+			const int vRight = v[0] * (4 - yDiff) + v[uvPitch] * yDiff;
 
-			// Declare some variables for the following macros
-			byte u, v;
-			int16 cr_r, crb_g, cb_b;
-			register const uint32 *L;
+#define DO_YUV410_PIXEL(n) \
+			dst[n] = r[yPtr[n]] | g[yPtr[n]] | b[yPtr[n]]
 
-			READ_QUAD(uSrc, u);
-			READ_QUAD(vSrc, v);
+#define SET_YUV410_CHROMA(uValue, vValue) \
+			r = rgbToPix + Cr_r_tab[vValue]; \
+			g = rgbToPix + Cr_g_tab[vValue] + Cb_g_tab[uValue]; \
+			b = rgbToPix + Cb_b_tab[uValue]
 
-			DO_YUV410_PIXEL();
-			DO_YUV410_PIXEL();
-			DO_YUV410_PIXEL();
-			DO_YUV410_PIXEL();
+			const uint32 *r, *g, *b;
+			SET_YUV410_CHROMA(uLeft >> 2, vLeft >> 2);
+			DO_YUV410_PIXEL(0);
+
+			if (uLeft == uRight && vLeft == vRight) {
+				// Flat colour, which is most of a typical picture
+				DO_YUV410_PIXEL(1);
+				DO_YUV410_PIXEL(2);
+				DO_YUV410_PIXEL(3);
+			} else {
+				const int uStep = uRight - uLeft, vStep = vRight - vLeft;
+				int uSum = uLeft * 4 + uStep, vSum = vLeft * 4 + vStep;
+				SET_YUV410_CHROMA(uSum >> 4, vSum >> 4);
+				DO_YUV410_PIXEL(1);
+				uSum += uStep;
+				vSum += vStep;
+				SET_YUV410_CHROMA(uSum >> 4, vSum >> 4);
+				DO_YUV410_PIXEL(2);
+				uSum += uStep;
+				vSum += vStep;
+				SET_YUV410_CHROMA(uSum >> 4, vSum >> 4);
+				DO_YUV410_PIXEL(3);
+			}
+
+			uLeft = uRight;
+			vLeft = vRight;
+			yPtr += 4;
+			dst += 4;
 		}
 
-		dstPtr += dstPitch - yWidth * sizeof(PixelInt);
-		ySrc += yPitch - yWidth;
+		dstPtr += dstPitch;
+		ySrc += yPitch;
 	}
 }
 
-#undef READ_QUAD
-#undef DO_INTERPOLATION
 #undef DO_YUV410_PIXEL
+#undef SET_YUV410_CHROMA
 
 void YUVToRGBManager::convert410(Graphics::Surface *dst, YUVToRGBManager::LuminanceScale scale, const byte *ySrc, const byte *uSrc, const byte *vSrc, int yWidth, int yHeight, int yPitch, int uvPitch) {
 	// Sanity checks

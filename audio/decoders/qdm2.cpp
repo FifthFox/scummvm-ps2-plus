@@ -2331,22 +2331,37 @@ void QDM2Stream::qdm2_decode_fft_packets(void) {
 		_fftCoefsMaxIndex[j] = _fftCoefsIndex;
 }
 
+// ScummVMM: phases are whole steps of 1/512 turn, so a table gives the exact
+// values. Calling sinf() and cosf() for every tone was 80% of the decoding time
+// on the PS2 (double sin() and cos(), as in the original code, even more).
+static float s_phaseSin[512];
+
+static void initPhaseSin() {
+	if (s_phaseSin[128] == 0.0f)
+		for (int i = 0; i < 512; i++)
+			s_phaseSin[i] = (float)sin(i * (2.0 * M_PI / 512.0));
+}
+
+static inline float phaseSin(int phase) {
+	return s_phaseSin[phase & 511];
+}
+
+static inline float phaseCos(int phase) {
+	return s_phaseSin[(phase + 128) & 511];
+}
+
 void QDM2Stream::qdm2_fft_generate_tone(FFTTone *tone)
 {
 	float level, f[6];
 	int i;
 	QDM2Complex c;
-	// ScummVM-PS2+: float maths throughout. The EE's FPU is single precision
-	// only, so double sin()/cos() ran in software emulation for every tone
-	// of every frame, and Myst ME's QDM2 movie audio stalled the main thread.
-	const float iscale = (float)(2.0 * M_PI / 512.0);
 
 	tone->phase += tone->phase_shift;
 
 	// calculate current level (maximum amplitude) of tone
 	level = fft_tone_envelope_table[tone->duration][tone->time_index] * tone->level;
-	c.im = level * sinf(tone->phase*iscale);
-	c.re = level * cosf(tone->phase*iscale);
+	c.im = level * phaseSin(tone->phase);
+	c.re = level * phaseCos(tone->phase);
 
 	// generate FFT coefficients for tone
 	if (tone->duration >= 3 || tone->cutoff >= 3) {
@@ -2380,7 +2395,8 @@ void QDM2Stream::qdm2_fft_generate_tone(FFTTone *tone)
 
 void QDM2Stream::qdm2_fft_tone_synthesizer(uint8 sub_packet) {
 	int i, j, ch;
-	const float iscale = (float)(0.25 * M_PI); // ScummVM-PS2+: float, see above
+
+	initPhaseSin();
 
 	for (ch = 0; ch < _channels; ch++) {
 		memset(_fft.complex[ch], 0, _frameSize * sizeof(QDM2Complex));
@@ -2398,8 +2414,8 @@ void QDM2Stream::qdm2_fft_tone_synthesizer(uint8 sub_packet) {
 			ch = (_channels == 1) ? 0 : _fftCoefs[i].channel;
 			level = (_fftCoefs[i].exp < 0) ? 0.0 : fft_tone_level_table[_superblocktype_2_3 ? 0 : 1][_fftCoefs[i].exp & 63];
 
-			c.re = level * cosf(_fftCoefs[i].phase * iscale);
-			c.im = level * sinf(_fftCoefs[i].phase * iscale);
+			c.re = level * phaseCos(_fftCoefs[i].phase * 64);
+			c.im = level * phaseSin(_fftCoefs[i].phase * 64);
 			_fft.complex[ch][_fftCoefs[i].offset + 0].re += c.re;
 			_fft.complex[ch][_fftCoefs[i].offset + 0].im += c.im;
 			_fft.complex[ch][_fftCoefs[i].offset + 1].re -= c.re;
