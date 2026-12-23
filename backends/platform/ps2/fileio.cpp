@@ -145,7 +145,9 @@ bool Ps2File::open(const char *name, int mode) {
 		// The first open of each file on a FAT/exFAT device also says how
 		// many pieces it is stored in (fragmented files read more slowly).
 #ifdef PS2PLUS_PROFILE
-		int frags = ps2sysinfoFragments(name, _fd);
+		// Not for empty files: the driver never returns, which froze every save
+		// to USB in profiler builds.
+		int frags = _fileSize > 0 ? ps2sysinfoFragments(name, _fd) : -1;
 		if (frags > 0)
 			PS2PROF_EVENT("open %s (%d bytes, %d fragment%s)", name, _fileSize, frags, frags == 1 ? "" : "s");
 		else
