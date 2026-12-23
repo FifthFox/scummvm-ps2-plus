@@ -22,6 +22,7 @@
 
 #include "common/debug.h"
 #include "common/events.h"
+#include "common/substream.h"
 #include "common/system.h"
 #include "common/textconsole.h"
 
@@ -33,6 +34,7 @@
 #include "audio/decoders/raw.h"
 #include "audio/decoders/wave.h"
 
+#include "mohawk/myst.h"
 #include "mohawk/sound.h"
 
 namespace Mohawk {
@@ -221,13 +223,43 @@ void Sound::initMidi() {
 	_midiParser->setTimerRate(_midiDriver->getBaseTempo());
 }
 
+// ScummVMM: play a WAVE resource from its own file handle. makeWAVStream reads
+// uncompressed sounds into memory whole; the compressed ones it streams.
+static Audio::RewindableAudioStream *makeLongWAVStream(Common::SeekableReadStream *stream) {
+	int size, rate, blockAlign;
+	byte flags;
+	uint16 type;
+
+	if (!Audio::loadWAVFromStream(*stream, size, rate, flags, &type, &blockAlign)) {
+		delete stream;
+		return 0;
+	}
+
+	if (type == 2 || type == 17) {
+		stream->seek(0);
+		return Audio::makeWAVStream(stream, DisposeAfterUse::YES);
+	}
+
+	const uint sampleSize = ((flags & Audio::FLAG_16BITS) ? 2 : 1) * ((flags & Audio::FLAG_STEREO) ? 2 : 1);
+	const uint32 start = stream->pos();
+	uint32 length = MIN<uint32>(size, stream->size() - start);
+	length -= length % sampleSize;
+	return Audio::makeRawStream(new Common::SeekableSubReadStream(stream, start, start + length, DisposeAfterUse::YES), rate, flags);
+}
+
 Audio::RewindableAudioStream *Sound::makeAudioStream(uint16 id, CueList *cueList) {
 	Audio::RewindableAudioStream *audStream = NULL;
 
 	switch (_vm->getGameType()) {
 	case GType_MYST:
-		if (_vm->getFeatures() & GF_ME)
-			audStream = Audio::makeWAVStream(_vm->getResource(ID_MSND, convertMystID(id)), DisposeAfterUse::YES);
+		if (_vm->getFeatures() & GF_ME) {
+			id = convertMystID(id);
+			Common::SeekableReadStream *longSound = static_cast<MohawkEngine_Myst *>(_vm)->openLongSound(id);
+			if (longSound)
+				audStream = makeLongWAVStream(longSound);
+			else
+				audStream = Audio::makeWAVStream(_vm->getResource(ID_MSND, id), DisposeAfterUse::YES);
+		}
 		else
 			audStream = makeMohawkWaveStream(_vm->getResource(ID_MSND, id), cueList);
 		break;

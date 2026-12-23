@@ -175,6 +175,8 @@ public:
 	virtual ~MohawkEngine_Myst();
 
 	Common::SeekableReadStream *getResource(uint32 tag, uint16 id) override;
+	// ScummVMM: a long sound to play from the disc, or 0 to load it whole
+	Common::SeekableReadStream *openLongSound(uint16 id);
 	Common::Array<uint16> getResourceIDList(uint32 type) const;
 
 	Common::String wrapMovieFilename(const Common::String &movieName, uint16 stack);

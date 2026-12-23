@@ -131,6 +131,19 @@ Common::Array<uint16> MohawkEngine_Myst::getResourceIDList(uint32 type) const {
 	return _mhk[0]->getResourceIDList(type);
 }
 
+// ScummVMM: Myst ME's sounds are up to 2.4 MB. Loading one took three copies at
+// once (cache, resource, decoded data), which ran a PS2 out of memory and made
+// screens wait for sounds they had not started yet. Longer ones are streamed.
+static const uint32 kLongSoundSize = 128 * 1024;
+
+Common::SeekableReadStream *MohawkEngine_Myst::openLongSound(uint16 id) {
+	for (uint32 i = 0; i < _mhk.size(); i++)
+		if (_mhk[i]->hasResource(ID_MSND, id))
+			return _mhk[i]->getResourceSize(ID_MSND, id) > kLongSoundSize ? _mhk[i]->openResource(ID_MSND, id) : 0;
+
+	return 0;
+}
+
 void MohawkEngine_Myst::cachePreload(uint32 tag, uint16 id) {
 	if (!_cache.enabled)
 		return;
@@ -143,6 +156,8 @@ void MohawkEngine_Myst::cachePreload(uint32 tag, uint16 id) {
 			delete tempData;
 
 			// We've found where the real MSND data is, so go get that
+			if (_mhk[i]->getResourceSize(tag, msndId) > kLongSoundSize)
+				return; // streamed when played
 			tempData = _mhk[i]->getResource(tag, msndId);
 			_cache.add(tag, id, tempData);
 			delete tempData;
@@ -150,6 +165,8 @@ void MohawkEngine_Myst::cachePreload(uint32 tag, uint16 id) {
 		}
 
 		if (_mhk[i]->hasResource(tag, id)) {
+			if ((getFeatures() & GF_ME) && tag == ID_MSND && _mhk[i]->getResourceSize(tag, id) > kLongSoundSize)
+				return; // streamed when played
 			Common::SeekableReadStream *tempData = _mhk[i]->getResource(tag, id);
 			_cache.add(tag, id, tempData);
 			delete tempData;

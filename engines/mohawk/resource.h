@@ -146,6 +146,11 @@ public:
 	bool hasResource(uint32 tag, uint16 id) const;
 	bool hasResource(uint32 tag, const Common::String &resName) const;
 	Common::SeekableReadStream *getResource(uint32 tag, uint16 id);
+	// ScummVMM: the same resource through a file handle of its own, so it can
+	// be read from the audio thread while the archive is in use, and after the
+	// archive is closed. 0 if the archive was not opened by file name.
+	Common::SeekableReadStream *openResource(uint32 tag, uint16 id) const;
+	uint32 getResourceSize(uint32 tag, uint16 id) const;
 	uint32 getOffset(uint32 tag, uint16 id) const;
 	uint16 findResourceID(uint32 tag, const Common::String &resName) const;
 	Common::String getName(uint32 tag, uint16 id) const;
@@ -155,6 +160,7 @@ public:
 
 protected:
 	Common::SeekableReadStream *_stream;
+	Common::String _fileName;
 
 	struct Resource {
 		uint32 offset;
