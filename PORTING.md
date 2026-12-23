@@ -1,4 +1,4 @@
-# ScummVMM porting log
+# <img src="dists/ps2/scummvmm-wordmark.png" alt="ScummVMM" height="24"> porting log
 
 Forward-port of the ScummVM 1.7.0 PlayStation 2 backend (`branch-1-7-0`,
 base commit `c565e0d`) to the current ps2sdk / `mips64r5900el-ps2-elf` GCC 15.2
