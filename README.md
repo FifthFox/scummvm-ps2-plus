@@ -23,7 +23,7 @@ What's new compared with the original PS2 port:
 * **Fixes to the original PS2 port,** listed in [`PORTING.md`](./PORTING.md).
 
 ### Experimental
-* **Myst Masterpiece Edition** (Windows version): the `myst` branch adds ScummVM 1.9.0's Myst engine and a 16-bit screen mode. It starts and plays its videos in PCSX2 but is not yet tested on a real PS2, and it isn't in a release. The original 1993 Myst is not supported yet.
+* **Myst Masterpiece Edition** (Windows version): the `myst` branch adds ScummVM 1.9.0's Myst engine and a 16-bit screen mode. It has been tested on a real PS2 (a slim), but not extensively, and it isn't in a release. The original 1993 Myst is not supported yet.
 
 ### Possible future work
 These are ideas, not promises:

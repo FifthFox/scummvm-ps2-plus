@@ -154,13 +154,13 @@ Files to copy: every `.DAT` file and the `QTW` folder from the CD (about
 
 | Check | What to confirm | Result |
 |---|---|---|
-| M1 start-up | intro movies play in sync with their sound | ✅ PCSX2 |
-| M2 screens | JPEG card screens look right (colours, no tearing) | ✅ PCSX2 (log only) |
-| M3 speed | time from a click to the next card; note anything over ~1 s | — |
-| M4 movies | in-game movies (Cinepak, Sorenson) play smoothly | — |
+| M1 start-up | intro movies play in sync with their sound | slim: play, but in bursts (B004); fix ✅ PCSX2, console check pending |
+| M2 screens | JPEG card screens look right (colours, no tearing) | ✅ slim |
+| M3 speed | time from a click to the next card; note anything over ~1 s | slim: most about 1 s, a few 3–4 s, one 9 s |
+| M4 movies | in-game movies (Cinepak, Sorenson) play smoothly | slim: first book video in bursts (B004); fix ✅ PCSX2, console check pending |
 | M5 cursor | hand cursors show their colours and hotspots | — |
-| M6 saving | save, quit, load | — |
-| M7 memory | play 30+ minutes across several Ages without a crash | — |
+| M6 saving | save, quit, load | slim: quits cleanly; second save replaced the first (B003); fix and loading ✅ PCSX2, console check pending |
+| M7 memory | play 30+ minutes across several Ages without a crash | slim: 14 min on Myst Island, no crash |
 | M8 Living Books | the Mohawk engine changed: re-run the Mohawk row on this build | — |
 
 ## Phase 2: every device with storage-heavy games
@@ -272,6 +272,8 @@ These cases don't fit the grid, so each gets its own run:
 | 2026-12-22 | FifthFox | r3 + Dig fix (tester build) USB (FAT32), PROF | slim SCPH-70012 | Phase 1 | The Dig demo (Mac) | ✅ | Add Game finds it (r3 and earlier did not); ~4½ min played, at least 6.9 MB free |
 | 2026-12-22 | FifthFox | r4 MX4SIO, PROF | slim SCPH-70012 | Phase 1 | The Dig demo (Mac), Full Throttle demo, Beneath a Steel Sky | ✅ | Dig loads after recopying a damaged file on the card; a second Start press closes the menu; no read failures |
 | 2026-12-22 | FifthFox | r4 USB (FAT32), PROF | slim SCPH-70012 | Phase 1 | Rebel Assault I (Mac CD), chapters 1–3; Day of the Tentacle (Mac) | ✅ | chapter-end notice clears the captions; RA1 ~14.8 fps, at least 10.7 MB free; DOTT about 38 min |
+| 2026-12-22 | FifthFox | `myst` branch, USB (FAT32), PROF | slim SCPH-70012 | M1–M3 | Myst ME (Windows, English) | ❌ | 3 min; pictures right; console rebooted on quitting (B002) |
+| 2026-12-23 | FifthFox | `myst` branch with the B002 fix, USB (FAT32), PROF | slim SCPH-70012 | M1–M4, M6 | Myst ME (Windows, English) | partial | 14 min; quits cleanly; found B003, B004 and B005, since fixed in PCSX2 |
 
 ## Testers
 
