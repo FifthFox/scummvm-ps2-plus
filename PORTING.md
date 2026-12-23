@@ -99,7 +99,14 @@ movie starts and ends, card changes, clicks; on the `myst` branch), and accept
 
 #### Machine report (`ps2sysinfo.*`, `iop/ps2info/`)
 
-Each run of a profiler build starts with `EV` lines that describe the
+A profiler build first shows a notice of what it records
+(`ps2sysinfoAskConsent()`). Until the tester agrees, nothing is measured or
+written; "no" keeps the log off for that run. "Yes" is saved as
+`prof_agreed=1` in `ScummVM.ini` (set it by hand for unattended test runs).
+Raise `kProfNoticeVersion` when the log records something new, so testers are
+asked again.
+
+After that, each run starts with `EV` lines that describe the
 machine, so logs from different consoles and devices can be told apart:
 
 * `build:` version, device build, build date; `date:` the console clock;

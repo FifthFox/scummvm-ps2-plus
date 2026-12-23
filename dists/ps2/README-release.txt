@@ -14,8 +14,10 @@ This zip contains:
 PROF|PROFILER BUILD (FOR TESTERS)
 PROF|  This build also writes a log, PROF-@DEVICE@.TXT, next to the .elf. It
 PROF|  is meant for testers sending reports; players should use the normal
-PROF|  SCUMM-@DEVICE@.elf, which keeps no log. Read what it records before
-PROF|  you use it, and before you send the log to anyone:
+PROF|  SCUMM-@DEVICE@.elf, which keeps no log. At start-up it says what it
+PROF|  records and asks you to agree. Answer No and it keeps no log and asks
+PROF|  again next time; Yes is remembered (prof_agreed= in ScummVM.ini;
+PROF|  delete that line to be asked again). The full list:
 PROF|    - the date (not the time) from the console clock, and the tester= name
 PROF|      from ScummVM.ini if you set one
 PROF|    - console: model number, region, BIOS, MechaCon, DVD player and OSD

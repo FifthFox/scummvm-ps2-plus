@@ -30,6 +30,7 @@
 		<def var = 'Layout.Spacing' value = '8'/>
 
 		<def var = 'ShowLauncherLogo' value = '0'/>
+		<def var = 'ShowPortLogo' value = '1'/> <!-- ScummVMM: gui/scummvmm-logo.h -->
 		<def var = 'ShowGlobalMenuLogo' value = '0'/>
 		<def var = 'ShowSearchPic' value = '0'/>
 
@@ -111,26 +112,24 @@
 	</globals>
 
 	<dialog name = 'Launcher' overlays = 'screen'>
-		<layout type = 'vertical' center = 'true' padding = '6, 6, 2, 2'>
-			<widget name = 'Version'
-					height = 'Globals.Line.Height'
-					textalign = 'center'
-			/>
-			<layout type = 'horizontal' spacing = '5' padding = '0, 0, 0, 0'>
-				<widget name = 'SearchDesc'
-						width = '50'
-						height = 'Globals.Line.Height'
-						textalign = 'right'
+		<layout type = 'vertical' center = 'true' padding = '6, 6, 2, 2' spacing = '6'>
+			<layout type = 'horizontal' spacing = '1' padding = '0, 0, 0, 0'>
+				<widget name = 'SmallVersion'
+						width = '43'
+						height = '33'
 				/>
-				<widget name = 'Search'
-						width = '150'
-						height = 'Globals.Line.Height'
-				/>
-				<widget name = 'SearchClearButton'
-						height = 'Globals.Line.Height'
-						width = 'Globals.Line.Height'
+				<widget name = 'Logo'
+						width = '220'
+						height = '33'
 				/>
 				<space />
+				<layout type = 'vertical' spacing = '1' padding = '0, 0, 0, 0'>
+					<space size = '18' />
+					<widget name = 'SearchButton'
+							width = '18'
+							height = '14'
+					/>
+				</layout>
 			</layout>
 			<widget name = 'GameList'/>
 			<layout type = 'horizontal' padding = '0, 0, 0, 0' spacing = '8'>

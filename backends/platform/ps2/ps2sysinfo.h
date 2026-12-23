@@ -25,8 +25,10 @@
 #define PS2PLUS_PS2SYSINFO_H
 
 #ifdef PS2PLUS_PROFILE
-// Build, console, memory cards and storage device (once, at start-up).
-void ps2sysinfoLogMachine(void);
+// Start-up notice: says what the log records and asks the tester to agree.
+// Only a "yes" starts the log, beginning with the machine report (build,
+// console, memory cards, storage device). Needs the GUI to be up.
+void ps2sysinfoAskConsent(void);
 // The game being started (target, gameid, platform, path...).
 void ps2sysinfoLogGame(void);
 // Fragment count of a file just opened on a FAT/exFAT device, the first
@@ -34,7 +36,7 @@ void ps2sysinfoLogGame(void);
 int ps2sysinfoFragments(const char *name, int fd);
 // Temperature from the MechaCon's sensor in tenths of a degree C, or
 // PS2SYSINFO_NO_TEMP if this console gives no reading. Cheap enough for
-// every 30 s; logged once at start-up by ps2sysinfoLogMachine.
+// every 30 s; logged once in the machine report.
 #define PS2SYSINFO_NO_TEMP (-10000)
 int ps2sysinfoTemperature(void);
 #endif

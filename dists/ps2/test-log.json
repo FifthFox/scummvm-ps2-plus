@@ -795,7 +795,7 @@
    "title": "Console reboots when quitting Myst",
    "game": "Myst (test build)",
    "device": "USB",
-   "kind": "port",
+   "kind": "game",
    "status": "fixed",
    "notes": "Out of memory: the credits music was loaded whole, several times over. Fix confirmed on a slim SCPH-70012, 2026-12-23."
   },
@@ -806,7 +806,7 @@
    "title": "Second Myst save replaces the first",
    "game": "Myst (test build)",
    "device": "USB, memory card saves",
-   "kind": "port",
+   "kind": "engine",
    "status": "fixed",
    "notes": "Numbered saves were never listed, so the first slot always looked free. Fixed in PCSX2; console check pending."
   },
@@ -817,7 +817,7 @@
    "title": "Myst intro and book movies play in bursts",
    "game": "Myst (test build)",
    "device": "USB",
-   "kind": "port",
+   "kind": "game",
    "status": "fixed",
    "notes": "Sound was decoded half a second at a time, and picture decoding was slow. Fixed in PCSX2; console check pending."
   },
@@ -828,7 +828,7 @@
    "title": "Picture breaks into shifted strips while saving in Myst",
    "game": "Myst (test build)",
    "device": "USB, memory card saves",
-   "kind": "port",
+   "kind": "game",
    "status": "fixed",
    "notes": "The saving animation redrew the 16 bit picture with the wrong line width. Looks right in PCSX2; console check pending."
   }

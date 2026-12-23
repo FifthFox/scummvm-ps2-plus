@@ -218,9 +218,10 @@ static int g_profLogLen = 0;
 static int g_profLogSema = -1;
 static uint32 g_profLastFlush = 0;
 static volatile bool g_profFlushSoon = false; // ScummVMM: an EV line is waiting
+static volatile int g_profConsent = 0; // ScummVMM: 0 = not answered yet, 1 = agreed, -1 = refused
 
 static void profLogAppend(const char *line) {
-	if (g_profLogSema < 0)
+	if (g_profLogSema < 0 || g_profConsent < 0)
 		return;
 	WaitSema(g_profLogSema);
 	int n = strlen(line);
@@ -256,6 +257,8 @@ static void profLogInit(void) {
 // ELF runs from writable media.
 static void profLogFlush(const char *bootPath, int dev, bool force) {
 	static char out[sizeof(g_profLog)];
+	if (g_profConsent <= 0) // the tester has not agreed: write nothing
+		return;
 	if (g_profLogSema < 0 || !(dev == USB_DEV || dev == MMCE_DEV || dev == HD_DEV || dev == HOST_DEV))
 		return;
 	if (!force && !g_profFlushSoon && msecCount - g_profLastFlush < 30000)
@@ -291,7 +294,25 @@ static void profLogFlush(const char *bootPath, int dev, bool force) {
 	fio.close(fd);
 }
 
+void ps2profSetConsent(bool agreed) {
+	if (agreed) {
+		g_profConsent = 1;
+		// The tester log counts time from this line on.
+		ps2profEvent("log: the tester agreed");
+		return;
+	}
+	g_profConsent = -1;
+	if (g_profLogSema < 0)
+		return;
+	WaitSema(g_profLogSema);
+	memset(g_profLog, 0, sizeof(g_profLog));
+	g_profLogLen = 0;
+	SignalSema(g_profLogSema);
+}
+
 void ps2profEvent(const char *fmt, ...) {
+	if (g_profConsent < 0)
+		return;
 	char buf[256];
 	int n = snprintf(buf, sizeof(buf), "EV %u ", msecCount);
 	va_list ap;
@@ -312,6 +333,8 @@ static unsigned int profMs100(unsigned long long cycles) {
 }
 
 void ps2profReport(void (*print)(const char *fmt, ...)) {
+	if (g_profConsent <= 0)
+		return;
 	static unsigned long long lastCycles[PROF_BUCKETS];
 	static unsigned int lastCount[PROFC_COUNTERS];
 	static unsigned int lastNow = 0;
@@ -1304,9 +1327,6 @@ static void remapGamePathsToBootDevice(const char *bootPath) {
 
 void OSystem_PS2::initBackend() {
 	PS2PROF_EVENT("boot path %s", _bootPath); // ScummVMM
-#ifdef PS2PLUS_PROFILE
-	ps2sysinfoLogMachine(); // ScummVMM: console, memory cards, storage device
-#endif
 	remapGamePathsToBootDevice(_bootPath);
 	Common::String want = ConfMan.hasKey("exit_elf") ? ConfMan.get("exit_elf") : Common::String(PS2PLUS_EXIT_ELF);
 	strncpy(_exitElf, want.c_str(), sizeof(_exitElf) - 1);

@@ -46,7 +46,7 @@ These are ideas, not promises:
   * **MMCE (SD2PSX/MemCard PRO 2) driver** (`mmceman`): the [MMCE team](https://github.com/ps2-mmce/mmceman), including qnox32, bbsan2k and israpps.
   * **USB, i.Link, memory card, controller and audio drivers** (`usbd`, `iLinkman`, `sio2man`, `mcman`, `mcserv`, `padman`, `audsrv`, `fileXio`): Julian Uy (uyjulian), sp193, and the ps2dev contributors over the years.
 <!-- testers:begin -->
-* **Testers** (Discord names, most game time first; see [TESTING.md](TESTING.md#testers)): fifthfox. Thank you for the hours on real hardware.
+* **Testers** (Discord names, most game time first; see [TESTING.md](TESTING.md#scoreboard)): fifthfox. Thank you for the hours on real hardware.
 <!-- testers:end -->
 
 Any bugs in this port are ours, not theirs.

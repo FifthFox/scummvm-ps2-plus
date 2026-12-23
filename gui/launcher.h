@@ -53,7 +53,7 @@ public:
 	virtual void handleKeyUp(Common::KeyState state);
 
 protected:
-	EditTextWidget  *_searchWidget;
+	EditTextWidget  *_searchWidget; ///< 0 when the theme searches in a pop-up
 	ListWidget		*_list;
 	ButtonWidget	*_addButton;
 	Widget			*_startButton;
@@ -66,6 +66,8 @@ protected:
 #endif
 	StaticTextWidget	*_searchDesc;
 	ButtonWidget	*_searchClearButton;
+	Widget			*_version;
+	PicButtonWidget	*_searchButton; ///< ScummVMM: opens the search pop-up
 	StringArray		_domains;
 	BrowserDialog	*_browser;
 	SaveLoadChooser	*_loadDialog;
@@ -79,6 +81,14 @@ protected:
 	 * a redraw.
 	 */
 	void updateListing();
+
+	/**
+	 * ScummVMM: the widgets above the game list (logo, version, search).
+	 * Which ones there are depends on the theme.
+	 */
+	void createHeader();
+	void removeHeader();
+	void setSearch(const String &search);
 
 	void updateButtons();
 	void switchButtonsText(ButtonWidget *button, const char *normalText, const char *shiftedText);

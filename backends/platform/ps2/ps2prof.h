@@ -110,6 +110,11 @@ void ps2profReport(void (*print)(const char *fmt, ...));
 void ps2profEvent(const char *fmt, ...);
 #define PS2PROF_EVENT(...) ps2profEvent(__VA_ARGS__)
 
+// The tester's answer to the start-up notice (ps2sysinfoAskConsent). Until
+// there is one, start-up lines wait in RAM and nothing is measured or written;
+// "no" erases them and keeps the log off until the next start.
+void ps2profSetConsent(bool agreed);
+
 #else
 
 #define PS2PROF_SCOPE(bucket) do {} while (0)

@@ -49,6 +49,9 @@
 #include "gui/widgets/tab.h"
 #include "gui/widgets/popup.h"
 #include "gui/ThemeEval.h"
+#ifndef DISABLE_FANCY_THEMES
+#include "gui/scummvmm-logo.h"
+#endif
 
 #include "graphics/cursorman.h"
 
@@ -68,6 +71,8 @@ enum {
 	kSearchCmd = 'SRCH',
 	kListSearchCmd = 'LSSR',
 	kSearchClearCmd = 'SRCL',
+	kSearchPopupCmd = 'SRPU',
+	kSearchOkCmd = 'SROK',
 
 	kCmdGlobalGraphicsOverride = 'OGFX',
 	kCmdGlobalAudioOverride = 'OSFX',
@@ -599,6 +604,139 @@ void EditGameDialog::handleCommand(CommandSender *sender, uint32 cmd, uint32 dat
 
 #pragma mark -
 
+#ifndef DISABLE_FANCY_THEMES
+// ScummVMM: the built-in low resolution theme shows the port's logo between a
+// small version text and a search button. The pictures are compiled in, because
+// that theme has no image files.
+static bool showPortLogo() {
+	return g_gui.xmlEval()->getVar("Globals.ShowPortLogo", 0) == 1;
+}
+
+static const Graphics::PixelFormat kHeaderFormat(2, 5, 6, 5, 0, 11, 5, 0, 0);
+
+static void setPortLogo(GraphicsWidget *widget) {
+	Graphics::Surface logo;
+	logo.create(kPortLogoWidth, kPortLogoHeight, kHeaderFormat);
+	for (int y = 0; y < kPortLogoHeight; ++y)
+		memcpy(logo.getBasePtr(0, y), kPortLogo + y * kPortLogoWidth, kPortLogoWidth * sizeof(uint16));
+	widget->setGfx(&logo); // copies it; converted to the GUI's format when drawn
+	logo.free();
+}
+
+// The magnifying glass: green like the text, red while the list is filtered.
+static void setSearchIcon(PicButtonWidget *button, bool filtered) {
+	enum { kWidth = 10, kHeight = 9 };
+	static const char *const icon[kHeight] = {
+		"  ####    ",
+		" #    #   ",
+		"#      #  ",
+		"#      #  ",
+		"#      #  ",
+		" #    ##  ",
+		"  #### ## ",
+		"       ###",
+		"        ##"
+	};
+	const uint16 color = filtered ? kHeaderFormat.RGBToColor(255, 43, 43) : kHeaderFormat.RGBToColor(32, 160, 32);
+	const uint16 transparent = kHeaderFormat.RGBToColor(255, 0, 255);
+
+	Graphics::Surface gfx;
+	gfx.create(kWidth, kHeight, kHeaderFormat);
+	for (int y = 0; y < kHeight; ++y) {
+		uint16 *row = (uint16 *)gfx.getBasePtr(0, y);
+		for (int x = 0; x < kWidth; ++x)
+			row[x] = icon[y][x] == '#' ? color : transparent;
+	}
+	button->useThemeTransparency(true);
+	button->setGfx(&gfx);
+	gfx.free();
+}
+
+// The version in the tiny font, broken at its first dash ("1.7.0", "PS2-r4")
+// to fit beside the logo.
+class SmallVersionWidget : public Widget {
+public:
+	SmallVersionWidget(GuiObject *boss, const Common::String &name) : Widget(boss, name) {
+		setFlags(WIDGET_ENABLED | WIDGET_CLEARBG);
+		const char *dash = strchr(gScummVMVersion, '-');
+		if (dash) {
+			_lines[0] = Common::String(gScummVMVersion, dash);
+			_lines[1] = dash + 1;
+		} else {
+			_lines[1] = gScummVMVersion;
+		}
+	}
+
+protected:
+	void drawWidget() {
+		const int lineHeight = 8;
+		for (int i = 0; i < 2; ++i) {
+			const int y = _y + _h - (2 - i) * lineHeight;
+			g_gui.theme()->drawText(Common::Rect(_x, y, _x + _w, y + lineHeight), _lines[i], _state,
+			                        Graphics::kTextAlignLeft, ThemeEngine::kTextInversionNone, 0, false,
+			                        ThemeEngine::kFontStyleTooltip);
+		}
+	}
+
+private:
+	Common::String _lines[2];
+};
+#endif
+
+// ScummVMM: the search pop-up. It sits at the top of the screen, so that the
+// PS2's on-screen keyboard, which it opens, has room below.
+class SearchDialog : public Dialog {
+public:
+	SearchDialog(const Common::String &search) : Dialog(40, 6, 240, 54) {
+		_x = (g_system->getOverlayWidth() - _w) / 2;
+		new StaticTextWidget(this, 8, 10, 48, kLineHeight, _("Search:"), Graphics::kTextAlignRight);
+		_edit = new EditTextWidget(this, 62, 9, 168, kLineHeight + 2, search, 0, 0, kSearchOkCmd);
+		new ButtonWidget(this, 62, 32, 72, 14, _("Clear"), _("Show all games"), kSearchClearCmd);
+		new ButtonWidget(this, 158, 32, 72, 14, _("OK"), 0, kSearchOkCmd);
+	}
+
+	const Common::String &getSearch() const { return _edit->getEditString(); }
+
+	void open() {
+		Dialog::open();
+		setFocusWidget(_edit);
+		// The keyboard opens in the half of the screen without the pointer
+		g_system->warpMouse(_x + 62 + 84, _y + 16);
+		g_system->setFeatureState(OSystem::kFeatureVirtualKeyboard, true);
+	}
+
+	void close() {
+		g_system->setFeatureState(OSystem::kFeatureVirtualKeyboard, false);
+		Dialog::close();
+	}
+
+	void handleKeyDown(Common::KeyState state) {
+		if (state.keycode == Common::KEYCODE_ESCAPE) { // leave the search as it was
+			setResult(0);
+			close();
+			return;
+		}
+		Dialog::handleKeyDown(state);
+	}
+
+	void handleCommand(CommandSender *sender, uint32 cmd, uint32 data) {
+		switch (cmd) {
+		case kSearchClearCmd:
+			_edit->setEditString("");
+			// fall through
+		case kSearchOkCmd:
+			setResult(1);
+			close();
+			break;
+		default:
+			Dialog::handleCommand(sender, cmd, data);
+		}
+	}
+
+private:
+	EditTextWidget *_edit;
+};
+
 LauncherDialog::LauncherDialog()
 	: Dialog(0, 0, 320, 200) {
 	_backgroundType = GUI::ThemeEngine::kDialogBackgroundMain;
@@ -608,20 +746,16 @@ LauncherDialog::LauncherDialog()
 	_w = screenW;
 	_h = screenH;
 
+	_searchWidget = 0;
+	_searchDesc = 0;
+	_searchClearButton = 0;
+	_searchButton = 0;
+	_version = 0;
 #ifndef DISABLE_FANCY_THEMES
 	_logo = 0;
-	if (g_gui.xmlEval()->getVar("Globals.ShowLauncherLogo") == 1 && g_gui.theme()->supportsImages()) {
-		_logo = new GraphicsWidget(this, "Launcher.Logo");
-		_logo->useThemeTransparency(true);
-		_logo->setGfx(g_gui.theme()->getImageSurface(ThemeEngine::kImageLogo));
-
-		new StaticTextWidget(this, "Launcher.Version", gScummVMVersionDate);
-	} else
-		new StaticTextWidget(this, "Launcher.Version", gScummVMFullVersion);
-#else
-	// Show ScummVM version
-	new StaticTextWidget(this, "Launcher.Version", gScummVMFullVersion);
+	_searchPic = 0;
 #endif
+	createHeader();
 
 	new ButtonWidget(this, "Launcher.QuitButton", _("~Q~uit"), _("Quit ScummVM"), kQuitCmd);
 	new ButtonWidget(this, "Launcher.AboutButton", _("A~b~out..."), _("About ScummVM"), kAboutCmd);
@@ -648,20 +782,6 @@ LauncherDialog::LauncherDialog()
 		_removeButton =
 		new ButtonWidget(this, "Launcher.RemoveGameButton", _c("~R~emove Game", "lowres"), _("Remove game from the list. The game data files stay intact"), kRemoveGameCmd);
 	}
-
-	// Search box
-	_searchDesc = 0;
-#ifndef DISABLE_FANCY_THEMES
-	_searchPic = 0;
-	if (g_gui.xmlEval()->getVar("Globals.ShowSearchPic") == 1 && g_gui.theme()->supportsImages()) {
-		_searchPic = new GraphicsWidget(this, "Launcher.SearchPic", _("Search in game list"));
-		_searchPic->setGfx(g_gui.theme()->getImageSurface(ThemeEngine::kImageSearch));
-	} else
-#endif
-		_searchDesc = new StaticTextWidget(this, "Launcher.SearchDesc", _("Search:"));
-
-	_searchWidget = new EditTextWidget(this, "Launcher.Search", _search, 0, kSearchCmd);
-	_searchClearButton = addClearButton(this, "Launcher.SearchClearButton", kSearchClearCmd);
 
 	// Add list with game titles
 	_list = new ListWidget(this, "Launcher.GameList", 0, kListSearchCmd);
@@ -784,7 +904,7 @@ void LauncherDialog::updateListing() {
 
 	// Update the filter settings, those are lost when "setList"
 	// is called.
-	_list->setFilter(_searchWidget->getEditString());
+	_list->setFilter(_search);
 }
 
 void LauncherDialog::addGame() {
@@ -1061,9 +1181,13 @@ void LauncherDialog::loadGame(int item) {
 void LauncherDialog::handleKeyDown(Common::KeyState state) {
 	if (state.keycode == Common::KEYCODE_TAB) {
 		// Toggle between the game list and the quick search field.
-		if (getFocusWidget() == _searchWidget) {
+		if (_searchWidget && getFocusWidget() == _searchWidget) {
 			setFocusWidget(_list);
 		} else if (getFocusWidget() == _list) {
+			if (!_searchWidget) {
+				handleCommand(0, kSearchPopupCmd, 0);
+				return;
+			}
 			setFocusWidget(_searchWidget);
 		}
 	}
@@ -1123,12 +1247,19 @@ void LauncherDialog::handleCommand(CommandSender *sender, uint32 cmd, uint32 dat
 		break;
 	case kSearchCmd:
 		// Update the active search filter.
-		_list->setFilter(_searchWidget->getEditString());
+		setSearch(_searchWidget->getEditString());
+		break;
+	case kSearchPopupCmd: {
+		SearchDialog dialog(_search);
+		if (dialog.runModal() == 1)
+			setSearch(dialog.getSearch());
+		updateButtons();
+		}
 		break;
 	case kSearchClearCmd:
 		// Reset the active search filter, thus showing all games again
 		_searchWidget->setEditString("");
-		_list->setFilter("");
+		setSearch("");
 		break;
 	default:
 		Dialog::handleCommand(sender, cmd, data);
@@ -1182,62 +1313,79 @@ void LauncherDialog::switchButtonsText(ButtonWidget *button, const char *normalT
 
 
 
-void LauncherDialog::reflowLayout() {
+void LauncherDialog::createHeader() {
 #ifndef DISABLE_FANCY_THEMES
-	if (g_gui.xmlEval()->getVar("Globals.ShowLauncherLogo") == 1 && g_gui.theme()->supportsImages()) {
-		StaticTextWidget *ver = (StaticTextWidget *)findWidget("Launcher.Version");
-		if (ver) {
-			ver->setAlign(g_gui.xmlEval()->getWidgetTextHAlign("Launcher.Version"));
-			ver->setLabel(gScummVMVersionDate);
-		}
+	if (showPortLogo()) {
+		_version = new SmallVersionWidget(this, "Launcher.SmallVersion");
+		_logo = new GraphicsWidget(this, "Launcher.Logo");
+		setPortLogo(_logo);
+		_searchButton = new PicButtonWidget(this, "Launcher.SearchButton", _("Search in game list"), kSearchPopupCmd);
+		setSearchIcon(_searchButton, !_search.empty());
+		return;
+	}
 
-		if (!_logo)
-			_logo = new GraphicsWidget(this, "Launcher.Logo");
+	if (g_gui.xmlEval()->getVar("Globals.ShowLauncherLogo") == 1 && g_gui.theme()->supportsImages()) {
+		_logo = new GraphicsWidget(this, "Launcher.Logo");
 		_logo->useThemeTransparency(true);
 		_logo->setGfx(g_gui.theme()->getImageSurface(ThemeEngine::kImageLogo));
-	} else {
-		StaticTextWidget *ver = (StaticTextWidget *)findWidget("Launcher.Version");
-		if (ver) {
-			ver->setAlign(g_gui.xmlEval()->getWidgetTextHAlign("Launcher.Version"));
-			ver->setLabel(gScummVMFullVersion);
-		}
 
-		if (_logo) {
-			removeWidget(_logo);
-			_logo->setNext(0);
-			delete _logo;
-			_logo = 0;
-		}
-	}
-
-	if (g_gui.xmlEval()->getVar("Globals.ShowSearchPic") == 1 && g_gui.theme()->supportsImages()) {
-		if (!_searchPic)
-			_searchPic = new GraphicsWidget(this, "Launcher.SearchPic");
-		_searchPic->setGfx(g_gui.theme()->getImageSurface(ThemeEngine::kImageSearch));
-
-		if (_searchDesc) {
-			removeWidget(_searchDesc);
-			_searchDesc->setNext(0);
-			delete _searchDesc;
-			_searchDesc = 0;
-		}
-	} else {
-		if (!_searchDesc)
-			_searchDesc = new StaticTextWidget(this, "Launcher.SearchDesc", _("Search:"));
-
-		if (_searchPic) {
-			removeWidget(_searchPic);
-			_searchPic->setNext(0);
-			delete _searchPic;
-			_searchPic = 0;
-		}
-	}
-
-	removeWidget(_searchClearButton);
-	_searchClearButton->setNext(0);
-	delete _searchClearButton;
-	_searchClearButton = addClearButton(this, "Launcher.SearchClearButton", kSearchClearCmd);
+		_version = new StaticTextWidget(this, "Launcher.Version", gScummVMVersionDate);
+	} else
 #endif
+		_version = new StaticTextWidget(this, "Launcher.Version", gScummVMFullVersion);
+
+#ifndef DISABLE_FANCY_THEMES
+	if (g_gui.xmlEval()->getVar("Globals.ShowSearchPic") == 1 && g_gui.theme()->supportsImages()) {
+		_searchPic = new GraphicsWidget(this, "Launcher.SearchPic", _("Search in game list"));
+		_searchPic->setGfx(g_gui.theme()->getImageSurface(ThemeEngine::kImageSearch));
+	} else
+#endif
+		_searchDesc = new StaticTextWidget(this, "Launcher.SearchDesc", _("Search:"));
+
+	_searchWidget = new EditTextWidget(this, "Launcher.Search", _search, 0, kSearchCmd);
+	_searchClearButton = addClearButton(this, "Launcher.SearchClearButton", kSearchClearCmd);
+}
+
+void LauncherDialog::removeHeader() {
+	Widget *const widgets[] = {
+		_version, _searchWidget, _searchDesc, _searchClearButton, _searchButton,
+#ifndef DISABLE_FANCY_THEMES
+		_logo, _searchPic
+#endif
+	};
+	for (int i = 0; i < ARRAYSIZE(widgets); ++i) {
+		if (!widgets[i])
+			continue;
+		removeWidget(widgets[i]);
+		widgets[i]->setNext(0);
+		delete widgets[i];
+	}
+
+	_version = 0;
+	_searchWidget = 0;
+	_searchDesc = 0;
+	_searchClearButton = 0;
+	_searchButton = 0;
+#ifndef DISABLE_FANCY_THEMES
+	_logo = 0;
+	_searchPic = 0;
+#endif
+}
+
+void LauncherDialog::setSearch(const String &search) {
+	_search = search;
+#ifndef DISABLE_FANCY_THEMES
+	if (_searchButton)
+		setSearchIcon(_searchButton, !_search.empty());
+#endif
+	// Redraws the dialog if the filter has changed
+	_list->setFilter(_search);
+}
+
+void LauncherDialog::reflowLayout() {
+	// The theme may have changed, and with it the widgets it has a place for
+	removeHeader();
+	createHeader();
 
 	_w = g_system->getOverlayWidth();
 	_h = g_system->getOverlayHeight();

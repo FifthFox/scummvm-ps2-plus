@@ -21,7 +21,7 @@
  */
 
 // ScummVMM: machine report for the profiler log (PROFILE=1 builds only).
-// At start-up it writes, as EV lines in PROF-<DEVICE>.TXT, the build, the
+// Once the tester has agreed to the start-up notice, it writes, as EV lines in PROF-<DEVICE>.TXT, the build, the
 // console (model, MechaCon, BIOS, DVD player, CPU and GS revisions), the
 // memory cards and the storage device, so logs from different consoles and
 // devices can be told apart. The IOP side (modules, block devices,
@@ -49,6 +49,7 @@
 #include "common/system.h"
 #include "backends/platform/ps2/asyncfio.h"
 #include "backends/platform/ps2/ps2prof.h"
+#include "gui/message.h"
 
 extern AsyncFio fio;
 
@@ -328,7 +329,7 @@ int ps2sysinfoTemperature(void) {
 	return t;
 }
 
-void ps2sysinfoLogMachine(void) {
+static void logMachine(void) {
 	logBuild();
 	logConsole();
 	logTemperature();
@@ -339,6 +340,47 @@ void ps2sysinfoLogMachine(void) {
 #ifdef PS2PLUS_STORAGE_MMCE
 	logMmce();
 #endif
+}
+
+// Raise this when the log starts to record something new: testers who agreed
+// to the older list are then asked again. Keep the notice, README-release.txt
+// and TESTING.md in step.
+static const char *const kProfNoticeVersion = "1";
+
+void ps2sysinfoAskConsent(void) {
+	// A "yes" is remembered in ScummVM.ini; a "no" is not, so the next start
+	// asks again.
+	const Common::String &app = Common::ConfigManager::kApplicationDomain;
+	bool agreed = ConfMan.get("prof_agreed", app) == kProfNoticeVersion;
+	if (!agreed) {
+		// Two pages, because the launcher screen is 320x200 and MessageDialog
+		// cuts off lines that do not fit.
+		GUI::MessageDialog what(
+			"TEST BUILD: IT CAN KEEP A LOG\n"
+			"The log would record:\n"
+			"Console model, versions, temperature\n"
+			"Memory cards, storage, controller\n"
+			"Games, folders, files, speed, memory\n"
+			"Menu keys, number of button presses\n"
+			"The date, and your tester= name", "Next");
+		if (what.runModal() == GUI::kMessageOK) {
+			GUI::MessageDialog ask(
+				"It leaves out the time of day, console\n"
+				"ID, and drive label and serial number.\n"
+				"The log stays on your device unless\n"
+				"you send it. Full list: README.txt\n"
+				"Without it, games run as normal.\n"
+				"Keep a log?", "Yes", "No");
+			agreed = ask.runModal() == GUI::kMessageOK;
+		}
+		if (agreed) {
+			ConfMan.set("prof_agreed", kProfNoticeVersion, app);
+			ConfMan.flushToDisk();
+		}
+	}
+	ps2profSetConsent(agreed);
+	if (agreed)
+		logMachine();
 }
 
 void ps2sysinfoLogGame(void) {
