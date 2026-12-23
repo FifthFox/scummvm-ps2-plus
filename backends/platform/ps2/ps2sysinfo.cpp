@@ -404,6 +404,12 @@ private:
 // and TESTING.md in step.
 static const char *const kProfNoticeVersion = "1";
 
+static bool s_agreed = false;
+
+Common::String ps2sysinfoTesterLabel(void) {
+	return s_agreed ? "tester: " + ConfMan.get("tester", Common::ConfigManager::kApplicationDomain) : Common::String("log off");
+}
+
 void ps2sysinfoAskConsent(void) {
 	// A "yes" is remembered in ScummVM.ini; a "no" is not, so the next start
 	// asks again.
@@ -444,6 +450,7 @@ void ps2sysinfoAskConsent(void) {
 	}
 	if (save)
 		ConfMan.flushToDisk();
+	s_agreed = agreed;
 	ps2profSetConsent(agreed);
 	if (agreed)
 		logMachine();

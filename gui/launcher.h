@@ -67,6 +67,7 @@ protected:
 	StaticTextWidget	*_searchDesc;
 	ButtonWidget	*_searchClearButton;
 	Widget			*_version;
+	Widget			*_tester; ///< profiler builds only
 	PicButtonWidget	*_searchButton; ///< ScummVMM: opens the search pop-up
 	StringArray		_domains;
 	BrowserDialog	*_browser;

@@ -113,22 +113,27 @@
 
 	<dialog name = 'Launcher' overlays = 'screen'>
 		<layout type = 'vertical' center = 'true' padding = '6, 6, 2, 2' spacing = '6'>
-			<layout type = 'horizontal' spacing = '1' padding = '0, 0, 0, 0'>
-				<widget name = 'SmallVersion'
-						width = '43'
-						height = '33'
+			<layout type = 'vertical' spacing = '0' padding = '0, 0, 0, 0'>
+				<widget name = 'Tester'
+						height = 'kTesterLineHeight'
 				/>
-				<widget name = 'Logo'
-						width = '220'
-						height = '33'
-				/>
-				<space />
-				<layout type = 'vertical' spacing = '1' padding = '0, 0, 0, 0'>
-					<space size = '18' />
-					<widget name = 'SearchButton'
-							width = '18'
-							height = '14'
+				<layout type = 'horizontal' spacing = '1' padding = '0, 0, 0, 0'>
+					<widget name = 'SmallVersion'
+							width = '43'
+							height = '33'
 					/>
+					<widget name = 'Logo'
+							width = '220'
+							height = '33'
+					/>
+					<space />
+					<layout type = 'vertical' spacing = '1' padding = '0, 0, 0, 0'>
+						<space size = '18' />
+						<widget name = 'SearchButton'
+								width = '18'
+								height = '14'
+						/>
+					</layout>
 				</layout>
 			</layout>
 			<widget name = 'GameList'/>

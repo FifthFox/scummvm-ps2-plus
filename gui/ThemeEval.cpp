@@ -37,6 +37,14 @@ void ThemeEval::buildBuiltinVars() {
 	_builtin["kThumbnailWidth"] = kThumbnailWidth;
 	_builtin["kThumbnailHeight"] = kThumbnailHeight1;
 	_builtin["kThumbnailHeight2"] = kThumbnailHeight2;
+
+	// ScummVMM: profiler builds have a line above the launcher's logo for the
+	// tester's name; other builds give that room to the game list.
+#ifdef PS2PLUS_PROFILE
+	_builtin["kTesterLineHeight"] = 8;
+#else
+	_builtin["kTesterLineHeight"] = 0;
+#endif
 }
 
 void ThemeEval::reset() {
