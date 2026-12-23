@@ -124,6 +124,7 @@ void AsyncFio::close(int handle) {
 }
 
 void AsyncFio::checkSync(void) {
+	PS2PROF_BEAT();
 	if (_runningOp) {
 		fileXioWaitAsync(FXIO_WAIT, const_cast<int *>(_runningOp));
 		_runningOp = NULL;

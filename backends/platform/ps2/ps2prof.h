@@ -110,6 +110,16 @@ void ps2profReport(void (*print)(const char *fmt, ...));
 void ps2profEvent(const char *fmt, ...);
 #define PS2PROF_EVENT(...) ps2profEvent(__VA_ARGS__)
 
+// Crash and freeze reports on the TV (ps2freeze.cpp). The main thread counts
+// up g_freezeBeat wherever it shows signs of life.
+extern volatile unsigned int g_freezeBeat;
+#define PS2PROF_BEAT() (g_freezeBeat++)
+void ps2freezeStart(int mainTid);
+void ps2freezeStop(void);
+void ps2freezeCheck(void); // every 2 s, from a thread above all others
+void ps2freezeNote(const char *line);
+void ps2freezeTest(int kind);
+
 // The tester's answer to the start-up notice (ps2sysinfoAskConsent). Until
 // there is one, start-up lines wait in RAM and nothing is measured or written;
 // "no" erases them and keeps the log off until the next start.
@@ -121,6 +131,7 @@ void ps2profSetConsent(bool agreed);
 #define PS2PROF_SCOPE_NOREAD(bucket) do {} while (0)
 #define PS2PROF_COUNT(counter, n) do {} while (0)
 #define PS2PROF_EVENT(...) do {} while (0)
+#define PS2PROF_BEAT() do {} while (0)
 
 #endif
 

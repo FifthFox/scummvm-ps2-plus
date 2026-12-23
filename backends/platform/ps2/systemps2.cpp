@@ -192,6 +192,7 @@ static void watchdogThread(void *) {
 		wdPrintf("\n");
 #ifdef PS2PLUS_PROFILE
 		ps2profReport(profPrintAndLog);
+		ps2freezeCheck();
 #endif
 	}
 }
@@ -323,6 +324,7 @@ void ps2profEvent(const char *fmt, ...) {
 #ifdef PS2PLUS_WATCHDOG
 	wdPrintf("%s", buf);
 #endif
+	ps2freezeNote(buf);
 	profLogAppend(buf);
 	g_profFlushSoon = true; // written at the next frame, not in 30 s
 }
@@ -412,6 +414,7 @@ static void profThread(void *) {
 	for (;;) {
 		WaitSema(g_profSema);
 		ps2profReport(profPrintAndLog);
+		ps2freezeCheck();
 	}
 }
 #endif
@@ -817,6 +820,10 @@ void OSystem_PS2::initTimer(void) {
 	}
 #endif
 
+#ifdef PS2PLUS_PROFILE
+	ps2freezeStart(GetThreadId());
+#endif
+
 	// these semaphores are used for OSystem::delayMillis()
 	threadSema.init_count = 0;
 	threadSema.max_count = 1;
@@ -993,6 +1000,7 @@ void OSystem_PS2::updateScreen(void) {
 	g_wdMain++;
 #endif
 #ifdef PS2PLUS_PROFILE
+	PS2PROF_BEAT();
 	profLogFlush(_bootPath, _bootDevice, false); // outside the timed scope
 #endif
 	PS2PROF_SCOPE(PROF_UPDATE);
@@ -1031,6 +1039,7 @@ void OSystem_PS2::delayMillis(uint msecs) {
 		WaitSema(g_TimerWaitSema);
 	} else {
 #ifdef PS2PLUS_PROFILE
+		PS2PROF_BEAT();
 		profLogFlush(_bootPath, _bootDevice, false); // the launcher may not redraw for a while
 #endif
 		PS2PROF_SCOPE(PROF_IDLE);
@@ -1347,6 +1356,7 @@ void OSystem_PS2::engineDone() {
 void OSystem_PS2::quit(void) {
 	dbg_printf("OSystem_PS2::quit called\n");
 #ifdef PS2PLUS_PROFILE
+	ps2freezeStop();
 	profLogFlush(_bootPath, _bootDevice, true);
 #endif
 	if (_bootDevice == HOST_DEV) {

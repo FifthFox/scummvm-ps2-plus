@@ -97,6 +97,17 @@ movie starts and ends, card changes, clicks; on the `myst` branch), and accept
 `rebel1_debug_start_level=<chapter>` in a game's ScummVM.ini section to start
 *Rebel Assault* at that chapter, which makes PCSX2 timing runs repeatable.
 
+#### Crash and freeze screen (`ps2freeze.cpp`)
+
+Profiler builds show a report on the TV when the program crashes, fails an
+`assert()`, or the main thread shows no sign of life for 15 s: the cause, the
+callers' addresses and the last log events. Ask the tester for a photo and
+look the addresses up with `mips64r5900el-ps2-elf-addr2line -Cfe` in the
+unstripped `<BUILDDIR>/SCUMM.ELF` of that exact build, so keep that file for
+each build handed out. Dev builds try it with `dev_freeze_test=1` to `5` in
+`ScummVM.ini`. PCSX2 lets misaligned and unmapped memory accesses pass, which
+crash a console.
+
 #### Machine report (`ps2sysinfo.*`, `iop/ps2info/`)
 
 A profiler build first shows a notice of what it records

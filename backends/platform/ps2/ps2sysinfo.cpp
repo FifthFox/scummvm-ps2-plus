@@ -452,6 +452,10 @@ void ps2sysinfoAskConsent(void) {
 		ConfMan.flushToDisk();
 	s_agreed = agreed;
 	ps2profSetConsent(agreed);
+#ifdef PS2PLUS_WATCHDOG
+	if (ConfMan.hasKey("dev_freeze_test"))
+		ps2freezeTest(ConfMan.getInt("dev_freeze_test"));
+#endif
 	if (agreed)
 		logMachine();
 }

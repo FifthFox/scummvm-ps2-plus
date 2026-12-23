@@ -347,11 +347,14 @@ Common::StringArray Ps2SaveFileManager::listSavefiles(const Common::String &game
 	if (dir.listMatchingMembers(savefiles, search) > 0) {
 		for (Common::ArchiveMemberList::const_iterator file = savefiles.begin(); file != savefiles.end(); ++file) {
 			if (_mc) { // convert them back in ScummVM names
-				strncpy(temp, (*file)->getName().c_str(), 3);
-				temp[3] = '\0';
-				sprintf(path, "%s.%s", game, temp);
-				results.push_back(path);
-				dbg_printf(" --> found = %s -> %s\n", (*file)->getName().c_str(), path);
+				// ScummVMM: leave out the game's other files. Atlantis keeps a
+				// temporary atlantis.c99, which was listed as slot 99 and
+				// pushed the real saves below 99 empty lines.
+				const Common::String member = (*file)->getName();
+				const Common::String name = Common::String(game) + "." + Common::String(member.c_str(), member.size() - 4);
+				if (name.matchString(pattern, true))
+					results.push_back(name);
+				dbg_printf(" --> found = %s -> %s\n", member.c_str(), name.c_str());
 			}
 			else {
 				results.push_back((*file)->getName());

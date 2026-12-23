@@ -1,0 +1,235 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+
+// ScummVMM: profiler builds put a report on the TV when the program crashes,
+// fails an assert() or stops responding, because the log on the drive cannot be
+// written any more by then. A photo of it is enough to find the place: look the
+// addresses up with mips64r5900el-ps2-elf-addr2line in <BUILDDIR>/SCUMM.ELF.
+
+#define FORBIDDEN_SYMBOL_ALLOW_ALL
+
+#include "common/scummsys.h"
+#include "backends/platform/ps2/ps2prof.h"
+
+#ifdef PS2PLUS_PROFILE
+
+#include <kernel.h>
+#include <debug.h>
+#include <ee_debug.h>
+#include <stdio.h>
+#include <string.h>
+
+extern "C" char _ftext[], _etext[];
+extern volatile uint32 msecCount;
+
+volatile unsigned int g_freezeBeat = 0;
+
+enum { kStuckMs = 15000, kNotes = 7, kMaxThreads = 256 };
+
+static char s_notes[kNotes][78];
+static volatile unsigned int s_noteNext = 0;
+static volatile bool s_active = false, s_shown = false;
+static int s_mainTid = -1;
+
+// --wrap=WaitSema: where each thread last went to sleep
+static struct {
+	unsigned int ra, sp;
+	int sema;
+	bool waiting;
+} s_wait[kMaxThreads];
+
+extern "C" s32 __real_WaitSema(s32 sema);
+extern "C" s32 __wrap_WaitSema(s32 sema) {
+	const int tid = GetThreadId();
+	if (tid < 0 || tid >= kMaxThreads)
+		return __real_WaitSema(sema);
+	s_wait[tid].ra = (unsigned int)__builtin_return_address(0);
+	s_wait[tid].sp = (unsigned int)__builtin_frame_address(0);
+	s_wait[tid].sema = sema;
+	s_wait[tid].waiting = true;
+	const s32 res = __real_WaitSema(sema);
+	s_wait[tid].waiting = false;
+	return res;
+}
+
+void ps2freezeNote(const char *line) {
+	char *note = s_notes[s_noteNext++ % kNotes];
+	strncpy(note, line, sizeof(s_notes[0]) - 1);
+	char *end = strchr(note, '\n');
+	if (end)
+		*end = '\0';
+}
+
+static bool inText(unsigned int a) {
+	return a >= (unsigned int)_ftext + 8 && a < (unsigned int)_etext && !(a & 3);
+}
+
+// Return addresses found on the stack: the callers, newest first, with the odd
+// leftover from an earlier call.
+static void printCallers(unsigned int sp) {
+	if (sp < 0x100000 || sp >= 0x2000000 - 16 || (sp & 3))
+		return;
+	int n = 0;
+	for (unsigned int p = sp; p < sp + 6000 && p < 0x2000000 && n < 24; p += 4) {
+		const unsigned int a = *(unsigned int *)p;
+		if (!inText(a))
+			continue;
+		const unsigned int op = *(unsigned int *)(a - 8);
+		if ((op >> 26) != 3 && (op & 0xFC00003F) != 9) // jal, jalr
+			continue;
+		scr_printf("%08x%s", a, (++n % 8) ? " " : "\n");
+	}
+	scr_printf("\n");
+}
+
+static void beginReport(const char *title) {
+	s_shown = true;
+	s_active = false;
+	ChangeThreadPriority(GetThreadId(), 1); // nothing else gets to run or draw
+	init_scr();
+	scr_printf("\n  ScummVMM %s\n  Please send a photo of this screen.\n\n", title);
+}
+
+static void endReport(void) {
+	scr_printf("\nLast events:\n");
+	for (unsigned int i = 0; i < kNotes; i++) {
+		const char *note = s_notes[(s_noteNext + i) % kNotes];
+		if (*note)
+			scr_printf("%s\n", note);
+	}
+	scr_printf("\nNow %u ms. Switch the console off and on again.\n", msecCount);
+	for (;;)
+		;
+}
+
+// --- Crashes -----------------------------------------------------------------
+
+static EE_RegFrame s_crash;
+static uint8 s_crashStack[16 * 1024] __attribute__((aligned(64)));
+
+static void showCrash(void) {
+	static const char *const causes[16] = {
+		"interrupt", "write to read-only memory", "bad address (read)", "bad address (write)",
+		"misaligned read", "misaligned write", "bus error (code)", "bus error (data)",
+		"syscall", "break", "bad instruction", "coprocessor", "overflow", "trap", "?", "?"
+	};
+	const int tid = GetThreadId();
+	beginReport("CRASHED");
+	scr_printf("%s  addr %08x  pc %08x  ra %08x\n", causes[(s_crash.cause >> 2) & 15], s_crash.badvaddr, s_crash.epc, s_crash.ra[0]);
+	scr_printf("thread %d (main %d)  cause %08x  sp %08x\n", tid, s_mainTid, s_crash.cause, s_crash.sp[0]);
+	scr_printf("a0 %08x a1 %08x a2 %08x a3 %08x v0 %08x\n", s_crash.a0[0], s_crash.a1[0], s_crash.a2[0], s_crash.a3[0], s_crash.v0[0]);
+	scr_printf("s0 %08x s1 %08x s2 %08x s3 %08x s4 %08x\n\n", s_crash.s0[0], s_crash.s1[0], s_crash.s2[0], s_crash.s3[0], s_crash.s4[0]);
+	printCallers(s_crash.sp[0]);
+	endReport();
+}
+
+// Runs inside the exception, where system calls are not allowed: note the
+// registers and return into showCrash() instead of the code that crashed.
+static int crashHandler(EE_RegFrame *frame) {
+	memcpy(&s_crash, frame, sizeof(s_crash));
+	frame->epc = (u32)showCrash;
+	frame->sp[0] = (u32)(s_crashStack + sizeof(s_crashStack) - 64);
+	return 1;
+}
+
+extern "C" void __assert_func(const char *file, int line, const char *func, const char *expr) {
+	if (!s_shown) {
+		beginReport("STOPPED (failed check)");
+		const char *name = strrchr(file, '/');
+		scr_printf("%s:%d  %s\n%s\n\n", name ? name + 1 : file, line, func ? func : "", expr);
+		printCallers((unsigned int)__builtin_frame_address(0));
+		endReport();
+	}
+	for (;;)
+		SleepThread();
+}
+
+// --- Freezes -----------------------------------------------------------------
+
+void ps2freezeStart(int mainTid) {
+	s_mainTid = mainTid;
+	if (ee_dbg_install(1) == 0)
+		for (int cause = 1; cause <= 13; cause++)
+			if (cause != 8 && cause != 9 && cause != 11)
+				ee_dbg_set_level1_handler(cause, crashHandler);
+	s_active = true;
+}
+
+void ps2freezeStop(void) {
+	s_active = false;
+	ee_dbg_remove(1); // or the next program would jump into our memory
+}
+
+void ps2freezeCheck(void) {
+	static unsigned int lastBeat = 0, lastChange = 0;
+	if (!s_active || !g_freezeBeat || lastBeat != g_freezeBeat) {
+		lastBeat = g_freezeBeat;
+		lastChange = msecCount;
+		return;
+	}
+	if (msecCount - lastChange < kStuckMs)
+		return;
+
+	beginReport("STOPPED RESPONDING");
+	scr_printf("stuck for %u s\n", (msecCount - lastChange) / 1000);
+	for (int tid = 0; tid < kMaxThreads; tid++) {
+		ee_thread_status_t st;
+		if (!s_wait[tid].ra || tid == GetThreadId() || ReferThreadStatus(tid, &st) < 0)
+			continue;
+		scr_printf("thread %d%s: state %x wait %u/%u, %s sema %d from %08x\n", tid, tid == s_mainTid ? " (main)" : "",
+		           st.status, st.waitType, st.waitId, s_wait[tid].waiting ? "in" : "after", s_wait[tid].sema, s_wait[tid].ra);
+	}
+	scr_printf("\n");
+	if (s_mainTid >= 0 && s_mainTid < kMaxThreads) {
+		// If it is not asleep it is looping somewhere below its last sleep;
+		// the kernel keeps its registers at the lower end of its stack.
+		if (!s_wait[s_mainTid].waiting) {
+			scr_printf("busy, not asleep:\n");
+			printCallers(s_wait[s_mainTid].sp - 3072);
+			scr_printf("last sleep:\n");
+		}
+		printCallers(s_wait[s_mainTid].sp);
+	}
+	endReport();
+}
+
+#ifdef PS2PLUS_WATCHDOG
+// dev builds: dev_freeze_test=<n> in ScummVM.ini tries the reports out
+void ps2freezeTest(int kind) {
+	switch (kind) {
+	// (PCSX2 lets misaligned and unmapped accesses pass, so use a trap)
+	case 1: __asm__ __volatile__("teq $0, $0"); break;
+	case 2: *(volatile unsigned int *)0x60000000 = 1; break;
+	case 3: __assert_func("dir/test.cpp", 12, "ps2freezeTest", "kind != 3"); break;
+	case 4: for (;;) ; break;                                      // busy loop
+	case 5: {
+		ee_sema_t s;
+		memset(&s, 0, sizeof(s));
+		s.max_count = 1;
+		WaitSema(CreateSema(&s));
+		break;
+	}
+	}
+}
+#endif
+
+#endif // PS2PLUS_PROFILE

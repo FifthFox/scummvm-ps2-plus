@@ -35,6 +35,8 @@ PROF|      consoles that have one), at start-up and every 30 seconds
 PROF|    - games: names, folder paths, files opened and their sizes,
 PROF|      frame rate, file reads, free memory, how many buttons were
 PROF|      pressed every 2 seconds (not which), and menu keys
+PROF|  If it crashes or freezes, wait 20 seconds: a report appears on the TV.
+PROF|  Please send a photo of it with the log.
 PROF|  It does not record the console ID, the i.LINK ID or any GUID. The log
 PROF|  stays on your device until you send it. Its OPL app folder is
 PROF|  SCUMMVM-@DEVICE@-PROF, so it can sit beside the normal build.
