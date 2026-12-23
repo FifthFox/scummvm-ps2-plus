@@ -314,17 +314,17 @@ logged but earn none.
 
 | Tester | Games tested | Runs | Game time | Bug medallions |
 |---|---|---|---|---|
-| fifthfox | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) | 29 | 6 h 17 min | 🏅 × 1 |
+| fifthfox | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) | 35 | 7 h 21 min | 🏅 × 1 |
 
 ```mermaid
 xychart-beta
     title "Top testers by game time (hours)"
     x-axis ["fifthfox"]
-    y-axis "Hours" 0 --> 8
-    bar [6.3]
+    y-axis "Hours" 0 --> 9
+    bar [7.3]
 ```
 
-18 of the runs above come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
+19 of the runs above come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
 
 ### Console temperatures
 
@@ -332,7 +332,7 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 
 | Tester | Console | Runs | At start-up | Peak | Peak during | |
 |---|---|---|---|---|---|---|
-| fifthfox | SCPH-70012 | 7 | 25.2–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
+| fifthfox | SCPH-70012 | 11 | 25.2–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
 
 ### Bug reports
 

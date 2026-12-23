@@ -1012,6 +1012,440 @@
      "The Dig (demo)"
     ]
    ]
+  },
+  {
+   "key": "b847607dde0132084e3bbac32d356dacf0684bb2",
+   "lines": 326,
+   "prefix": "8f8e688969ab9606518e5c4545f1085463c7a591",
+   "tester": "fifthfox",
+   "source": "PROF-mmce-run9-fat39001-foa-ra2-early.TXT",
+   "date": "2026-12-22",
+   "console": "SCPH-39001",
+   "device": "MMCE",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Fate of Atlantis": 4.1,
+    "Rebel Assault II": 3.0
+   }
+  },
+  {
+   "key": "653748a6f8116bed396c4285c5c65e99b4e0bc44",
+   "lines": 336,
+   "prefix": "9fbfc04629bcfe7b9e4de21b57b1b82a77e6b346",
+   "tester": "fifthfox",
+   "source": "PROF-run3-2026-12-20-recovered.TXT",
+   "date": "2026-12-20",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "before r5",
+   "estimated": true,
+   "games": {
+    "game not recorded": 10.6
+   }
+  },
+  {
+   "key": "27998777036eb5cdcc4d9256c122663e855cc3c5",
+   "lines": 512,
+   "prefix": "de0aa65c3510333d89929266a539811ab70c7ae6",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run14-slim-dott-ra1-dig-myst.TXT",
+   "date": "2026-12-24",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Day of the Tentacle": 4.0,
+    "Rebel Assault I": 2.9,
+    "The Dig (demo)": 1.9
+   },
+   "temp_start": 29.2,
+   "temp_peak": [
+    42.8,
+    "",
+    11.6
+   ],
+   "temps": [
+    [
+     1.0,
+     30.3,
+     100,
+     ""
+    ],
+    [
+     2.0,
+     32.0,
+     80,
+     "Day of the Tentacle"
+    ],
+    [
+     3.0,
+     33.6,
+     79,
+     "Day of the Tentacle"
+    ],
+    [
+     4.0,
+     35.0,
+     75,
+     "Day of the Tentacle"
+    ],
+    [
+     5.0,
+     36.3,
+     87,
+     "Day of the Tentacle"
+    ],
+    [
+     6.0,
+     37.5,
+     28,
+     "Rebel Assault I"
+    ],
+    [
+     7.0,
+     38.5,
+     19,
+     "Rebel Assault I"
+    ],
+    [
+     8.0,
+     39.5,
+     21,
+     "Rebel Assault I"
+    ],
+    [
+     9.0,
+     40.4,
+     2,
+     ""
+    ],
+    [
+     10.0,
+     41.2,
+     50,
+     "The Dig (demo)"
+    ],
+    [
+     11.0,
+     42.0,
+     74,
+     "The Dig (demo)"
+    ],
+    [
+     11.6,
+     42.8,
+     2,
+     ""
+    ]
+   ]
+  },
+  {
+   "key": "1b5260c28b68cf85ae1e20ff2e6c4aaa64821816",
+   "lines": 820,
+   "prefix": "f2c2f48fcdd0416950b1f918f526dab8959d6c64",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run14-slim-dott-ra1-dig-myst.TXT",
+   "date": "2026-12-24",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Myst": 14.1
+   },
+   "temp_start": 43.2,
+   "temp_peak": [
+    49.4,
+    "",
+    14.4
+   ],
+   "temps": [
+    [
+     1.0,
+     43.6,
+     46,
+     "Myst"
+    ],
+    [
+     2.0,
+     44.3,
+     28,
+     "Myst"
+    ],
+    [
+     3.0,
+     44.8,
+     4,
+     "Myst"
+    ],
+    [
+     4.0,
+     45.4,
+     6,
+     "Myst"
+    ],
+    [
+     5.0,
+     45.9,
+     47,
+     "Myst"
+    ],
+    [
+     6.0,
+     46.4,
+     56,
+     "Myst"
+    ],
+    [
+     7.0,
+     46.8,
+     87,
+     "Myst"
+    ],
+    [
+     8.0,
+     47.3,
+     43,
+     "Myst"
+    ],
+    [
+     9.0,
+     47.7,
+     3,
+     "Myst"
+    ],
+    [
+     10.0,
+     48.0,
+     3,
+     "Myst"
+    ],
+    [
+     11.0,
+     48.3,
+     42,
+     "Myst"
+    ],
+    [
+     12.0,
+     48.7,
+     3,
+     "Myst"
+    ],
+    [
+     13.0,
+     49.0,
+     100,
+     "Myst"
+    ],
+    [
+     14.0,
+     49.3,
+     9,
+     "Myst"
+    ],
+    [
+     14.4,
+     49.4,
+     2,
+     ""
+    ]
+   ]
+  },
+  {
+   "key": "c634abd7fd9bf274d931f72214b8d815aec21fb3",
+   "lines": 320,
+   "prefix": "46978b457eb9b3a0c94b4738600d7fcbb2431301",
+   "tester": "fifthfox",
+   "source": "PROF-mx4sio-run8-slim-bass-ft-dig.TXT",
+   "date": "2026-12-24",
+   "console": "SCPH-70012",
+   "device": "MX4SIO",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Beneath a Steel Sky": 1.0,
+    "Full Throttle (demo)": 2.8,
+    "The Dig (demo)": 2.5
+   },
+   "temp_start": 52.6,
+   "temp_peak": [
+    53.0,
+    "The Dig (demo)",
+    6.0
+   ],
+   "temps": [
+    [
+     1.0,
+     52.7,
+     28,
+     "Beneath a Steel Sky"
+    ],
+    [
+     2.0,
+     52.7,
+     79,
+     "Full Throttle (demo)"
+    ],
+    [
+     3.0,
+     52.8,
+     8,
+     "Full Throttle (demo)"
+    ],
+    [
+     4.0,
+     52.9,
+     77,
+     "Full Throttle (demo)"
+    ],
+    [
+     5.0,
+     52.9,
+     78,
+     "The Dig (demo)"
+    ],
+    [
+     6.0,
+     53.0,
+     79,
+     "The Dig (demo)"
+    ],
+    [
+     6.7,
+     53.0,
+     2,
+     ""
+    ]
+   ]
+  },
+  {
+   "key": "c64adf692bfe2f8be47a48ac37c8d569e50ecc1d",
+   "lines": 731,
+   "prefix": "701bdfe0dbd02197385dd41d48043d580c608106",
+   "tester": "fifthfox",
+   "source": "PROF-mmce-run10-slim-foa-ra2.TXT",
+   "date": "2026-12-24",
+   "console": "SCPH-70012",
+   "device": "MMCE",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Fate of Atlantis": 13.8,
+    "Rebel Assault II": 2.7
+   },
+   "temp_start": 49.7,
+   "temp_peak": [
+    52.5,
+    "",
+    16.9
+   ],
+   "temps": [
+    [
+     1.0,
+     49.8,
+     79,
+     "Fate of Atlantis"
+    ],
+    [
+     2.0,
+     50.1,
+     79,
+     "Fate of Atlantis"
+    ],
+    [
+     3.0,
+     50.3,
+     79,
+     "Fate of Atlantis"
+    ],
+    [
+     4.0,
+     50.5,
+     82,
+     "Fate of Atlantis"
+    ],
+    [
+     5.0,
+     50.7,
+     76,
+     "Fate of Atlantis"
+    ],
+    [
+     6.0,
+     50.9,
+     83,
+     "Fate of Atlantis"
+    ],
+    [
+     7.0,
+     51.1,
+     90,
+     "Fate of Atlantis"
+    ],
+    [
+     8.0,
+     51.3,
+     80,
+     "Fate of Atlantis"
+    ],
+    [
+     9.0,
+     51.5,
+     75,
+     "Fate of Atlantis"
+    ],
+    [
+     10.0,
+     51.7,
+     76,
+     "Fate of Atlantis"
+    ],
+    [
+     11.0,
+     51.8,
+     83,
+     "Fate of Atlantis"
+    ],
+    [
+     12.0,
+     52.0,
+     80,
+     "Fate of Atlantis"
+    ],
+    [
+     13.0,
+     52.1,
+     81,
+     "Fate of Atlantis"
+    ],
+    [
+     14.0,
+     52.3,
+     2,
+     "Fate of Atlantis"
+    ],
+    [
+     15.0,
+     52.3,
+     23,
+     "Rebel Assault II"
+    ],
+    [
+     16.0,
+     52.4,
+     24,
+     "Rebel Assault II"
+    ],
+    [
+     16.9,
+     52.5,
+     2,
+     ""
+    ]
+   ]
   }
  ],
  "bugs": [
