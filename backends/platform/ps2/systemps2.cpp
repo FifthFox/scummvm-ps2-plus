@@ -634,6 +634,7 @@ OSystem_PS2::OSystem_PS2(const char *elfPath) {
 	_screenChangeCount = 0;
 	_mouseVisible = false;
 	_screen = NULL;
+	_graphicsMode = FILTER_MODE_SMOOTH;
 	_input = NULL;
 	_configFile = NULL;
 
@@ -931,6 +932,7 @@ void OSystem_PS2::initSize(uint width, uint height, const Graphics::PixelFormat 
 	if (!_screenChangeCount) { // first round
 		config();
 		_screen = new Gs2dScreen(width, height);
+		_screen->setFilterMode(_graphicsMode);
 		fillScreen(0);
 	}
 
@@ -1083,22 +1085,36 @@ void OSystem_PS2::unlockScreen(void) {
 	_screen->unlockScreen();
 }
 
-const OSystem::GraphicsMode OSystem_PS2::_graphicsMode = { NULL, NULL, 0 };
+// ScummVMM: the "Graphics mode" option picks how the game picture is enlarged
+// to the TV resolution. The GS does the work (Gs2dScreen::drawGameScreen).
+// The TV mode itself is gfx_mode in the [PlayStation2] section.
+const OSystem::GraphicsMode OSystem_PS2::_graphicsModes[] = {
+	{ "smooth", "Smooth", FILTER_MODE_SMOOTH },
+	{ "sharp",  "Sharp",  FILTER_MODE_SHARP },
+	{ NULL, NULL, 0 }
+};
 
 const OSystem::GraphicsMode *OSystem_PS2::getSupportedGraphicsModes(void) const {
-	return &_graphicsMode;
+	return _graphicsModes;
 }
 
 bool OSystem_PS2::setGraphicsMode(int mode) {
-	return (mode == 0);
+	if (mode < FILTER_MODE_SMOOTH || mode > FILTER_MODE_SHARP)
+		return false;
+	if (mode != _graphicsMode)
+		PS2PROF_EVENT("filter: %s", _graphicsModes[mode].name);
+	_graphicsMode = mode;
+	if (_screen) // else initSize() passes it on
+		_screen->setFilterMode(mode);
+	return true;
 }
 
 int OSystem_PS2::getGraphicsMode(void) const {
-	return 0;
+	return _graphicsMode;
 }
 
 int OSystem_PS2::getDefaultGraphicsMode(void) const {
-	return 0;
+	return FILTER_MODE_SMOOTH;
 }
 
 // ScummVM-PS2+: the on-screen keyboard is the virtual keyboard ScummVM and

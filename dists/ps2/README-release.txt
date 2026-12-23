@@ -75,6 +75,12 @@ CONTROLS
     R1           turns dialogue text on or off
     L2           turns damage on or off, for practice
 
+PICTURE
+  Edit Game > GFX > Graphics mode (tick "Override global graphic settings"):
+    Smooth   soft picture (default)
+    Sharp    crisp pixels with evenly blended edges
+  Options > GFX sets it for every game.
+
 SOURCE CODE
   ScummVMM is free software under the GNU GPL v3 (see COPYING). The
   complete source code for this release is available at:
