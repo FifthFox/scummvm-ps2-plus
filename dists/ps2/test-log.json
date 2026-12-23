@@ -1458,7 +1458,40 @@
    "device": "USB",
    "kind": "engine",
    "status": "fixed",
-   "notes": "Old ScummVM 1.7.0 bug: the list's border was drawn past the bottom of the screen. Reproduced and fixed in PCSX2; console check pending."
+   "notes": "Old ScummVM 1.7.0 bug: the list's border was drawn past the bottom of the screen. Fix confirmed on a slim SCPH-70012, 2026-12-23."
+  },
+  {
+   "id": "B002",
+   "date": "2026-12-22",
+   "tester": "fifthfox",
+   "title": "Console reboots when quitting Myst",
+   "game": "Myst (test build)",
+   "device": "USB",
+   "kind": "port",
+   "status": "fixed",
+   "notes": "Out of memory: the credits music was loaded whole, several times over. Fix confirmed on a slim SCPH-70012, 2026-12-23."
+  },
+  {
+   "id": "B003",
+   "date": "2026-12-23",
+   "tester": "fifthfox",
+   "title": "Second Myst save replaces the first",
+   "game": "Myst (test build)",
+   "device": "USB, memory card saves",
+   "kind": "port",
+   "status": "fixed",
+   "notes": "Numbered saves were never listed, so the first slot always looked free. Fixed in PCSX2; console check pending."
+  },
+  {
+   "id": "B004",
+   "date": "2026-12-23",
+   "tester": "fifthfox",
+   "title": "Myst intro and book movies play in bursts",
+   "game": "Myst (test build)",
+   "device": "USB",
+   "kind": "port",
+   "status": "fixed",
+   "notes": "Sound was decoded half a second at a time, and picture decoding was slow. Fixed in PCSX2; console check pending."
   }
  ]
 }
