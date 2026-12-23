@@ -169,6 +169,9 @@ endif
 ifeq ($(PROFILE),1)
 # frame-timing profiler: one "PROF" line every 2 s (see ps2prof.h)
 DEFINES += -DPS2PLUS_PROFILE
+# crash and freeze reports on screen (ps2freeze.cpp)
+LDFLAGS += -Wl,--wrap=WaitSema
+LIBS += -ldebug -leedebug
 endif
 DEFINES += -DDISABLE_DOSBOX_OPL -DDISABLE_SID -DDISABLE_NES_APU
 ifeq ($(RGB_COLOR),1)

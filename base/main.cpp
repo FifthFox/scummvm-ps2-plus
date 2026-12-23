@@ -134,6 +134,7 @@ static const EnginePlugin *detectPlugin() {
 // TODO: specify the possible return values here
 #if defined(__PLAYSTATION2__) && defined(PS2PLUS_PROFILE)
 void ps2profEvent(const char *fmt, ...); // ScummVMM: backends/platform/ps2/systemps2.cpp
+void ps2sysinfoAskConsent(void); // ScummVMM: backends/platform/ps2/ps2sysinfo.cpp
 #endif
 
 static Common::Error runGame(const EnginePlugin *plugin, OSystem &system, const Common::String &edebuglevels) {
@@ -468,6 +469,11 @@ extern "C" int scummvm_main(int argc, const char * const argv[]) {
 
 	// Now as the event manager is created, setup the keymapper
 	setupKeymapper(system);
+
+#if defined(__PLAYSTATION2__) && defined(PS2PLUS_PROFILE)
+	// ScummVMM: profiler builds log nothing unless the tester agrees
+	ps2sysinfoAskConsent();
+#endif
 
 	// Unless a game was specified, show the launcher dialog
 	if (0 == ConfMan.getActiveDomain())

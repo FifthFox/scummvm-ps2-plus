@@ -21,13 +21,13 @@
  */
 
 // ScummVMM: machine report for the profiler log (PROFILE=1 builds only).
-// At start-up it writes, as EV lines in PROF-<DEVICE>.TXT, the build, the
+// Once the tester has agreed to the start-up notice, it writes, as EV lines in PROF-<DEVICE>.TXT, the build, the
 // console (model, MechaCon, BIOS, DVD player, CPU and GS revisions), the
 // memory cards and the storage device, so logs from different consoles and
-// devices can be told apart. The IOP side (modules, block devices, volume
-// labels, USB IDs) comes from ps2info.irx (iop/ps2info) in BDM builds, and
+// devices can be told apart. The IOP side (modules, block devices,
+// USB IDs) comes from ps2info.irx (iop/ps2info) in BDM builds, and
 // from mmceman's devctl calls in MMCE builds. Unique IDs (console ID, i.LINK
-// ID, GUID) are left out on purpose, so logs are safe to share.
+// ID, GUID, volume serial), volume labels and the time of day are left out on purpose, so logs are safe to share.
 
 #define FORBIDDEN_SYMBOL_ALLOW_ALL
 
@@ -49,6 +49,11 @@
 #include "common/system.h"
 #include "backends/platform/ps2/asyncfio.h"
 #include "backends/platform/ps2/ps2prof.h"
+#include "gui/dialog.h"
+#include "gui/gui-manager.h"
+#include "gui/message.h"
+#include "gui/widget.h"
+#include "gui/widgets/edittext.h"
 
 extern AsyncFio fio;
 
@@ -101,10 +106,10 @@ static const char *regionName(char c) {
 
 static void logBuild(void) {
 	PS2PROF_EVENT("build: %s, %s build, profiler, built %s", gScummVMFullVersion, PS2PLUS_STORAGE_NAME, __DATE__);
-	// The console clock dates the run in the tester log.
+	// The date only: the time of day is nobody's business but the tester's.
 	TimeDate t;
 	g_system->getTimeAndDate(t);
-	PS2PROF_EVENT("date: %04d-%02d-%02d %02d:%02d", t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour, t.tm_min);
+	PS2PROF_EVENT("date: %04d-%02d-%02d", t.tm_year + 1900, t.tm_mon + 1, t.tm_mday);
 	// tester=<name> under [scummvm] in ScummVM.ini names the tester
 	// (a Discord name, or "anonymous"); see TESTING.md.
 	const Common::String tester = ConfMan.get("tester", Common::ConfigManager::kApplicationDomain);
@@ -328,7 +333,7 @@ int ps2sysinfoTemperature(void) {
 	return t;
 }
 
-void ps2sysinfoLogMachine(void) {
+static void logMachine(void) {
 	logBuild();
 	logConsole();
 	logTemperature();
@@ -339,6 +344,120 @@ void ps2sysinfoLogMachine(void) {
 #ifdef PS2PLUS_STORAGE_MMCE
 	logMmce();
 #endif
+}
+
+// Asks for the name shown in the tester list. It sits at the top of the
+// screen, above the on-screen keyboard, which it opens.
+class TesterNameDialog : public GUI::Dialog {
+public:
+	TesterNameDialog() : GUI::Dialog(30, 6, 260, 82) {
+		_x = (g_system->getOverlayWidth() - _w) / 2;
+		new GUI::StaticTextWidget(this, 8, 8, _w - 16, kLineHeight, "Pick a name for the tester list", Graphics::kTextAlignCenter);
+		new GUI::StaticTextWidget(this, 8, 21, _w - 16, kLineHeight, "(Discord name, not your real name)", Graphics::kTextAlignCenter);
+		_edit = new GUI::EditTextWidget(this, 30, 37, 200, kLineHeight + 2, "", 0, 0, kDoneCmd);
+		new GUI::StaticTextWidget(this, 8, 62, 160, kLineHeight, "Leave empty: anonymous", Graphics::kTextAlignCenter);
+		new GUI::ButtonWidget(this, 174, 61, 72, 14, "OK", 0, kDoneCmd);
+	}
+
+	Common::String getName() const {
+		Common::String name = _edit->getEditString();
+		name.trim();
+		while (name.size() > 32)
+			name.deleteLastChar();
+		return name.empty() ? Common::String("anonymous") : name;
+	}
+
+	void open() {
+		GUI::Dialog::open();
+		setFocusWidget(_edit);
+		// The keyboard opens in the half of the screen without the pointer
+		g_system->warpMouse(_x + 130, _y + 44);
+		g_system->setFeatureState(OSystem::kFeatureVirtualKeyboard, true);
+	}
+
+	void close() {
+		g_system->setFeatureState(OSystem::kFeatureVirtualKeyboard, false);
+		GUI::Dialog::close();
+	}
+
+	void handleKeyDown(Common::KeyState state) {
+		if (state.keycode == Common::KEYCODE_ESCAPE)
+			close(); // keeps what was typed, like OK
+		else
+			GUI::Dialog::handleKeyDown(state);
+	}
+
+	void handleCommand(GUI::CommandSender *sender, uint32 cmd, uint32 data) {
+		if (cmd == kDoneCmd)
+			close();
+		else
+			GUI::Dialog::handleCommand(sender, cmd, data);
+	}
+
+private:
+	enum { kDoneCmd = 'TNAM' };
+	GUI::EditTextWidget *_edit;
+};
+
+// Raise this when the log starts to record something new: testers who agreed
+// to the older list are then asked again. Keep the notice, README-release.txt
+// and TESTING.md in step.
+static const char *const kProfNoticeVersion = "1";
+
+static bool s_agreed = false;
+
+Common::String ps2sysinfoTesterLabel(void) {
+	return s_agreed ? "tester: " + ConfMan.get("tester", Common::ConfigManager::kApplicationDomain) : Common::String("log off");
+}
+
+void ps2sysinfoAskConsent(void) {
+	// A "yes" is remembered in ScummVM.ini; a "no" is not, so the next start
+	// asks again.
+	const Common::String &app = Common::ConfigManager::kApplicationDomain;
+	bool agreed = ConfMan.get("prof_agreed", app) == kProfNoticeVersion;
+	bool save = false;
+	if (!agreed) {
+		// Two pages, because the launcher screen is 320x200 and MessageDialog
+		// cuts off lines that do not fit.
+		GUI::MessageDialog what(
+			"TEST BUILD: IT CAN KEEP A LOG\n"
+			"The log would record:\n"
+			"Console model, versions, temperature\n"
+			"Memory cards, storage, controller\n"
+			"Games, folders, files, speed, memory\n"
+			"Menu keys, number of button presses\n"
+			"The date, and a tester name you pick", "Next");
+		if (what.runModal() == GUI::kMessageOK) {
+			GUI::MessageDialog ask(
+				"It leaves out the time of day, console\n"
+				"ID, and drive label and serial number.\n"
+				"The log stays on your device unless\n"
+				"you send it. Full list: README.txt\n"
+				"Without it, games run as normal.\n"
+				"Keep a log?", "Yes", "No");
+			agreed = ask.runModal() == GUI::kMessageOK;
+		}
+		if (agreed) {
+			ConfMan.set("prof_agreed", kProfNoticeVersion, app);
+			save = true;
+		}
+	}
+	if (agreed && ConfMan.get("tester", app).empty()) {
+		TesterNameDialog dialog;
+		dialog.runModal();
+		ConfMan.set("tester", dialog.getName(), app);
+		save = true;
+	}
+	if (save)
+		ConfMan.flushToDisk();
+	s_agreed = agreed;
+	ps2profSetConsent(agreed);
+#ifdef PS2PLUS_WATCHDOG
+	if (ConfMan.hasKey("dev_freeze_test"))
+		ps2freezeTest(ConfMan.getInt("dev_freeze_test"));
+#endif
+	if (agreed)
+		logMachine();
 }
 
 void ps2sysinfoLogGame(void) {

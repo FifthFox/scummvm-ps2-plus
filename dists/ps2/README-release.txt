@@ -1,7 +1,7 @@
 ScummVMM @VERSION@ (@LABEL@ build)
 ==================================================
 
-ScummVMM ("the M is for Modified") is ScummVM 1.7.0 for the PlayStation 2,
+ScummVMM ("M is for Modified") is ScummVM 1.7.0 for the PlayStation 2,
 rebuilt on the current PS2SDK, with Star Wars: Rebel Assault I & II added.
 It includes every engine that was in ScummVM 1.7.0 for PS2, plus the Rebel
 Assault engine.
@@ -14,17 +14,20 @@ This zip contains:
 PROF|PROFILER BUILD (FOR TESTERS)
 PROF|  This build also writes a log, PROF-@DEVICE@.TXT, next to the .elf. It
 PROF|  is meant for testers sending reports; players should use the normal
-PROF|  SCUMM-@DEVICE@.elf, which keeps no log. Read what it records before
-PROF|  you use it, and before you send the log to anyone:
-PROF|    - the date and time from the console clock, and the tester= name
-PROF|      from ScummVM.ini if you set one
+PROF|  SCUMM-@DEVICE@.elf, which keeps no log. At start-up it says what it
+PROF|  records and asks you to agree. Answer No and it keeps no log and asks
+PROF|  again next time; Yes is remembered (prof_agreed= in ScummVM.ini;
+PROF|  delete that line to be asked again). The full list:
+PROF|    - the date (not the time) from the console clock, and the name you pick
+PROF|      for the tester list (it asks once; leave it empty to be
+PROF|      anonymous; tester= in ScummVM.ini changes it)
 PROF|    - console: model number, region, BIOS, MechaCon, DVD player and OSD
 PROF|      versions, CPU and graphics chip revisions
 PROF|    - memory cards: type, formatted or not, free space (not their
 PROF|      contents)
 PROF|    - IOP memory and the IOP drivers loaded
 PROF|    - storage: the USB device's vendor and product IDs, partition table,
-PROF|      file system, size, volume label and volume serial number; for
+PROF|      file system and size (not its label or serial number); for
 PROF|      MMCE, the device's product and firmware, card and channel numbers
 PROF|    - controller type and video mode
 PROF|    - the console's temperature (from the drive controller's sensor, on
@@ -32,6 +35,8 @@ PROF|      consoles that have one), at start-up and every 30 seconds
 PROF|    - games: names, folder paths, files opened and their sizes,
 PROF|      frame rate, file reads, free memory, how many buttons were
 PROF|      pressed every 2 seconds (not which), and menu keys
+PROF|  If it crashes or freezes, wait 20 seconds: a report appears on the TV.
+PROF|  Please send a photo of it with the log.
 PROF|  It does not record the console ID, the i.LINK ID or any GUID. The log
 PROF|  stays on your device until you send it. Its OPL app folder is
 PROF|  SCUMMVM-@DEVICE@-PROF, so it can sit beside the normal build.

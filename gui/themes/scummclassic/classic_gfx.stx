@@ -535,7 +535,12 @@
 		/>
 	</drawdata>
 
+	<!-- ScummVMM: solid, or the launcher's logo shows through (bevelsq only darkens) -->
 	<drawdata id = 'default_bg' cache = 'false'>
+		<drawstep	func = 'square'
+					fill = 'foreground'
+					fg_color = 'black'
+		/>
 		<drawstep	func = 'bevelsq'
 					bevel = '2'
 		/>

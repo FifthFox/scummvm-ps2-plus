@@ -192,6 +192,7 @@ static void watchdogThread(void *) {
 		wdPrintf("\n");
 #ifdef PS2PLUS_PROFILE
 		ps2profReport(profPrintAndLog);
+		ps2freezeCheck();
 #endif
 	}
 }
@@ -218,9 +219,10 @@ static int g_profLogLen = 0;
 static int g_profLogSema = -1;
 static uint32 g_profLastFlush = 0;
 static volatile bool g_profFlushSoon = false; // ScummVMM: an EV line is waiting
+static volatile int g_profConsent = 0; // ScummVMM: 0 = not answered yet, 1 = agreed, -1 = refused
 
 static void profLogAppend(const char *line) {
-	if (g_profLogSema < 0)
+	if (g_profLogSema < 0 || g_profConsent < 0)
 		return;
 	WaitSema(g_profLogSema);
 	int n = strlen(line);
@@ -256,6 +258,8 @@ static void profLogInit(void) {
 // ELF runs from writable media.
 static void profLogFlush(const char *bootPath, int dev, bool force) {
 	static char out[sizeof(g_profLog)];
+	if (g_profConsent <= 0) // the tester has not agreed: write nothing
+		return;
 	if (g_profLogSema < 0 || !(dev == USB_DEV || dev == MMCE_DEV || dev == HD_DEV || dev == HOST_DEV))
 		return;
 	if (!force && !g_profFlushSoon && msecCount - g_profLastFlush < 30000)
@@ -291,7 +295,25 @@ static void profLogFlush(const char *bootPath, int dev, bool force) {
 	fio.close(fd);
 }
 
+void ps2profSetConsent(bool agreed) {
+	if (agreed) {
+		g_profConsent = 1;
+		// The tester log counts time from this line on.
+		ps2profEvent("log: the tester agreed");
+		return;
+	}
+	g_profConsent = -1;
+	if (g_profLogSema < 0)
+		return;
+	WaitSema(g_profLogSema);
+	memset(g_profLog, 0, sizeof(g_profLog));
+	g_profLogLen = 0;
+	SignalSema(g_profLogSema);
+}
+
 void ps2profEvent(const char *fmt, ...) {
+	if (g_profConsent < 0)
+		return;
 	char buf[256];
 	int n = snprintf(buf, sizeof(buf), "EV %u ", msecCount);
 	va_list ap;
@@ -302,6 +324,7 @@ void ps2profEvent(const char *fmt, ...) {
 #ifdef PS2PLUS_WATCHDOG
 	wdPrintf("%s", buf);
 #endif
+	ps2freezeNote(buf);
 	profLogAppend(buf);
 	g_profFlushSoon = true; // written at the next frame, not in 30 s
 }
@@ -312,6 +335,8 @@ static unsigned int profMs100(unsigned long long cycles) {
 }
 
 void ps2profReport(void (*print)(const char *fmt, ...)) {
+	if (g_profConsent <= 0)
+		return;
 	static unsigned long long lastCycles[PROF_BUCKETS];
 	static unsigned int lastCount[PROFC_COUNTERS];
 	static unsigned int lastNow = 0;
@@ -389,6 +414,7 @@ static void profThread(void *) {
 	for (;;) {
 		WaitSema(g_profSema);
 		ps2profReport(profPrintAndLog);
+		ps2freezeCheck();
 	}
 }
 #endif
@@ -798,6 +824,10 @@ void OSystem_PS2::initTimer(void) {
 	}
 #endif
 
+#ifdef PS2PLUS_PROFILE
+	ps2freezeStart(GetThreadId());
+#endif
+
 	// these semaphores are used for OSystem::delayMillis()
 	threadSema.init_count = 0;
 	threadSema.max_count = 1;
@@ -1041,6 +1071,7 @@ void OSystem_PS2::updateScreen(void) {
 	g_wdMain++;
 #endif
 #ifdef PS2PLUS_PROFILE
+	PS2PROF_BEAT();
 	profLogFlush(_bootPath, _bootDevice, false); // outside the timed scope
 #endif
 	PS2PROF_SCOPE(PROF_UPDATE);
@@ -1079,6 +1110,7 @@ void OSystem_PS2::delayMillis(uint msecs) {
 		WaitSema(g_TimerWaitSema);
 	} else {
 #ifdef PS2PLUS_PROFILE
+		PS2PROF_BEAT();
 		profLogFlush(_bootPath, _bootDevice, false); // the launcher may not redraw for a while
 #endif
 		PS2PROF_SCOPE(PROF_IDLE);
@@ -1391,9 +1423,6 @@ static void remapGamePathsToBootDevice(const char *bootPath) {
 
 void OSystem_PS2::initBackend() {
 	PS2PROF_EVENT("boot path %s", _bootPath); // ScummVMM
-#ifdef PS2PLUS_PROFILE
-	ps2sysinfoLogMachine(); // ScummVMM: console, memory cards, storage device
-#endif
 	remapGamePathsToBootDevice(_bootPath);
 	Common::String want = ConfMan.hasKey("exit_elf") ? ConfMan.get("exit_elf") : Common::String(PS2PLUS_EXIT_ELF);
 	strncpy(_exitElf, want.c_str(), sizeof(_exitElf) - 1);
@@ -1414,6 +1443,7 @@ void OSystem_PS2::engineDone() {
 void OSystem_PS2::quit(void) {
 	dbg_printf("OSystem_PS2::quit called\n");
 #ifdef PS2PLUS_PROFILE
+	ps2freezeStop();
 	profLogFlush(_bootPath, _bootDevice, true);
 #endif
 	if (_bootDevice == HOST_DEV) {

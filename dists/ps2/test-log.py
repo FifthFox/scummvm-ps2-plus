@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # ScummVMM tester log: turns PROF-<DEVICE>.TXT files from profiler builds
 # and bug reports into dists/ps2/test-log.json, and writes the generated
-# tester and bug tables into TESTING.md and the tester credits into README.md.
+# scoreboard, open spots and bug tables into TESTING.md and the tester credits into README.md.
 #
-#   test-log.py add-prof FILE... [--tester NAME | --anonymous] [--console MODEL] [--device DEV] [--games "A;B"] [--date YYYY-MM-DD]
-#   test-log.py add-bug --tester NAME --title TEXT --game GAME --device DEV --kind engine|port|game [--status open|fixed|confirmed|wontfix] [--date YYYY-MM-DD] [--notes TEXT]
+#   test-log.py add-prof FILE... [--tester NAME | --anonymous] [--console MODEL] [--device DEV] [--games "A;B"]
+#   test-log.py add-bug --tester NAME --title TEXT --game GAME --device DEV --kind game|engine|original [--status open|fixed|confirmed|wontfix] [--date YYYY-MM-DD] [--notes TEXT]
 #   test-log.py set-bug ID --status STATUS [--kind KIND] [--notes TEXT]
+#   test-log.py reset-bugs      (at a launch: empties the bug list and medals)
 #   test-log.py render
 #   test-log.py show
 #
@@ -19,6 +20,11 @@
 # only its new runs; a run that has grown since (the file was sent mid-
 # session) replaces the shorter copy.
 #
+# The data file is a summary, not a copy of the logs: per run the tester,
+# console, device, build, minutes per game and temperature summary. Dates,
+# times and readings are not kept. The hashes only recognise a file that is
+# sent again.
+#
 # This program is free software; you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by the Free
 # Software Foundation; either version 2 of the License, or (at your option)
@@ -30,7 +36,6 @@ import csv
 import datetime
 import hashlib
 import json
-import math
 import os
 import re
 import sys
@@ -42,8 +47,10 @@ README = os.path.join(ROOT, 'README.md')
 
 IDLE_LIMIT_MS = 10 * 60 * 1000
 ANON = 'Anonymous'
-MEDAL_KINDS = ('engine', 'port')          # bugs in the original game earn none
-MEDAL_STATUSES = ('open', 'confirmed', 'fixed')
+# A fixed bug earns its tester a medal: 'game' if it affected one game,
+# 'engine' if it was in ScummVMM itself and could affect several (menus,
+# saving, picture, sound, storage). 'original' (the game's own bug) earns none.
+MEDALS = {'game': '🎮', 'engine': '⚙️'}
 
 GAMEIDS = {
     'rebel1': 'Rebel Assault I', 'rebel2': 'Rebel Assault II', 'dig': 'The Dig', 'ft': 'Full Throttle',
@@ -119,6 +126,13 @@ def folder_title(path):
     return FOLDERS.get(parts[0].lower(), parts[0])
 
 
+def summarise_temps(points):
+    """[(degrees C, CPU busy % or None)] in time order -> summary."""
+    cpu = [c for t, c in points if c is not None]
+    return {'start': points[0][0], 'end': points[-1][0], 'peak': max(t for t, c in points),
+            'cpu': int(round(sum(cpu) / float(len(cpu)))) if cpu else None}
+
+
 def analyse(lines):
     """Game time per game (ms), tester, date, console, device, build, estimated."""
     info = {'tester': None, 'date': None, 'console': None, 'device': None, 'build': None}
@@ -148,7 +162,9 @@ def analyse(lines):
         if m:
             ms, text = int(m.group(1)), m.group(2)
             events.append((ms, text))
-            if text.startswith('tester: '):
+            if text == 'log: the tester agreed' and not intervals:
+                t = ms  # nothing is measured before the start-up notice is answered
+            elif text.startswith('tester: '):
                 v = text[8:].strip()
                 info['tester'] = None if v == '(not set)' else v
             elif TEMP_EV_RE.match(text):
@@ -230,27 +246,23 @@ def analyse(lines):
             games[title] = games.get(title, 0) + (iv['end'] - iv['start'])
     info['games'] = {k: round(v / 60000.0, 1) for k, v in games.items() if round(v / 60000.0, 1) > 0}
 
-    # Temperature: one sample a minute (the last PROF line of each minute):
-    # [minutes into the run, degrees C, CPU busy %, game or ""]
-    samples, last_min = [], None
+    # Temperature, summarised: the peak of the run, and per game the first and
+    # last reading, the peak and the average CPU load. No samples are kept.
+    temps, peak = {}, None
     for iv in intervals:
         if iv['temp'] is None:
             continue
-        minute = int(iv['end'] // 60000)
         title = ''
         for s0, e0, ti in spans:
             if s0 <= iv['end'] <= e0:
                 title = ti
-        point = [round(iv['end'] / 60000.0, 1), iv['temp'], iv['cpu'], title]
-        if minute == last_min:
-            samples[-1] = point
-        else:
-            samples.append(point)
-            last_min = minute
-    if samples:
-        info['temps'] = samples
-        peak = max(samples, key=lambda x: x[1])
-        info['temp_peak'] = [peak[1], peak[3], peak[0]]
+        if peak is None or iv['temp'] > peak[0]:
+            peak = [iv['temp'], title, round(iv['end'] / 60000.0, 1)]
+        if title:
+            temps.setdefault(title, []).append((iv['temp'], iv['cpu']))
+    if peak:
+        info['temp_peak'] = peak
+        info['temps'] = {k: summarise_temps(v) for k, v in temps.items()}
     info['estimated'] = estimated
     return info
 
@@ -264,7 +276,6 @@ def cmd_add_prof(db, args):
     for path in args.files:
         with open(path, errors='replace') as f:
             runs = split_runs(f.read())
-        mtime = datetime.date.fromtimestamp(os.path.getmtime(path)).isoformat()
         added = replaced = same = 0
         infos = [analyse(lines) for lines in runs]
         # Runs from before the tester= setting take the name used in the
@@ -288,7 +299,6 @@ def cmd_add_prof(db, args):
             rec = {
                 'key': key, 'lines': len(lines), 'prefix': hashlib.sha1('\n'.join(lines[:20]).encode()).hexdigest(),
                 'tester': tester, 'source': os.path.basename(path),
-                'date': args.date or info['date'] or mtime,
                 'console': args.console or info['console'] or 'unknown',
                 'device': args.device or info['device'] or device_from_name(path) or 'unknown',
                 'build': info['build'] or 'before r5', 'estimated': info['estimated'], 'games': games,
@@ -318,7 +328,7 @@ def cmd_add_prof(db, args):
 
 
 def next_bug_id(db):
-    n = max([int(b['id'][1:]) for b in db['bugs']] + [0]) + 1
+    n = max([int(b['id'][1:]) for b in db['bugs'] + db.get('old_bugs', [])] + [0]) + 1
     return 'B%03d' % n
 
 
@@ -343,25 +353,52 @@ def cmd_set_bug(db, args):
     sys.exit('no bug %s' % args.id)
 
 
+def cmd_reset_bugs(db, args):
+    """For a launch: start the public list and the medals from zero. The old
+    reports stay in the data file, uncounted; bug numbers carry on."""
+    n = len(db['bugs'])
+    db.setdefault('old_bugs', []).extend(db['bugs'])
+    db['bugs'] = []
+    print('%d bug reports set aside; run "render" to update the pages' % n)
+
+
 def medal(b):
-    return b['kind'] in MEDAL_KINDS and b['status'] in MEDAL_STATUSES
+    return b['kind'] in MEDALS and b['status'] == 'fixed'
 
 
 def totals(db):
     t = {}
+
+    def entry(name):
+        return t.setdefault(name, {'minutes': 0, 'runs': 0, 'games': set(), 'dates': [],
+                                   'medals': {k: 0 for k in MEDALS}})
     for r in db['runs']:
         mins = sum(r['games'].values())
         if mins <= 0:
             continue
-        e = t.setdefault(r['tester'], {'minutes': 0, 'runs': 0, 'games': set(), 'medals': 0})
+        e = entry(r['tester'])
         e['minutes'] += mins
         e['runs'] += 1
         e['games'].update(g for g in r['games'] if g != UNRECORDED)
     for b in db['bugs']:
         if medal(b) and b['tester'] != ANON:
-            e = t.setdefault(b['tester'], {'minutes': 0, 'runs': 0, 'games': set(), 'medals': 0})
-            e['medals'] += 1
+            e = entry(b['tester'])
+            e['medals'][b['kind']] += 1
+            e['dates'].append(b['date'])
     return t
+
+
+def date_range(dates):
+    """['2026-12-22', '2026-12-23'] -> 'Dec 22–23, 2026'"""
+    if not dates:
+        return '—'
+    a, b = (datetime.date.fromisoformat(d) for d in (min(dates), max(dates)))
+    day = lambda d: '%s %d' % (d.strftime('%b'), d.day)
+    if a == b:
+        return '%s, %d' % (day(a), a.year)
+    if a.year != b.year:
+        return '%s, %d – %s, %d' % (day(a), a.year, day(b), b.year)
+    return '%s–%s, %d' % (day(a), b.day if a.month == b.month else day(b), a.year)
 
 
 def hm(minutes):
@@ -369,42 +406,66 @@ def hm(minutes):
     return '%d h %02d min' % (m // 60, m % 60)
 
 
-def render_testing(db):
+GENERATED = '<!-- Generated by dists/ps2/test-log.py from dists/ps2/test-log.json: do not edit by hand. -->'
+
+
+def render_scoreboard(db):
     t = totals(db)
-    named = sorted((k for k in t if k != ANON), key=lambda k: (-t[k]['minutes'], k.lower()))
+    named = sorted((k for k in t if k != ANON),
+                   key=lambda k: (-sum(t[k]['medals'].values()), -t[k]['minutes'], k.lower()))
     rows = named + ([ANON] if ANON in t else [])
-    out = []
-    out.append('<!-- Generated by dists/ps2/test-log.py from dists/ps2/test-log.json: do not edit by hand. -->')
-    out.append('')
-    out.append('| Tester | Games tested | Runs | Game time | Bug medallions |')
-    out.append('|---|---|---|---|---|')
+    out = [GENERATED, '']
+    out.append('| Tester | 🎮 Game fixes | ⚙️ Engine fixes | Bugs reported | Game time | Games tested |')
+    out.append('|---|---|---|---|---|---|')
     for k in rows:
         e = t[k]
-        games = ', '.join(sorted(e['games'])) or '—'
-        medals = ('🏅 × %d' % e['medals']) if e['medals'] else '—'
-        out.append('| %s | %s | %d | %s | %s |' % (k, games, e['runs'], hm(e['minutes']), medals))
+        count = [str(e['medals'][m]) if e['medals'][m] else '—' for m in ('game', 'engine')]
+        out.append('| **%s** | %s | %s | %s | %s | %s |' % (
+            k, count[0], count[1], date_range(e['dates']), hm(e['minutes']), ', '.join(sorted(e['games'])) or '—'))
     if not rows:
-        out.append('| — | — | 0 | 0 h 00 min | — |')
-    top = named[:10]
-    if top:
-        hours = [round(t[k]['minutes'] / 60.0, 1) for k in top]
-        ymax = max(1, int(math.ceil(max(hours) * 1.15)))
-        out.append('')
-        out.append('```mermaid')
-        out.append('xychart-beta')
-        out.append('    title "Top testers by game time (hours)"')
-        out.append('    x-axis [%s]' % ', '.join('"%s"' % k.replace('"', "'") for k in top))
-        out.append('    y-axis "Hours" 0 --> %d' % ymax)
-        out.append('    bar [%s]' % ', '.join(str(h) for h in hours))
-        out.append('```')
-    est = sum(1 for r in db['runs'] if r['estimated'] and sum(r['games'].values()) > 0)
-    if est:
-        out.append('')
-        out.append('%d of the runs above come from logs made before r5, which had no game start/end or '
-                   'button-press markers; their game time is estimated from game activity.' % est)
-    out.append('')
-    out.append('### Console temperatures')
-    out.append('')
+        out.append('| — | — | — | — | 0 h 00 min | — |')
+    return '\n'.join(out)
+
+
+def render_open_spots():
+    """Phase 1 engines without a result yet, read from the table in TESTING.md."""
+    with open(TESTING) as f:
+        s = f.read()
+    i = s.find('## Phase 1')
+    s = s[i:s.find('\n### ', i)]
+    free, demo, other = [], [], []
+    for line in s.splitlines():
+        c = [x.strip() for x in line.strip().strip('|').split('|')]
+        if len(c) != 6 or c[4] != '—':
+            continue
+        name = '%s (%s)' % (c[0].replace('*', ''), re.sub(r' \([^()]*\)', '', c[1]))
+        (free if 'freeware' in c[2] or 'fan games' in c[2] else demo if c[2] != '—' else other).append(name)
+    out = [GENERATED, '']
+    for title, names in (('Free full games', free), ('Free demos', demo), ('Needs your own copy', other)):
+        if names:
+            out.append('* **%s:** %s' % (title, '; '.join(names)))
+    return '\n'.join(out)
+
+
+def render_details(db):
+    out = [GENERATED, '', '### Bug reports', '']
+    out.append('| Tester | Reported | Fixed | Open | Dates | Found in |')
+    out.append('|---|---|---|---|---|---|')
+    by = {}
+    for b in db['bugs']:
+        by.setdefault(b['tester'], []).append(b)
+    for k, bugs in sorted(by.items(), key=lambda kv: (-len(kv[1]), kv[0].lower())):
+        fixed = sum(1 for b in bugs if b['status'] == 'fixed')
+        still = sum(1 for b in bugs if b['status'] in ('open', 'confirmed'))
+        where = {}
+        for b in bugs:
+            where[b['game']] = where.get(b['game'], 0) + 1
+        out.append('| %s | %d | %d | %d | %s | %s |' % (
+            k, len(bugs), fixed, still, date_range([b['date'] for b in bugs]),
+            ', '.join('%s: %d' % kv for kv in sorted(where.items(), key=lambda kv: (-kv[1], kv[0])))))
+    if not by:
+        out.append('| — | 0 | 0 | 0 | — | none reported yet |')
+    out += ['', '### Console temperatures', '']
     out.append('From the MechaCon\'s temperature sensor, on consoles that have one (r5 on). It is the '
                'sensor the drive controller reads (where it sits varies by model), not one on the CPU or '
                'graphics chip, so it shows how warm the console gets inside rather than chip temperatures.')
@@ -423,21 +484,12 @@ def render_testing(db):
             tester, console, e['runs'], st, pk, game or 'launcher', minute, flag))
     if not trows:
         out.append('| — | — | 0 | — | — | no readings yet | |')
-    out.append('')
-    out.append('### Bug reports')
-    out.append('')
-    out.append('🏅 = a medallion for a confirmed bug in ScummVMM (engine or PS2 port). Bugs in the original '
-               'game are logged but earn none.')
-    out.append('')
-    out.append('| # | Date | Tester | Game | Device | Bug | Kind | Status | |')
-    out.append('|---|---|---|---|---|---|---|---|---|')
-    for b in db['bugs']:
-        out.append('| %s | %s | %s | %s | %s | %s | %s | %s | %s |' % (
-            b['id'], b['date'], b['tester'], b['game'], b['device'], b['title'].replace('|', '/'),
-            {'engine': 'engine', 'port': 'PS2 port', 'game': 'original game'}.get(b['kind'], b['kind']),
-            b['status'], '🏅' if medal(b) else ''))
-    if not db['bugs']:
-        out.append('| — | | | | | none reported yet | | | |')
+    est = sum(1 for r in db['runs'] if r['estimated'] and sum(r['games'].values()) > 0)
+    if est:
+        out.append('')
+        out.append('**Game time:** %d of %d runs come from logs made before r5, which had no game start/end or '
+                   'button-press markers; their game time is estimated from game activity.' % (
+                       est, sum(e['runs'] for e in totals(db).values())))
     return '\n'.join(out)
 
 
@@ -457,21 +509,21 @@ def temp_rows(db):
 
 
 def cmd_temps(db, args):
-    """Temperature samples as CSV, to plot against CPU load or play time."""
+    """Temperature summaries as CSV, one row per run and game."""
     w = csv.writer(open(args.csv, 'w', newline='') if args.csv else sys.stdout)
-    w.writerow(['tester', 'console', 'device', 'date', 'source', 'minute', 'temp_c', 'cpu_busy_pct', 'game'])
+    w.writerow(['tester', 'console', 'device', 'source', 'game', 'minutes', 'start_c', 'end_c', 'peak_c', 'cpu_busy_pct'])
     n = 0
     for r in db['runs']:
         if args.tester and r['tester'].lower() != args.tester.lower():
             continue
         if args.console and r['console'] != args.console:
             continue
-        for minute, temp, cpu, game in r.get('temps', []):
-            w.writerow([r['tester'], r['console'], r['device'], r['date'], r['source'], minute, temp,
-                        '' if cpu is None else cpu, game])
+        for game, e in r.get('temps', {}).items():
+            w.writerow([r['tester'], r['console'], r['device'], r['source'], game, r['games'].get(game, 0),
+                        e['start'], e['end'], e['peak'], '' if e['cpu'] is None else e['cpu']])
             n += 1
     if args.csv:
-        print('%s: %d samples' % (args.csv, n))
+        print('%s: %d rows' % (args.csv, n))
 
 
 def cmd_set_temp_warn(db, args):
@@ -483,7 +535,7 @@ def render_readme(db):
     t = totals(db)
     named = sorted((k for k in t if k != ANON), key=lambda k: (-t[k]['minutes'], k.lower()))
     names = ', '.join(named) if named else 'none yet'
-    return ('* **Testers** (Discord names, most game time first; see [TESTING.md](TESTING.md#testers)): %s. '
+    return ('* **Testers** (Discord names, most game time first; see [TESTING.md](TESTING.md#scoreboard)): %s. '
             'Thank you for the hours on real hardware.' % names)
 
 
@@ -499,20 +551,23 @@ def replace_between(path, begin, end, body):
 
 
 def cmd_render(db, args):
-    replace_between(TESTING, '<!-- tester-log:begin -->', '<!-- tester-log:end -->', render_testing(db))
+    for name, body in (('scoreboard', render_scoreboard(db)), ('open-spots', render_open_spots()),
+                       ('details', render_details(db))):
+        replace_between(TESTING, '<!-- %s:begin -->' % name, '<!-- %s:end -->' % name, body)
     replace_between(README, '<!-- testers:begin -->', '<!-- testers:end -->', render_readme(db))
     print('updated TESTING.md and README.md')
 
 
 def cmd_show(db, args):
     for r in db['runs']:
-        print('%s %-10s %-8s %-12s %s %s%s%s' % (r['date'], r['tester'], r['device'], r['console'], r['source'],
+        print('%-10s %-8s %-12s %s %s%s%s' % (r['tester'], r['device'], r['console'], r['source'],
                                               ', '.join('%s %.1f min' % kv for kv in r['games'].items()) or '-',
                                               ' (estimated)' if r['estimated'] else '',
                                               ' | temp start %s, peak %.1f C' % (r.get('temp_start'), r['temp_peak'][0])
                                               if 'temp_peak' in r else ''))
     for k, e in sorted(totals(db).items(), key=lambda kv: -kv[1]['minutes']):
-        print('%-12s %s, %d runs, %d medals' % (k, hm(e['minutes']), e['runs'], e['medals']))
+        print('%-12s %s, %d runs, %d game and %d engine medals' % (k, hm(e['minutes']), e['runs'], e['medals']['game'],
+                                                                         e['medals']['engine']))
 
 
 def main():
@@ -527,24 +582,24 @@ def main():
     p.add_argument('--console')
     p.add_argument('--device')
     p.add_argument('--games', help='games for logs that name none, separated by ";"')
-    p.add_argument('--date')
     p = sub.add_parser('add-bug')
     p.add_argument('--tester', required=True)
     p.add_argument('--title', required=True)
     p.add_argument('--game', required=True)
     p.add_argument('--device', required=True)
-    p.add_argument('--kind', required=True, choices=['engine', 'port', 'game'])
+    p.add_argument('--kind', required=True, choices=['game', 'engine', 'original'])
     p.add_argument('--status', default='open', choices=['open', 'confirmed', 'fixed', 'wontfix', 'duplicate', 'not a bug'])
     p.add_argument('--date')
     p.add_argument('--notes')
     p = sub.add_parser('set-bug')
     p.add_argument('id')
     p.add_argument('--status', required=True, choices=['open', 'confirmed', 'fixed', 'wontfix', 'duplicate', 'not a bug'])
-    p.add_argument('--kind', choices=['engine', 'port', 'game'])
+    p.add_argument('--kind', choices=['game', 'engine', 'original'])
     p.add_argument('--notes')
+    sub.add_parser('reset-bugs', help='for a launch: empty the bug list and medals, setting old reports aside')
     sub.add_parser('render')
     sub.add_parser('show')
-    p = sub.add_parser('temps', help='temperature samples as CSV')
+    p = sub.add_parser('temps', help='temperature summaries as CSV')
     p.add_argument('--tester')
     p.add_argument('--console')
     p.add_argument('--csv', help='write to this file instead of the screen')
@@ -557,10 +612,10 @@ def main():
     if args.db:
         DATA = args.db
     db = load()
-    {'add-prof': cmd_add_prof, 'add-bug': cmd_add_bug, 'set-bug': cmd_set_bug,
+    {'add-prof': cmd_add_prof, 'add-bug': cmd_add_bug, 'set-bug': cmd_set_bug, 'reset-bugs': cmd_reset_bugs,
      'render': cmd_render, 'show': cmd_show, 'temps': cmd_temps,
      'set-temp-warn': cmd_set_temp_warn}[args.cmd](db, args)
-    if args.cmd in ('add-prof', 'add-bug', 'set-bug', 'set-temp-warn'):
+    if args.cmd in ('add-prof', 'add-bug', 'set-bug', 'reset-bugs', 'set-temp-warn'):
         save(db)
 
 

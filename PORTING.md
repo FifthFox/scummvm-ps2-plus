@@ -97,9 +97,28 @@ movie starts and ends, card changes, clicks; on the `myst` branch), and accept
 `rebel1_debug_start_level=<chapter>` in a game's ScummVM.ini section to start
 *Rebel Assault* at that chapter, which makes PCSX2 timing runs repeatable.
 
+#### Crash and freeze screen (`ps2freeze.cpp`)
+
+Profiler builds show a report on the TV when the program crashes, fails an
+`assert()`, or the main thread shows no sign of life for 15 s: the cause, the
+callers' addresses and the last log events. Ask the tester for a photo and
+look the addresses up with `mips64r5900el-ps2-elf-addr2line -Cfe` in the
+unstripped `<BUILDDIR>/SCUMM.ELF` of that exact build, so keep that file for
+each build handed out. Dev builds try it with `dev_freeze_test=1` to `5` in
+`ScummVM.ini`. PCSX2 lets misaligned and unmapped memory accesses pass, which
+crash a console.
+
 #### Machine report (`ps2sysinfo.*`, `iop/ps2info/`)
 
-Each run of a profiler build starts with `EV` lines that describe the
+A profiler build first shows a notice of what it records
+(`ps2sysinfoAskConsent()`). Until the tester agrees, nothing is measured or
+written; "no" keeps the log off for that run. "Yes" is saved as
+`prof_agreed=1` in `ScummVM.ini` (set it by hand for unattended test runs).
+If there is no `tester=` name yet, it then asks for one (empty: `anonymous`).
+Raise `kProfNoticeVersion` when the log records something new, so testers are
+asked again.
+
+After that, each run starts with `EV` lines that describe the
 machine, so logs from different consoles and devices can be told apart:
 
 * `build:` version, device build, build date; `date:` the console clock;
@@ -133,7 +152,7 @@ machine, so logs from different consoles and devices can be told apart:
   `backends/platform/ps2/iop/ps2info/` by `Makefile.ps2`. It registers a
   `ps2info:` file device; opening it builds a text report with free IOP RAM,
   every loaded IOP module and its version, each block device (size, MBR or
-  GPT, partition type, FAT32/exFAT, cluster size, volume serial and label,
+  GPT, partition type, FAT32/exFAT, cluster size,
   read straight from the boot sector and root directory) and, in USB builds,
   each USB device's vendor:product ID. Notes for IOP code here: format with
   `prnt()` (`vsprintf` is missing from older BIOS sysclib, and `prnt` also
