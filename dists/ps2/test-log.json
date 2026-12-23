@@ -6,7 +6,6 @@
    "prefix": "7b5e2ae13e56b08e0b7176ace88be872b95ebc8c",
    "tester": "fifthfox",
    "source": "PROF-run1-cache64.TXT",
-   "date": "2026-12-20",
    "console": "SCPH-70012",
    "device": "USB",
    "build": "before r5",
@@ -21,7 +20,6 @@
    "prefix": "e0383e572750ec35d871cd2d922585133feacd05",
    "tester": "fifthfox",
    "source": "PROF-run2-cache512.TXT",
-   "date": "2026-12-20",
    "console": "SCPH-70012",
    "device": "USB",
    "build": "before r5",
@@ -36,7 +34,6 @@
    "prefix": "050e2899c1deeae9ee9b70ccdb74c17c2b5ce7b8",
    "tester": "fifthfox",
    "source": "PROF-run4-pad.TXT",
-   "date": "2026-12-21",
    "console": "SCPH-70012",
    "device": "USB",
    "build": "before r5",
@@ -51,7 +48,6 @@
    "prefix": "252edd6a321b063b84997c8091bdb2f33c5226a9",
    "tester": "fifthfox",
    "source": "PROF-run5-ra2.TXT",
-   "date": "2026-12-21",
    "console": "SCPH-70012",
    "device": "USB",
    "build": "before r5",
@@ -66,7 +62,6 @@
    "prefix": "8acb01fdb2cd803b59897b442e7f71137eaec6b4",
    "tester": "fifthfox",
    "source": "PROF-mmce-run1-overwritten.TXT",
-   "date": "2026-12-20",
    "console": "SCPH-70012",
    "device": "MMCE",
    "build": "before r5",
@@ -79,7 +74,6 @@
    "prefix": "ca0b2a2c28a569cb6ada594aad31da780bd84634",
    "tester": "fifthfox",
    "source": "PROF-mmce-run2-fate.TXT",
-   "date": "2026-12-20",
    "console": "SCPH-70012",
    "device": "MMCE",
    "build": "before r5",
@@ -94,7 +88,6 @@
    "prefix": "3310621e5299b300e17f6e94c54ab064b9e2f7c3",
    "tester": "fifthfox",
    "source": "PROF-mmce-run3-ra2.TXT",
-   "date": "2026-12-20",
    "console": "SCPH-70012",
    "device": "MMCE",
    "build": "before r5",
@@ -109,7 +102,6 @@
    "prefix": "c27827235dde3f7b259bc4d5b542e726515f972f",
    "tester": "fifthfox",
    "source": "PROF-mmce-run5-foa-ra2.TXT",
-   "date": "2026-12-22",
    "console": "SCPH-70012",
    "device": "MMCE",
    "build": "before r5",
@@ -125,7 +117,6 @@
    "prefix": "e057ae7af8b426f6a26cf83ac60ceb791bdcaa25",
    "tester": "fifthfox",
    "source": "PROF-mmce-run6-foa-ra2-full.TXT",
-   "date": "2026-12-22",
    "console": "SCPH-70012",
    "device": "MMCE",
    "build": "before r5",
@@ -141,7 +132,6 @@
    "prefix": "d60261bbe6c4519fe169d94f511ac03e2591ad85",
    "tester": "fifthfox",
    "source": "PROF-mx4sio-run1-bass-ft.TXT",
-   "date": "2026-12-20",
    "console": "SCPH-70012",
    "device": "MX4SIO",
    "build": "before r5",
@@ -157,7 +147,6 @@
    "prefix": "d2bb5972493e3e3aab15eb9421eab18c41b17cf8",
    "tester": "fifthfox",
    "source": "PROF-mx4sio-run1-bass-ft.TXT",
-   "date": "2026-12-20",
    "console": "SCPH-70012",
    "device": "MX4SIO",
    "build": "before r5",
@@ -173,7 +162,6 @@
    "prefix": "472482fb347bb47bce9f3d92f8c59dd23352ad91",
    "tester": "fifthfox",
    "source": "PROF-mx4sio-run2-ft-start.TXT",
-   "date": "2026-12-22",
    "console": "SCPH-70012",
    "device": "MX4SIO",
    "build": "before r5",
@@ -188,7 +176,6 @@
    "prefix": "164eef809809bed1e55b0a176f9c79ab9d581b6b",
    "tester": "fifthfox",
    "source": "PROF-mx4sio-run3-ft-start.TXT",
-   "date": "2026-12-22",
    "console": "SCPH-70012",
    "device": "MX4SIO",
    "build": "before r5",
@@ -203,7 +190,6 @@
    "prefix": "503a803896ff9f0b9ee056b2b2c8038813914b81",
    "tester": "fifthfox",
    "source": "PROF-mx4sio-run4-ft-bass.TXT",
-   "date": "2026-12-22",
    "console": "SCPH-70012",
    "device": "MX4SIO",
    "build": "before r5",
@@ -219,7 +205,6 @@
    "prefix": "ad7ce86d8619ad854b8894dfd2cb8810ab0247fe",
    "tester": "fifthfox",
    "source": "PROF-mx4sio-run5-dig-ft-bass-r4.TXT",
-   "date": "2026-12-23",
    "console": "SCPH-70012",
    "device": "MX4SIO",
    "build": "before r5",
@@ -234,7 +219,6 @@
    "prefix": "650a878aaf4ac2a8b52f6c81ae4f47689e9b6ec7",
    "tester": "fifthfox",
    "source": "PROF-mx4sio-run5-dig-ft-bass-r4.TXT",
-   "date": "2026-12-23",
    "console": "SCPH-70012",
    "device": "MX4SIO",
    "build": "before r5",
@@ -249,7 +233,6 @@
    "prefix": "88f6388d3f760afec6f54d8aceffb344c8a45a1e",
    "tester": "fifthfox",
    "source": "PROF-mx4sio-run5-dig-ft-bass-r4.TXT",
-   "date": "2026-12-23",
    "console": "SCPH-70012",
    "device": "MX4SIO",
    "build": "before r5",
@@ -266,7 +249,6 @@
    "prefix": "5409302c70347a44d933371d4f421cfeb66b228e",
    "tester": "fifthfox",
    "source": "PROF-usb-run7-digdemo.TXT",
-   "date": "2026-12-22",
    "console": "SCPH-70012",
    "device": "USB",
    "build": "before r5",
@@ -281,7 +263,6 @@
    "prefix": "6d5ab003cf7ed9d52260ee6abd93d44170d3707c",
    "tester": "fifthfox",
    "source": "PROF-usb-run8-ra1-r4.TXT",
-   "date": "2026-12-23",
    "console": "SCPH-70012",
    "device": "USB",
    "build": "before r5",
@@ -297,7 +278,6 @@
    "prefix": "49dd6975552485ef4f2c1c4ed09c7e32bc5a673f",
    "tester": "fifthfox",
    "source": "PROF-mx4sio-run6-bass-ft-dig-temp.TXT",
-   "date": "2026-12-23",
    "console": "SCPH-70012",
    "device": "MX4SIO",
    "build": "ScummVMM 1.7.0-PS2-r4",
@@ -313,80 +293,26 @@
     "",
     11.8
    ],
-   "temps": [
-    [
-     1.0,
-     53.7,
-     82,
-     "Beneath a Steel Sky"
-    ],
-    [
-     2.0,
-     53.8,
-     78,
-     "Beneath a Steel Sky"
-    ],
-    [
-     3.0,
-     53.8,
-     79,
-     "Full Throttle (demo)"
-    ],
-    [
-     4.0,
-     53.9,
-     94,
-     "Full Throttle (demo)"
-    ],
-    [
-     5.0,
-     54.0,
-     72,
-     "Full Throttle (demo)"
-    ],
-    [
-     6.0,
-     54.1,
-     22,
-     "Full Throttle (demo)"
-    ],
-    [
-     7.0,
-     54.1,
-     78,
-     "The Dig (demo)"
-    ],
-    [
-     8.0,
-     54.2,
-     75,
-     "The Dig (demo)"
-    ],
-    [
-     9.0,
-     54.3,
-     77,
-     "The Dig (demo)"
-    ],
-    [
-     10.0,
-     54.3,
-     77,
-     "The Dig (demo)"
-    ],
-    [
-     11.0,
-     54.4,
-     72,
-     "The Dig (demo)"
-    ],
-    [
-     11.8,
-     54.5,
-     2,
-     ""
-    ]
-   ]
+   "temps": {
+    "Beneath a Steel Sky": {
+     "start": 53.7,
+     "end": 53.8,
+     "peak": 53.8,
+     "cpu": 80
+    },
+    "Full Throttle (demo)": {
+     "start": 53.8,
+     "end": 54.1,
+     "peak": 54.1,
+     "cpu": 67
+    },
+    "The Dig (demo)": {
+     "start": 54.1,
+     "end": 54.4,
+     "peak": 54.4,
+     "cpu": 76
+    }
+   }
   },
   {
    "key": "e5d7ce0a313c4b765e57179aef4a8c6709c9783a",
@@ -394,7 +320,6 @@
    "prefix": "4258be0c1bc05e489a11e19073c60f5bc235ca29",
    "tester": "fifthfox",
    "source": "PROF-mmce-run7-foa-ra2-temp.TXT",
-   "date": "2026-12-23",
    "console": "SCPH-70012",
    "device": "MMCE",
    "build": "ScummVMM 1.7.0-PS2-r4",
@@ -409,116 +334,20 @@
     "Rebel Assault II",
     17.0
    ],
-   "temps": [
-    [
-     1.0,
-     54.6,
-     84,
-     "Fate of Atlantis"
-    ],
-    [
-     2.0,
-     54.7,
-     83,
-     "Fate of Atlantis"
-    ],
-    [
-     3.0,
-     54.8,
-     79,
-     "Fate of Atlantis"
-    ],
-    [
-     4.0,
-     54.8,
-     85,
-     "Fate of Atlantis"
-    ],
-    [
-     5.0,
-     54.9,
-     79,
-     "Fate of Atlantis"
-    ],
-    [
-     6.0,
-     55.0,
-     82,
-     "Fate of Atlantis"
-    ],
-    [
-     7.0,
-     55.0,
-     2,
-     "Fate of Atlantis"
-    ],
-    [
-     8.0,
-     55.1,
-     7,
-     "Fate of Atlantis"
-    ],
-    [
-     9.0,
-     55.1,
-     11,
-     "Rebel Assault II"
-    ],
-    [
-     10.0,
-     55.2,
-     19,
-     "Rebel Assault II"
-    ],
-    [
-     11.0,
-     55.2,
-     14,
-     "Rebel Assault II"
-    ],
-    [
-     12.0,
-     55.2,
-     14,
-     "Rebel Assault II"
-    ],
-    [
-     13.0,
-     55.3,
-     11,
-     "Rebel Assault II"
-    ],
-    [
-     14.0,
-     55.3,
-     10,
-     "Rebel Assault II"
-    ],
-    [
-     15.0,
-     55.3,
-     20,
-     "Rebel Assault II"
-    ],
-    [
-     16.0,
-     55.4,
-     24,
-     "Rebel Assault II"
-    ],
-    [
-     17.0,
-     55.5,
-     24,
-     "Rebel Assault II"
-    ],
-    [
-     17.4,
-     55.5,
-     2,
-     ""
-    ]
-   ]
+   "temps": {
+    "Fate of Atlantis": {
+     "start": 54.6,
+     "end": 55.1,
+     "peak": 55.1,
+     "cpu": 63
+    },
+    "Rebel Assault II": {
+     "start": 55.1,
+     "end": 55.5,
+     "peak": 55.5,
+     "cpu": 16
+    }
+   }
   },
   {
    "key": "e244f565cc5b5f8830d96a29b5f06a2d1abfecfe",
@@ -526,7 +355,6 @@
    "prefix": "61c33fe42adc1c4d2bdc914800b95425ca0eb2e8",
    "tester": "fifthfox",
    "source": "PROF-usb-run9-dott-ra1-temp.TXT",
-   "date": "2026-12-23",
    "console": "SCPH-70012",
    "device": "USB",
    "build": "ScummVMM 1.7.0-PS2-r4",
@@ -541,56 +369,20 @@
     "Rebel Assault I",
     7.0
    ],
-   "temps": [
-    [
-     1.0,
-     55.6,
-     80,
-     "Day of the Tentacle"
-    ],
-    [
-     2.0,
-     55.6,
-     76,
-     "Day of the Tentacle"
-    ],
-    [
-     3.0,
-     55.7,
-     81,
-     "Day of the Tentacle"
-    ],
-    [
-     4.0,
-     55.8,
-     18,
-     ""
-    ],
-    [
-     5.0,
-     55.8,
-     20,
-     "Rebel Assault I"
-    ],
-    [
-     6.0,
-     55.8,
-     22,
-     "Rebel Assault I"
-    ],
-    [
-     7.0,
-     55.9,
-     8,
-     "Rebel Assault I"
-    ],
-    [
-     7.6,
-     55.9,
-     2,
-     ""
-    ]
-   ]
+   "temps": {
+    "Day of the Tentacle": {
+     "start": 55.6,
+     "end": 55.7,
+     "peak": 55.7,
+     "cpu": 79
+    },
+    "Rebel Assault I": {
+     "start": 55.8,
+     "end": 55.9,
+     "peak": 55.9,
+     "cpu": 17
+    }
+   }
   },
   {
    "key": "1f9ad8bb6376b709bb584c069df5cc112af52046",
@@ -598,7 +390,6 @@
    "prefix": "940a8d4d06014463de268d575f6c8f847b24358b",
    "tester": "fifthfox",
    "source": "PROF-usb-run10-fat39001-foa-ra1.TXT",
-   "date": "2026-12-22",
    "console": "SCPH-39001",
    "device": "USB",
    "build": "ScummVMM 1.7.0-PS2-r4",
@@ -614,7 +405,6 @@
    "prefix": "eb3a7d5e03755ce146844cc51cebb0ee9803f63b",
    "tester": "fifthfox",
    "source": "PROF-mx4sio-run7-fat39001-bass-ft-dig.TXT",
-   "date": "2026-12-22",
    "console": "SCPH-39001",
    "device": "MX4SIO",
    "build": "ScummVMM 1.7.0-PS2-r4",
@@ -631,7 +421,6 @@
    "prefix": "8307b330120024e947821fab6d0b4817ca83d650",
    "tester": "fifthfox",
    "source": "PROF-mmce-run8-fat39001-foa-ra2.TXT",
-   "date": "2026-12-22",
    "console": "SCPH-39001",
    "device": "MMCE",
    "build": "ScummVMM 1.7.0-PS2-r4",
@@ -647,7 +436,6 @@
    "prefix": "7f02d2087407e707a8ec431da1411e2ff7134cad",
    "tester": "fifthfox",
    "source": "PROF-usb-run11-fat39001-ra1-dott.TXT",
-   "date": "2026-12-23",
    "console": "SCPH-39001",
    "device": "USB",
    "build": "ScummVMM 1.7.0-PS2-r4",
@@ -663,7 +451,6 @@
    "prefix": "6184dbb5122b446677f72bd7bd3ced3a8fa21e38",
    "tester": "fifthfox",
    "source": "PROF-usb-run12-slim-myst-ra1-dott-foa-dig.TXT",
-   "date": "2026-12-23",
    "console": "SCPH-70012",
    "device": "USB",
    "build": "ScummVMM 1.7.0-PS2-r4",
@@ -677,32 +464,14 @@
     "Myst",
     3.2
    ],
-   "temps": [
-    [
-     1.0,
-     30.0,
-     47,
-     "Myst"
-    ],
-    [
-     2.0,
-     32.1,
-     26,
-     "Myst"
-    ],
-    [
-     3.0,
-     33.9,
-     100,
-     "Myst"
-    ],
-    [
-     3.2,
-     34.6,
-     2,
-     "Myst"
-    ]
-   ]
+   "temps": {
+    "Myst": {
+     "start": 30.0,
+     "end": 34.6,
+     "peak": 34.6,
+     "cpu": 44
+    }
+   }
   },
   {
    "key": "a124bc3e9a99803ffb039e49bbcf55d7c48fb793",
@@ -710,7 +479,6 @@
    "prefix": "c3bf9753e243b3b2369e888a3cf23e023ab4f0fe",
    "tester": "fifthfox",
    "source": "PROF-usb-run12-slim-myst-ra1-dott-foa-dig.TXT",
-   "date": "2026-12-23",
    "console": "SCPH-70012",
    "device": "USB",
    "build": "ScummVMM 1.7.0-PS2-r4",
@@ -727,56 +495,32 @@
     "The Dig (demo)",
     7.4
    ],
-   "temps": [
-    [
-     1.0,
-     36.9,
-     19,
-     "Rebel Assault I"
-    ],
-    [
-     2.0,
-     38.1,
-     77,
-     "Day of the Tentacle"
-    ],
-    [
-     3.0,
-     39.2,
-     79,
-     "Day of the Tentacle"
-    ],
-    [
-     4.0,
-     40.2,
-     75,
-     "Day of the Tentacle"
-    ],
-    [
-     5.0,
-     41.1,
-     74,
-     "Fate of Atlantis"
-    ],
-    [
-     6.0,
-     41.9,
-     79,
-     "Fate of Atlantis"
-    ],
-    [
-     7.0,
-     42.7,
-     76,
-     "The Dig (demo)"
-    ],
-    [
-     7.4,
-     43.1,
-     24,
-     "The Dig (demo)"
-    ]
-   ]
+   "temps": {
+    "Rebel Assault I": {
+     "start": 36.9,
+     "end": 36.9,
+     "peak": 36.9,
+     "cpu": 19
+    },
+    "Day of the Tentacle": {
+     "start": 38.1,
+     "end": 40.2,
+     "peak": 40.2,
+     "cpu": 77
+    },
+    "Fate of Atlantis": {
+     "start": 41.1,
+     "end": 41.9,
+     "peak": 41.9,
+     "cpu": 76
+    },
+    "The Dig (demo)": {
+     "start": 42.7,
+     "end": 43.1,
+     "peak": 43.1,
+     "cpu": 50
+    }
+   }
   },
   {
    "key": "1e81f34b00f405d6561ec216073d853c19bfe0e3",
@@ -784,7 +528,6 @@
    "prefix": "fee50f22deffd64cc9a9fdb0e0dc9a44ed870e6b",
    "tester": "fifthfox",
    "source": "PROF-usb-run13-slim-filters-dott-foa-ra1-dig.TXT",
-   "date": "2026-12-24",
    "console": "SCPH-70012",
    "device": "USB",
    "build": "ScummVMM 1.7.0-PS2-r4",
@@ -798,38 +541,14 @@
     "",
     4.7
    ],
-   "temps": [
-    [
-     1.0,
-     26.7,
-     79,
-     "Day of the Tentacle"
-    ],
-    [
-     2.0,
-     29.0,
-     2,
-     "Day of the Tentacle"
-    ],
-    [
-     3.0,
-     31.0,
-     2,
-     ""
-    ],
-    [
-     4.0,
-     32.6,
-     75,
-     "Day of the Tentacle"
-    ],
-    [
-     4.7,
-     34.1,
-     2,
-     ""
-    ]
-   ]
+   "temps": {
+    "Day of the Tentacle": {
+     "start": 26.7,
+     "end": 32.6,
+     "peak": 32.6,
+     "cpu": 52
+    }
+   }
   },
   {
    "key": "047ec857894b85f576c1d64ae97b8a487a79b65c",
@@ -837,7 +556,6 @@
    "prefix": "e44e730e57e04650ebd967c99d8628cc02e7360c",
    "tester": "fifthfox",
    "source": "PROF-usb-run13-slim-filters-dott-foa-ra1-dig.TXT",
-   "date": "2026-12-24",
    "console": "SCPH-70012",
    "device": "USB",
    "build": "ScummVMM 1.7.0-PS2-r4",
@@ -854,164 +572,32 @@
     "The Dig (demo)",
     25.3
    ],
-   "temps": [
-    [
-     1.0,
-     37.1,
-     77,
-     "Day of the Tentacle"
-    ],
-    [
-     2.0,
-     38.2,
-     100,
-     ""
-    ],
-    [
-     3.0,
-     39.2,
-     79,
-     "Day of the Tentacle"
-    ],
-    [
-     4.0,
-     40.1,
-     90,
-     "Day of the Tentacle"
-    ],
-    [
-     5.0,
-     41.0,
-     100,
-     ""
-    ],
-    [
-     6.0,
-     41.8,
-     85,
-     "Day of the Tentacle"
-    ],
-    [
-     7.0,
-     42.5,
-     2,
-     ""
-    ],
-    [
-     8.0,
-     43.2,
-     79,
-     "Fate of Atlantis"
-    ],
-    [
-     9.0,
-     43.8,
-     84,
-     "Fate of Atlantis"
-    ],
-    [
-     10.0,
-     44.4,
-     81,
-     "Fate of Atlantis"
-    ],
-    [
-     11.0,
-     45.0,
-     88,
-     "Fate of Atlantis"
-    ],
-    [
-     12.0,
-     45.6,
-     84,
-     "Fate of Atlantis"
-    ],
-    [
-     13.0,
-     46.1,
-     84,
-     "Fate of Atlantis"
-    ],
-    [
-     14.0,
-     46.6,
-     4,
-     ""
-    ],
-    [
-     15.0,
-     47.0,
-     13,
-     "Rebel Assault I"
-    ],
-    [
-     16.0,
-     47.4,
-     19,
-     "Rebel Assault I"
-    ],
-    [
-     17.0,
-     47.8,
-     21,
-     "Rebel Assault I"
-    ],
-    [
-     18.0,
-     48.1,
-     12,
-     "Rebel Assault I"
-    ],
-    [
-     19.0,
-     48.4,
-     3,
-     ""
-    ],
-    [
-     20.0,
-     48.8,
-     75,
-     "The Dig (demo)"
-    ],
-    [
-     21.0,
-     49.0,
-     9,
-     "The Dig (demo)"
-    ],
-    [
-     22.0,
-     49.3,
-     86,
-     "The Dig (demo)"
-    ],
-    [
-     23.0,
-     49.6,
-     77,
-     "The Dig (demo)"
-    ],
-    [
-     24.0,
-     49.8,
-     75,
-     "The Dig (demo)"
-    ],
-    [
-     25.0,
-     50.0,
-     78,
-     "The Dig (demo)"
-    ],
-    [
-     25.3,
-     50.1,
-     22,
-     "The Dig (demo)"
-    ]
-   ]
+   "temps": {
+    "Day of the Tentacle": {
+     "start": 37.1,
+     "end": 41.8,
+     "peak": 41.8,
+     "cpu": 83
+    },
+    "Fate of Atlantis": {
+     "start": 43.2,
+     "end": 46.1,
+     "peak": 46.1,
+     "cpu": 83
+    },
+    "Rebel Assault I": {
+     "start": 47.0,
+     "end": 48.1,
+     "peak": 48.1,
+     "cpu": 16
+    },
+    "The Dig (demo)": {
+     "start": 48.8,
+     "end": 50.1,
+     "peak": 50.1,
+     "cpu": 60
+    }
+   }
   },
   {
    "key": "b847607dde0132084e3bbac32d356dacf0684bb2",
@@ -1019,7 +605,6 @@
    "prefix": "8f8e688969ab9606518e5c4545f1085463c7a591",
    "tester": "fifthfox",
    "source": "PROF-mmce-run9-fat39001-foa-ra2-early.TXT",
-   "date": "2026-12-22",
    "console": "SCPH-39001",
    "device": "MMCE",
    "build": "ScummVMM 1.7.0-PS2-r4",
@@ -1035,7 +620,6 @@
    "prefix": "9fbfc04629bcfe7b9e4de21b57b1b82a77e6b346",
    "tester": "fifthfox",
    "source": "PROF-run3-2026-12-20-recovered.TXT",
-   "date": "2026-12-20",
    "console": "SCPH-70012",
    "device": "USB",
    "build": "before r5",
@@ -1050,7 +634,6 @@
    "prefix": "de0aa65c3510333d89929266a539811ab70c7ae6",
    "tester": "fifthfox",
    "source": "PROF-usb-run14-slim-dott-ra1-dig-myst.TXT",
-   "date": "2026-12-24",
    "console": "SCPH-70012",
    "device": "USB",
    "build": "ScummVMM 1.7.0-PS2-r4",
@@ -1066,80 +649,26 @@
     "",
     11.6
    ],
-   "temps": [
-    [
-     1.0,
-     30.3,
-     100,
-     ""
-    ],
-    [
-     2.0,
-     32.0,
-     80,
-     "Day of the Tentacle"
-    ],
-    [
-     3.0,
-     33.6,
-     79,
-     "Day of the Tentacle"
-    ],
-    [
-     4.0,
-     35.0,
-     75,
-     "Day of the Tentacle"
-    ],
-    [
-     5.0,
-     36.3,
-     87,
-     "Day of the Tentacle"
-    ],
-    [
-     6.0,
-     37.5,
-     28,
-     "Rebel Assault I"
-    ],
-    [
-     7.0,
-     38.5,
-     19,
-     "Rebel Assault I"
-    ],
-    [
-     8.0,
-     39.5,
-     21,
-     "Rebel Assault I"
-    ],
-    [
-     9.0,
-     40.4,
-     2,
-     ""
-    ],
-    [
-     10.0,
-     41.2,
-     50,
-     "The Dig (demo)"
-    ],
-    [
-     11.0,
-     42.0,
-     74,
-     "The Dig (demo)"
-    ],
-    [
-     11.6,
-     42.8,
-     2,
-     ""
-    ]
-   ]
+   "temps": {
+    "Day of the Tentacle": {
+     "start": 32.0,
+     "end": 36.3,
+     "peak": 36.3,
+     "cpu": 80
+    },
+    "Rebel Assault I": {
+     "start": 37.5,
+     "end": 39.5,
+     "peak": 39.5,
+     "cpu": 23
+    },
+    "The Dig (demo)": {
+     "start": 41.2,
+     "end": 42.0,
+     "peak": 42.0,
+     "cpu": 62
+    }
+   }
   },
   {
    "key": "1b5260c28b68cf85ae1e20ff2e6c4aaa64821816",
@@ -1147,7 +676,6 @@
    "prefix": "f2c2f48fcdd0416950b1f918f526dab8959d6c64",
    "tester": "fifthfox",
    "source": "PROF-usb-run14-slim-dott-ra1-dig-myst.TXT",
-   "date": "2026-12-24",
    "console": "SCPH-70012",
    "device": "USB",
    "build": "ScummVMM 1.7.0-PS2-r4",
@@ -1161,98 +689,14 @@
     "",
     14.4
    ],
-   "temps": [
-    [
-     1.0,
-     43.6,
-     46,
-     "Myst"
-    ],
-    [
-     2.0,
-     44.3,
-     28,
-     "Myst"
-    ],
-    [
-     3.0,
-     44.8,
-     4,
-     "Myst"
-    ],
-    [
-     4.0,
-     45.4,
-     6,
-     "Myst"
-    ],
-    [
-     5.0,
-     45.9,
-     47,
-     "Myst"
-    ],
-    [
-     6.0,
-     46.4,
-     56,
-     "Myst"
-    ],
-    [
-     7.0,
-     46.8,
-     87,
-     "Myst"
-    ],
-    [
-     8.0,
-     47.3,
-     43,
-     "Myst"
-    ],
-    [
-     9.0,
-     47.7,
-     3,
-     "Myst"
-    ],
-    [
-     10.0,
-     48.0,
-     3,
-     "Myst"
-    ],
-    [
-     11.0,
-     48.3,
-     42,
-     "Myst"
-    ],
-    [
-     12.0,
-     48.7,
-     3,
-     "Myst"
-    ],
-    [
-     13.0,
-     49.0,
-     100,
-     "Myst"
-    ],
-    [
-     14.0,
-     49.3,
-     9,
-     "Myst"
-    ],
-    [
-     14.4,
-     49.4,
-     2,
-     ""
-    ]
-   ]
+   "temps": {
+    "Myst": {
+     "start": 43.6,
+     "end": 49.3,
+     "peak": 49.3,
+     "cpu": 34
+    }
+   }
   },
   {
    "key": "c634abd7fd9bf274d931f72214b8d815aec21fb3",
@@ -1260,7 +704,6 @@
    "prefix": "46978b457eb9b3a0c94b4738600d7fcbb2431301",
    "tester": "fifthfox",
    "source": "PROF-mx4sio-run8-slim-bass-ft-dig.TXT",
-   "date": "2026-12-24",
    "console": "SCPH-70012",
    "device": "MX4SIO",
    "build": "ScummVMM 1.7.0-PS2-r4",
@@ -1276,50 +719,26 @@
     "The Dig (demo)",
     6.0
    ],
-   "temps": [
-    [
-     1.0,
-     52.7,
-     28,
-     "Beneath a Steel Sky"
-    ],
-    [
-     2.0,
-     52.7,
-     79,
-     "Full Throttle (demo)"
-    ],
-    [
-     3.0,
-     52.8,
-     8,
-     "Full Throttle (demo)"
-    ],
-    [
-     4.0,
-     52.9,
-     77,
-     "Full Throttle (demo)"
-    ],
-    [
-     5.0,
-     52.9,
-     78,
-     "The Dig (demo)"
-    ],
-    [
-     6.0,
-     53.0,
-     79,
-     "The Dig (demo)"
-    ],
-    [
-     6.7,
-     53.0,
-     2,
-     ""
-    ]
-   ]
+   "temps": {
+    "Beneath a Steel Sky": {
+     "start": 52.7,
+     "end": 52.7,
+     "peak": 52.7,
+     "cpu": 28
+    },
+    "Full Throttle (demo)": {
+     "start": 52.7,
+     "end": 52.9,
+     "peak": 52.9,
+     "cpu": 55
+    },
+    "The Dig (demo)": {
+     "start": 52.9,
+     "end": 53.0,
+     "peak": 53.0,
+     "cpu": 78
+    }
+   }
   },
   {
    "key": "c64adf692bfe2f8be47a48ac37c8d569e50ecc1d",
@@ -1327,7 +746,6 @@
    "prefix": "701bdfe0dbd02197385dd41d48043d580c608106",
    "tester": "fifthfox",
    "source": "PROF-mmce-run10-slim-foa-ra2.TXT",
-   "date": "2026-12-24",
    "console": "SCPH-70012",
    "device": "MMCE",
    "build": "ScummVMM 1.7.0-PS2-r4",
@@ -1342,110 +760,20 @@
     "",
     16.9
    ],
-   "temps": [
-    [
-     1.0,
-     49.8,
-     79,
-     "Fate of Atlantis"
-    ],
-    [
-     2.0,
-     50.1,
-     79,
-     "Fate of Atlantis"
-    ],
-    [
-     3.0,
-     50.3,
-     79,
-     "Fate of Atlantis"
-    ],
-    [
-     4.0,
-     50.5,
-     82,
-     "Fate of Atlantis"
-    ],
-    [
-     5.0,
-     50.7,
-     76,
-     "Fate of Atlantis"
-    ],
-    [
-     6.0,
-     50.9,
-     83,
-     "Fate of Atlantis"
-    ],
-    [
-     7.0,
-     51.1,
-     90,
-     "Fate of Atlantis"
-    ],
-    [
-     8.0,
-     51.3,
-     80,
-     "Fate of Atlantis"
-    ],
-    [
-     9.0,
-     51.5,
-     75,
-     "Fate of Atlantis"
-    ],
-    [
-     10.0,
-     51.7,
-     76,
-     "Fate of Atlantis"
-    ],
-    [
-     11.0,
-     51.8,
-     83,
-     "Fate of Atlantis"
-    ],
-    [
-     12.0,
-     52.0,
-     80,
-     "Fate of Atlantis"
-    ],
-    [
-     13.0,
-     52.1,
-     81,
-     "Fate of Atlantis"
-    ],
-    [
-     14.0,
-     52.3,
-     2,
-     "Fate of Atlantis"
-    ],
-    [
-     15.0,
-     52.3,
-     23,
-     "Rebel Assault II"
-    ],
-    [
-     16.0,
-     52.4,
-     24,
-     "Rebel Assault II"
-    ],
-    [
-     16.9,
-     52.5,
-     2,
-     ""
-    ]
-   ]
+   "temps": {
+    "Fate of Atlantis": {
+     "start": 49.8,
+     "end": 52.3,
+     "peak": 52.3,
+     "cpu": 75
+    },
+    "Rebel Assault II": {
+     "start": 52.3,
+     "end": 52.4,
+     "peak": 52.4,
+     "cpu": 24
+    }
+   }
   }
  ],
  "bugs": [

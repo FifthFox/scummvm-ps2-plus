@@ -23,8 +23,8 @@
 // ScummVMM: ps2info.irx, embedded in profiler builds only (PROFILE=1).
 // It describes the IOP side of the machine for the PROF-<DEVICE>.TXT
 // header: free IOP RAM, the loaded IOP modules and their versions, every
-// block device that BDM knows (size, partition, FAT32/exFAT, volume serial
-// and label) and, in USB builds, each USB device's vendor and product ID.
+// block device that BDM knows (size, partition, FAT32/exFAT; the volume serial
+// and label are left out on purpose) and, in USB builds, each USB device's vendor and product ID.
 //
 // The EE reads the report as a text file: open "ps2info:", read, close.
 // The report is built when the file is opened, so it describes the devices
@@ -71,17 +71,6 @@ static void add(const char *fmt, ...) {
 }
 
 static u32 rd16(const u8 *p) { return p[0] | (p[1] << 8); }
-static u32 rd32(const u8 *p) { return p[0] | (p[1] << 8) | (p[2] << 16) | ((u32)p[3] << 24); }
-
-// Copies a space-padded on-disk name, dropping trailing spaces.
-static void padName(char *out, const u8 *in, int len) {
-	int i;
-	for (i = 0; i < len; i++)
-		out[i] = (in[i] >= 0x20 && in[i] < 0x7f) ? in[i] : '?';
-	while (i > 0 && out[i - 1] == ' ')
-		i--;
-	out[i] = '\0';
-}
 
 static int readSector(struct block_device *bd, u32 sector) {
 	if (bd->sectorSize > sizeof(s_sec))
@@ -99,69 +88,26 @@ static u32 sizeMB(struct block_device *bd) {
 	return (hi << (12 + shift)) | (lo >> (20 - shift));
 }
 
-// Looks for the volume label in the first sectors of a root directory.
-static void fatRootLabel(struct block_device *bd, u32 sector, int sectors, int exfat, char *label) {
-	int s, e;
-	if (sectors > 4)
-		sectors = 4;
-	for (s = 0; s < sectors; s++) {
-		if (readSector(bd, sector + s) < 0)
-			return;
-		for (e = 0; e + 32 <= (int)bd->sectorSize; e += 32) {
-			const u8 *d = s_sec + e;
-			if (d[0] == 0)
-				return; // end of directory
-			if (exfat) {
-				if (d[0] == 0x83) { // volume label entry: UTF-16, up to 11 characters
-					int i, n = d[1] > 11 ? 11 : d[1];
-					for (i = 0; i < n; i++) {
-						u32 c = rd16(d + 2 + i * 2);
-						label[i] = (c >= 0x20 && c < 0x7f) ? (char)c : '?';
-					}
-					label[n] = '\0';
-					return;
-				}
-			} else if (d[0] != 0xe5 && d[11] != 0x0f && (d[11] & 0x08)) {
-				padName(label, d, 11);
-				return;
-			}
-		}
-	}
-}
-
 static void describeBd(struct block_device *bd) {
-	char head[48], label[16];
+	char head[48];
 	sprintf(head, "bd %s%up%u", bd->name ? bd->name : "?", bd->devNr, bd->parNr);
 	if (readSector(bd, 0) < 0) {
 		add("%s: %u MB, %u-byte sectors, read failed", head, sizeMB(bd), bd->sectorSize);
 		return;
 	}
-	label[0] = '\0';
 	const u8 *b = s_sec;
 	int sig = b[510] == 0x55 && b[511] == 0xaa;
 	if (!memcmp(b + 3, "EXFAT   ", 8)) {
-		u32 serial = rd32(b + 0x64);
 		u32 bps = 1u << b[0x6c], spc = 1u << b[0x6d];
-		u32 heap = rd32(b + 0x58), root = rd32(b + 0x60);
-		fatRootLabel(bd, heap + (root - 2) * spc, spc, 1, label);
-		add("%s: %u MB, %u-byte sectors, type 0x%02x, exFAT, %u KB clusters, serial %04X-%04X, label \"%s\"",
-		    head, sizeMB(bd), bd->sectorSize, bd->parId, bps * spc / 1024, serial >> 16, serial & 0xffff, label);
+		add("%s: %u MB, %u-byte sectors, type 0x%02x, exFAT, %u KB clusters",
+		    head, sizeMB(bd), bd->sectorSize, bd->parId, bps * spc / 1024);
 	} else if (sig && !memcmp(b + 0x52, "FAT32   ", 8)) {
 		u32 bps = rd16(b + 0x0b), spc = b[0x0d];
-		u32 reserved = rd16(b + 0x0e), fats = b[0x10];
-		u32 fatSize = rd32(b + 0x24), root = rd32(b + 0x2c);
-		u32 serial = rd32(b + 0x43);
-		char bootLabel[16];
-		padName(bootLabel, b + 0x47, 11);
-		fatRootLabel(bd, reserved + fats * fatSize + (root - 2) * spc, spc, 0, label);
-		add("%s: %u MB, %u-byte sectors, type 0x%02x, FAT32, %u KB clusters, serial %04X-%04X, label \"%s\" (boot sector \"%s\")",
-		    head, sizeMB(bd), bd->sectorSize, bd->parId, bps * spc / 1024, serial >> 16, serial & 0xffff,
-		    label, bootLabel);
+		add("%s: %u MB, %u-byte sectors, type 0x%02x, FAT32, %u KB clusters",
+		    head, sizeMB(bd), bd->sectorSize, bd->parId, bps * spc / 1024);
 	} else if (sig && (!memcmp(b + 0x36, "FAT16", 5) || !memcmp(b + 0x36, "FAT12", 5))) {
-		u32 serial = rd32(b + 0x27);
-		padName(label, b + 0x2b, 11);
-		add("%s: %u MB, %u-byte sectors, type 0x%02x, FAT%c%c, serial %04X-%04X, label \"%s\"", head,
-		    sizeMB(bd), bd->sectorSize, bd->parId, b[0x39], b[0x3a], serial >> 16, serial & 0xffff, label);
+		add("%s: %u MB, %u-byte sectors, type 0x%02x, FAT%c%c", head,
+		    sizeMB(bd), bd->sectorSize, bd->parId, b[0x39], b[0x3a]);
 	} else if (sig && bd->parNr == 0) {
 		int gpt = readSector(bd, 1) >= 0 && !memcmp(s_sec, "EFI PART", 8);
 		add("%s: %u MB, %u-byte sectors, whole device, %s partition table", head, sizeMB(bd), bd->sectorSize,

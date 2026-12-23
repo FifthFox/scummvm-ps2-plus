@@ -290,17 +290,17 @@ the name they choose (a Discord name; never a real name). To take part:
    file can be sent again later; runs already counted are skipped.
 
 **What a profiler build records** in `PROF-<DEVICE>.TXT`: the console
-clock's date and time and your `tester=` name; the console's model, region,
+clock's date (not the time) and your `tester=` name; the console's model, region,
 BIOS, MechaCon, DVD player and OSD versions and chip revisions; memory card
 type and free space (not contents); IOP memory and drivers; the storage
-device's USB vendor and product IDs, partition table, file system, size,
-volume label and volume serial number (for MMCE, the device's product and
+device's USB vendor and product IDs, partition table, file system, size (for MMCE, the device's product and
 firmware, card and channel numbers); controller type and video mode; the
 console's temperature at start-up and every 30 seconds, on consoles whose
 drive controller has a sensor; and
 for each game its name and path, the files opened, frame rate, reads, free
 memory, menu keys and how many buttons were pressed (not which). It does not
-record the console ID, the i.LINK ID or any GUID. Nothing leaves the
+record the console ID, the i.LINK ID, any GUID, or the storage device's
+volume label or serial number. Nothing leaves the
 device unless you send the file.
 
 **How game time is counted:** only while a game is running (not in the

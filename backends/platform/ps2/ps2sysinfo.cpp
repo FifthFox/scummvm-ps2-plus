@@ -24,10 +24,10 @@
 // At start-up it writes, as EV lines in PROF-<DEVICE>.TXT, the build, the
 // console (model, MechaCon, BIOS, DVD player, CPU and GS revisions), the
 // memory cards and the storage device, so logs from different consoles and
-// devices can be told apart. The IOP side (modules, block devices, volume
-// labels, USB IDs) comes from ps2info.irx (iop/ps2info) in BDM builds, and
+// devices can be told apart. The IOP side (modules, block devices,
+// USB IDs) comes from ps2info.irx (iop/ps2info) in BDM builds, and
 // from mmceman's devctl calls in MMCE builds. Unique IDs (console ID, i.LINK
-// ID, GUID) are left out on purpose, so logs are safe to share.
+// ID, GUID, volume serial), volume labels and the time of day are left out on purpose, so logs are safe to share.
 
 #define FORBIDDEN_SYMBOL_ALLOW_ALL
 
@@ -101,10 +101,10 @@ static const char *regionName(char c) {
 
 static void logBuild(void) {
 	PS2PROF_EVENT("build: %s, %s build, profiler, built %s", gScummVMFullVersion, PS2PLUS_STORAGE_NAME, __DATE__);
-	// The console clock dates the run in the tester log.
+	// The date only: the time of day is nobody's business but the tester's.
 	TimeDate t;
 	g_system->getTimeAndDate(t);
-	PS2PROF_EVENT("date: %04d-%02d-%02d %02d:%02d", t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour, t.tm_min);
+	PS2PROF_EVENT("date: %04d-%02d-%02d", t.tm_year + 1900, t.tm_mon + 1, t.tm_mday);
 	// tester=<name> under [scummvm] in ScummVM.ini names the tester
 	// (a Discord name, or "anonymous"); see TESTING.md.
 	const Common::String tester = ConfMan.get("tester", Common::ConfigManager::kApplicationDomain);

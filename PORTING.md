@@ -133,7 +133,7 @@ machine, so logs from different consoles and devices can be told apart:
   `backends/platform/ps2/iop/ps2info/` by `Makefile.ps2`. It registers a
   `ps2info:` file device; opening it builds a text report with free IOP RAM,
   every loaded IOP module and its version, each block device (size, MBR or
-  GPT, partition type, FAT32/exFAT, cluster size, volume serial and label,
+  GPT, partition type, FAT32/exFAT, cluster size,
   read straight from the boot sector and root directory) and, in USB builds,
   each USB device's vendor:product ID. Notes for IOP code here: format with
   `prnt()` (`vsprintf` is missing from older BIOS sysclib, and `prnt` also
