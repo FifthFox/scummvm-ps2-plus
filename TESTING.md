@@ -1,4 +1,4 @@
-# ScummVMM test matrix
+# <img src="dists/ps2/scummvmm-wordmark.png" alt="ScummVMM" height="24"> test matrix
 
 Test plan for **1.7.0-PS2-r2**. It is split into three phases so that every
 engine and every storage device gets tested without trying every combination

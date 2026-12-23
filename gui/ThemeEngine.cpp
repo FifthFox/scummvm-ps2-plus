@@ -1123,6 +1123,49 @@ void ThemeEngine::drawTab(const Common::Rect &r, int tabHeight, int tabWidth, co
 	}
 }
 
+bool ThemeEngine::drawTextWithLogo(TextData type, TextColor color, const Common::Rect &r, const Common::String &text, bool restoreBg,
+                                   FontStyle font, Graphics::TextAlign alignH, const Common::Rect &drawableTextArea) {
+	static const char *const kName = "ScummVM";
+	static const char *const kSuffix = "M";
+
+	const char *start = strstr(text.c_str(), "ScummVMM");
+	if (!start)
+		return false;
+
+	const int width = getStringWidth(text, font);
+	if (width > r.width())
+		return false;
+
+	if (!_textColors[kTextColorLogo]) {
+		addTextColor(kTextColorLogo, 79, 140, 255);
+		addTextColor(kTextColorLogoSuffix, 255, 43, 43);
+	}
+
+	const Common::String parts[4] = {
+		Common::String(text.c_str(), start), kName, kSuffix, start + strlen(kName) + strlen(kSuffix)
+	};
+	const TextColor colors[4] = { color, kTextColorLogo, kTextColorLogoSuffix, color };
+
+	Common::Rect area = r;
+	if (alignH == Graphics::kTextAlignCenter)
+		area.left += (r.width() - width) / 2;
+	else if (alignH == Graphics::kTextAlignRight)
+		area.left = r.right - width;
+
+	// Restore the background of the whole area once, before the parts
+	if (restoreBg)
+		queueDDText(type, color, r, "", true, false, Graphics::kTextAlignLeft, kTextAlignVCenter, 0, drawableTextArea);
+
+	for (int i = 0; i < 4; i++) {
+		if (parts[i].empty())
+			continue;
+		queueDDText(type, colors[i], area, parts[i], false, false, Graphics::kTextAlignLeft, kTextAlignVCenter, 0, drawableTextArea);
+		area.left += getStringWidth(parts[i], font);
+	}
+
+	return true;
+}
+
 void ThemeEngine::drawText(const Common::Rect &r, const Common::String &str, WidgetStateInfo state, Graphics::TextAlign align, TextInversionState inverted, int deltax, bool useEllipsis, FontStyle font, FontColor color, bool restore, const Common::Rect &drawableTextArea) {
 	if (!ready())
 		return;
@@ -1192,6 +1235,9 @@ void ThemeEngine::drawText(const Common::Rect &r, const Common::String &str, Wid
 	default:
 		break;
 	}
+
+	if (!inverted && deltax == 0 && drawTextWithLogo(textId, colorId, r, str, restore, font, align, drawableTextArea))
+		return;
 
 	queueDDText(textId, colorId, r, str, restore, useEllipsis, align, kTextAlignVCenter, deltax, drawableTextArea);
 }

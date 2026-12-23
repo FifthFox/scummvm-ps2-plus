@@ -134,6 +134,8 @@ enum TextColor {
 	kTextColorButton,
 	kTextColorButtonHover,
 	kTextColorButtonDisabled,
+	kTextColorLogo,       // ScummVMM: "ScummVM" in the port's name
+	kTextColorLogoSuffix, // ScummVMM: the last M of it
 	kTextColorMAX
 };
 
@@ -584,6 +586,14 @@ protected:
 	 * This function is called from all the Widget Drawing methods.
 	 */
 	void queueDD(DrawData type,  const Common::Rect &r, uint32 dynamic = 0, bool restore = false);
+	/**
+	 * ScummVMM: draw text that contains the port's name with the name in its logo
+	 * colours (ScummVM blue, last M red), so that the second M is not overlooked.
+	 * Returns false if the text has to be drawn the normal way.
+	 */
+	bool drawTextWithLogo(TextData type, TextColor color, const Common::Rect &r, const Common::String &text, bool restoreBg,
+		FontStyle font, Graphics::TextAlign alignH, const Common::Rect &drawableTextArea);
+
 	void queueDDText(TextData type, TextColor color, const Common::Rect &r, const Common::String &text, bool restoreBg,
 	                 bool elipsis, Graphics::TextAlign alignH = Graphics::kTextAlignLeft, TextAlignVertical alignV = kTextAlignVTop, int deltax = 0, const Common::Rect &drawableTextArea = Common::Rect(0, 0, 0, 0));
 	void queueBitmap(const Graphics::Surface *bitmap, const Common::Rect &r, bool alpha);
