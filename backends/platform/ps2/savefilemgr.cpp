@@ -259,6 +259,41 @@ bool Ps2SaveFileManager::removeSavefile(const Common::String &filename) {
 	return true;
 }
 
+// ScummVMM: most games save as <game>.s00, all in one folder. Some have the
+// number before the dot (Myst: myst-000.mys), so on the memory card every slot
+// gets a folder of its own, and a pattern like myst-###.mys has to be looked up
+// in all of them. Without this no save was listed, and each new one went into
+// the "free" first slot, over the previous one.
+static void mcListNumberedSaves(const Common::String &pattern, Common::StringArray &results) {
+	const char *dot = strchr(pattern.c_str(), '.');
+	const Common::String folders(pattern.c_str(), dot);
+
+	Common::FSNode root("mc0:ScummVM/");
+	Common::FSList games;
+	if (!root.getChildren(games, Common::FSNode::kListDirectoriesOnly))
+		return;
+
+	for (Common::FSList::const_iterator game = games.begin(); game != games.end(); ++game) {
+		if (!game->getName().matchString(folders, true))
+			continue;
+
+		Common::FSList files;
+		if (!game->getChildren(files, Common::FSNode::kListFilesOnly))
+			continue;
+
+		for (Common::FSList::const_iterator file = files.begin(); file != files.end(); ++file) {
+			Common::String name = file->getName();
+			if (!name.matchString("*.sav", true))
+				continue;
+
+			// back to the name the game used
+			name = game->getName() + "." + Common::String(name.c_str(), name.size() - 4);
+			if (name.matchString(pattern, true))
+				results.push_back(name);
+		}
+	}
+}
+
 Common::StringArray Ps2SaveFileManager::listSavefiles(const Common::String &pattern) {
 	Common::FSNode savePath(getSavePath());
 	Common::String _dir;
@@ -273,6 +308,13 @@ Common::StringArray Ps2SaveFileManager::listSavefiles(const Common::String &patt
 	dbg_printf("listSavefiles = %s\n", pattern.c_str());
 
 	if (_mc) {
+		const char *dot = strchr(pattern.c_str(), '.');
+		if (dot && strcspn(pattern.c_str(), "#?*") < (size_t)(dot - pattern.c_str())) {
+			Common::StringArray numbered;
+			mcListNumberedSaves(pattern, numbered);
+			return numbered;
+		}
+
 		strcpy(temp, pattern.c_str());
 
 		// mcSplit(temp, game, ext);
