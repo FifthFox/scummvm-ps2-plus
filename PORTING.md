@@ -331,6 +331,10 @@ colour and often vanish (black on black). On PS2 the GUI uses the default
 white arrow with a black outline in place of that crosshair, and the Rebel
 engine sets the same arrow for both games.
 
+### Freeze when opening a long drop-down list (`graphics/VectorRendererSpec.cpp`)
+- Opening GFX > Render mode froze the console. The list is tall enough to be pushed against the bottom of the screen, and `drawBevelSquareAlg()` limited its border's size but not its position, so the last border row was written past the end of the 320x200 surface, over the next heap block. The machine crashed at the next timer tick.
+- Fixed with the clamp current ScummVM uses. The bug is in the original 1.7.0. Reproduced and checked in PCSX2.
+
 ### Version
 
 `base/internal_version.h`: `1.7.0-PS2-r4` (r1: 2026-12-18, USB only; r2:
