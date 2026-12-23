@@ -261,7 +261,7 @@ bool Ps2SaveFileManager::removeSavefile(const Common::String &filename) {
 
 // ScummVMM: most games save as <game>.s00, all in one folder. Some have the
 // number before the dot (Myst: myst-000.mys), so on the memory card every slot
-// gets a folder of its own, and a pattern like myst-###.mys has to be looked up
+// gets a folder of its own, and a pattern like myst-???.mys has to be looked up
 // in all of them. Without this no save was listed, and each new one went into
 // the "free" first slot, over the previous one.
 static void mcListNumberedSaves(const Common::String &pattern, Common::StringArray &results) {
@@ -294,7 +294,14 @@ static void mcListNumberedSaves(const Common::String &pattern, Common::StringArr
 	}
 }
 
-Common::StringArray Ps2SaveFileManager::listSavefiles(const Common::String &pattern) {
+Common::StringArray Ps2SaveFileManager::listSavefiles(const Common::String &gamePattern) {
+	// ScummVMM: Myst's pattern has # for a digit, which matchString() in 1.7.0
+	// does not know, so its saves were not found on any device
+	Common::String pattern(gamePattern);
+	for (uint i = 0; i < pattern.size(); i++)
+		if (pattern[i] == '#')
+			pattern.setChar('?', i);
+
 	Common::FSNode savePath(getSavePath());
 	Common::String _dir;
 	Common::String search;
@@ -309,7 +316,7 @@ Common::StringArray Ps2SaveFileManager::listSavefiles(const Common::String &patt
 
 	if (_mc) {
 		const char *dot = strchr(pattern.c_str(), '.');
-		if (dot && strcspn(pattern.c_str(), "#?*") < (size_t)(dot - pattern.c_str())) {
+		if (dot && strcspn(pattern.c_str(), "?*") < (size_t)(dot - pattern.c_str())) {
 			Common::StringArray numbered;
 			mcListNumberedSaves(pattern, numbered);
 			return numbered;
