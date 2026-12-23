@@ -111,15 +111,42 @@ static void logBuild(void) {
 	PS2PROF_EVENT("tester: %s", tester.empty() ? "(not set)" : tester.c_str());
 }
 
+// Model name from the MechaCon, e.g. "SCPH-70012": S-command 0x17, 8 bytes
+// at a time from offsets 0 and 8, each reply led by a status byte. Sent
+// directly because sceCdRM reported success here without filling its buffer:
+// on an SCPH-39001 and an SCPH-70012 it "returned" the last clock reading.
+static bool readModel(char model[17], u8 status[2]) {
+	static u8 out[16] __attribute__((aligned(64)));
+	memset(model, 0, 17);
+	for (int i = 0; i < 2; i++) {
+		const u8 in[1] = { (u8)(i * 8) };
+		memset(out, 0, sizeof(out));
+		status[i] = 0xff;
+		if (sceCdApplySCmd(0x17, in, sizeof(in), out) != 1)
+			return false;
+		status[i] = out[0];
+		if (out[0] & 0x80)
+			return false;
+		memcpy(model + i * 8, out + 1, 8);
+	}
+	return true;
+}
+
 static void logConsole(void) {
-	// Model name from the MechaCon, e.g. "SCPH-70012"
-	char model[32];
+	char model[17];
+	u8 mstat[2] = { 0xff, 0xff };
 	u32 stat = 0;
-	memset(model, 0, sizeof(model));
-	const char *modelStr = "unknown";
-	if (sceCdRM(model, &stat) == 1 && !(stat & 0x80) && model[0]) {
-		model[sizeof(model) - 1] = '\0';
-		modelStr = model;
+	const char *modelStr = model;
+	char modelBuf[80];
+	bool ok = readModel(model, mstat) && strlen(model) >= 4;
+	for (const char *c = model; *c && ok; c++)
+		ok = (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || *c == '-' || *c == ' ';
+	if (!ok) {
+		// Not a plausible name: log the raw bytes instead.
+		const u8 *m = (const u8 *)model;
+		snprintf(modelBuf, sizeof(modelBuf), "unreadable (raw %02x %02x %02x %02x %02x %02x %02x %02x, status %02x %02x)",
+		         m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], mstat[0], mstat[1]);
+		modelStr = modelBuf;
 	}
 
 	// MechaCon version: libcdvd returns the reply without its status byte,
@@ -248,9 +275,63 @@ static void logMmce(void) {
 }
 #endif
 
+// The MechaCon's temperature sensor: S-command 0x03, sub-command 0xEF, as
+// ps2sdk's cdvdman_152_get_temperature sends it. The reply is a status
+// byte, then a 16-bit reading whose top 14 bits count 1/32 degree C.
+// MechaCons without the sensor refuse the command or give 0 or 0xffff.
+// libcdvd serializes S-commands, so the profiler thread may call this.
+static bool s_tempChecked = false, s_tempAvailable = false;
+
+static bool readTemperature(int *tenths, u8 reply[3]) {
+	static u8 out[16] __attribute__((aligned(64)));
+	const u8 in[1] = { 0xEF };
+	memset(out, 0, sizeof(out));
+	if (sceCdApplySCmd(0x03, in, sizeof(in), out) != 1)
+		return false;
+	if (reply)
+		memcpy(reply, out, 3);
+	unsigned int raw = ((unsigned int)out[1] << 8) | out[2];
+	if (out[0] != 0 || raw == 0 || raw == 0xffff)
+		return false;
+	int steps = (short)raw >> 2; // 1/32 degree C
+	int t = (steps * 10 + (steps >= 0 ? 16 : -16)) / 32;
+	if (t < -200 || t > 1500) // not a plausible reading
+		return false;
+	*tenths = t;
+	return true;
+}
+
+static void fmtTenths(char *buf, int size, int t) {
+	snprintf(buf, size, "%s%d.%d", t < 0 ? "-" : "", (t < 0 ? -t : t) / 10, (t < 0 ? -t : t) % 10);
+}
+
+static void logTemperature(void) {
+	u8 reply[3] = { 0, 0, 0 };
+	int t;
+	s_tempChecked = true;
+	s_tempAvailable = readTemperature(&t, reply);
+	if (s_tempAvailable) {
+		char buf[16];
+		fmtTenths(buf, sizeof(buf), t);
+		PS2PROF_EVENT("temperature: %s C at start-up (MechaCon sensor, reply %02x %02x %02x)",
+		              buf, reply[0], reply[1], reply[2]);
+	} else {
+		PS2PROF_EVENT("temperature: not available on this console (reply %02x %02x %02x)",
+		              reply[0], reply[1], reply[2]);
+	}
+}
+
+int ps2sysinfoTemperature(void) {
+	int t;
+	if (!s_tempChecked || !s_tempAvailable || !readTemperature(&t, NULL))
+		return PS2SYSINFO_NO_TEMP;
+	return t;
+}
+
 void ps2sysinfoLogMachine(void) {
 	logBuild();
 	logConsole();
+	logTemperature();
 	logMemoryCards();
 #ifdef PS2PLUS_PS2INFO
 	logIopReport();

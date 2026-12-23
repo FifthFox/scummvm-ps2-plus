@@ -27,6 +27,8 @@ PROF|    - storage: the USB device's vendor and product IDs, partition table,
 PROF|      file system, size, volume label and volume serial number; for
 PROF|      MMCE, the device's product and firmware, card and channel numbers
 PROF|    - controller type and video mode
+PROF|    - the console's temperature (from the drive controller's sensor, on
+PROF|      consoles that have one), at start-up and every 30 seconds
 PROF|    - games: names, folder paths, files opened and their sizes,
 PROF|      frame rate, file reads, free memory, how many buttons were
 PROF|      pressed every 2 seconds (not which), and menu keys

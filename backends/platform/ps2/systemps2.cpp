@@ -356,15 +356,29 @@ void ps2profReport(void (*print)(const char *fmt, ...)) {
 	static unsigned int minFreeKB = 0xFFFFFFFF;
 	if (freeKB < minFreeKB)
 		minFreeKB = freeKB;
+	// Console temperature, read every 30 s (it changes slowly) and repeated
+	// on the lines in between; left out on consoles without the sensor.
+	static int tempTenths = PS2SYSINFO_NO_TEMP;
+	static unsigned int tempAgeMs = 30000;
+	tempAgeMs += wallMs;
+	if (tempAgeMs >= 30000) {
+		tempAgeMs = 0;
+		tempTenths = ps2sysinfoTemperature();
+	}
+	char tempStr[24] = "";
+	if (tempTenths != PS2SYSINFO_NO_TEMP) {
+		int a = tempTenths < 0 ? -tempTenths : tempTenths;
+		snprintf(tempStr, sizeof(tempStr), " | temp %s%d.%dC", tempTenths < 0 ? "-" : "", a / 10, a % 10);
+	}
 	print("PROF %ums: shown=%u (%u.%u fps) skipped=%u decoded=%u (%u.%02u ms each) updates=%u"
 	      " | frame %u%% read %u%% (%u KB in %u reads, %u KB/s) update %u%% idle %u%% mix %u%% other %u%%"
-	      " | mem free %u KB (min %u, never used %u) files %d (max %d) | input %u\n",
+	      " | mem free %u KB (min %u, never used %u) files %d (max %d) | input %u%s\n",
 	      wallMs, c[PROFC_SHOWN], c[PROFC_SHOWN] * 1000 / wallMs, (c[PROFC_SHOWN] * 10000 / wallMs) % 10,
 	      c[PROFC_SKIPPED], c[PROFC_FRAMES], perFrame / 100, perFrame % 100, c[PROFC_UPDATES],
 	      PCT(d[PROF_FRAME]), PCT(d[PROF_READ]), c[PROFC_READBYTES] / 1024, c[PROFC_READS],
 	      (unsigned int)((unsigned long long)c[PROFC_READBYTES] * 1000 / 1024 / wallMs),
 	      PCT(d[PROF_UPDATE]), PCT(d[PROF_IDLE]), PCT(d[PROF_MIX]), PCT(other),
-	      freeKB, minFreeKB, untouched / 1024, g_profOpenFiles, g_profMaxOpenFiles, c[PROFC_INPUT]);
+	      freeKB, minFreeKB, untouched / 1024, g_profOpenFiles, g_profMaxOpenFiles, c[PROFC_INPUT], tempStr);
 #undef PCT
 }
 #ifndef PS2PLUS_WATCHDOG

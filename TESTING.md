@@ -293,7 +293,9 @@ BIOS, MechaCon, DVD player and OSD versions and chip revisions; memory card
 type and free space (not contents); IOP memory and drivers; the storage
 device's USB vendor and product IDs, partition table, file system, size,
 volume label and volume serial number (for MMCE, the device's product and
-firmware, card and channel numbers); controller type and video mode; and
+firmware, card and channel numbers); controller type and video mode; the
+console's temperature at start-up and every 30 seconds, on consoles whose
+drive controller has a sensor; and
 for each game its name and path, the files opened, frame rate, reads, free
 memory, menu keys and how many buttons were pressed (not which). It does not
 record the console ID, the i.LINK ID or any GUID. Nothing leaves the
@@ -312,17 +314,25 @@ logged but earn none.
 
 | Tester | Games tested | Runs | Game time | Bug medallions |
 |---|---|---|---|---|
-| fifthfox | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Rebel Assault I, Rebel Assault II, The Dig (demo) | 18 | 4 h 21 min | — |
+| fifthfox | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) | 29 | 6 h 17 min | 🏅 × 1 |
 
 ```mermaid
 xychart-beta
     title "Top testers by game time (hours)"
     x-axis ["fifthfox"]
-    y-axis "Hours" 0 --> 5
-    bar [4.3]
+    y-axis "Hours" 0 --> 8
+    bar [6.3]
 ```
 
 18 of the runs above come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
+
+### Console temperatures
+
+From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is the sensor the drive controller reads (where it sits varies by model), not one on the CPU or graphics chip, so it shows how warm the console gets inside rather than chip temperatures.
+
+| Tester | Console | Runs | At start-up | Peak | Peak during | |
+|---|---|---|---|---|---|---|
+| fifthfox | SCPH-70012 | 7 | 25.2–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
 
 ### Bug reports
 
@@ -330,5 +340,5 @@ xychart-beta
 
 | # | Date | Tester | Game | Device | Bug | Kind | Status | |
 |---|---|---|---|---|---|---|---|---|
-| — | | | | | none reported yet | | | |
+| B001 | 2026-12-23 | fifthfox | ScummVMM menus | USB | Console freezes when opening GFX > Render mode | engine | fixed | 🏅 |
 <!-- tester-log:end -->

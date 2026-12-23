@@ -105,7 +105,7 @@ machine, so logs from different consoles and devices can be told apart:
 * `build:` version, device build, build date; `date:` the console clock;
   `tester:` the `tester=` name from `ScummVM.ini` (`[scummvm]`), for the
   tester log in `TESTING.md` (`dists/ps2/test-log.py`).
-* `console:` model name and MechaCon version (`sceCdRM`, `sceCdMV`; the
+* `console:` model name and MechaCon version (S-command 0x17, `sceCdMV`; the
   model reads "unknown" in PCSX2), BIOS version, region and date (`ROMVER`),
   DVD player and OSD versions (`rom1:DVDVER`, `rom0:OSDVER`), EE, FPU and GS
   revisions.
@@ -117,6 +117,16 @@ machine, so logs from different consoles and devices can be told apart:
   (`engineDone`). Each PROF line also ends with `| input N`, the new button
   presses and stick pushes in those 2 s (`ps2input.cpp`), so the tester log
   can leave out stretches of more than 10 minutes with nobody playing.
+* `temperature:` the MechaCon's temperature sensor at start-up, and
+  `| temp 46.5C` on the PROF lines, read every 30 s (`ps2sysinfoTemperature`).
+  It is S-command 0x03 with sub-command 0xEF, as ps2sdk's
+  `cdvdman_152_get_temperature` sends it, sent from the EE with
+  `sceCdApplySCmd` (libcdvd serializes S-commands, so the profiler thread
+  can send it). The reply is a status byte and a 16-bit value whose top 14
+  bits count 1/32 °C. Consoles without the sensor refuse it or answer 0 or
+  0xffff; the start-up line then says "not available" and the PROF lines
+  leave the field out. `dists/ps2/test-log.py temps` exports the readings
+  with CPU load and game as CSV.
 * The first open of each file on a FAT/exFAT device adds its fragment count
   (`USBMASS_IOCTL_GET_FRAGLIST`), since fragmented files read more slowly.
 * **BDM builds** (USB, MX4SIO, iLink, ATA) embed `ps2info.irx`, built from

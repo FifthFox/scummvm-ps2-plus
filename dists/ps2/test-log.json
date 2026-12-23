@@ -290,7 +290,741 @@
     "Rebel Assault I": 6.8,
     "Day of the Tentacle": 37.6
    }
+  },
+  {
+   "key": "3c8c1c3ff5d758ced8fa2a4b46d14d0d9d6671d4",
+   "lines": 489,
+   "prefix": "49dd6975552485ef4f2c1c4ed09c7e32bc5a673f",
+   "tester": "fifthfox",
+   "source": "PROF-mx4sio-run6-bass-ft-dig-temp.TXT",
+   "date": "2026-12-23",
+   "console": "SCPH-70012",
+   "device": "MX4SIO",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Beneath a Steel Sky": 2.0,
+    "Full Throttle (demo)": 3.6,
+    "The Dig (demo)": 5.7
+   },
+   "temp_start": 53.7,
+   "temp_peak": [
+    54.5,
+    "",
+    11.8
+   ],
+   "temps": [
+    [
+     1.0,
+     53.7,
+     82,
+     "Beneath a Steel Sky"
+    ],
+    [
+     2.0,
+     53.8,
+     78,
+     "Beneath a Steel Sky"
+    ],
+    [
+     3.0,
+     53.8,
+     79,
+     "Full Throttle (demo)"
+    ],
+    [
+     4.0,
+     53.9,
+     94,
+     "Full Throttle (demo)"
+    ],
+    [
+     5.0,
+     54.0,
+     72,
+     "Full Throttle (demo)"
+    ],
+    [
+     6.0,
+     54.1,
+     22,
+     "Full Throttle (demo)"
+    ],
+    [
+     7.0,
+     54.1,
+     78,
+     "The Dig (demo)"
+    ],
+    [
+     8.0,
+     54.2,
+     75,
+     "The Dig (demo)"
+    ],
+    [
+     9.0,
+     54.3,
+     77,
+     "The Dig (demo)"
+    ],
+    [
+     10.0,
+     54.3,
+     77,
+     "The Dig (demo)"
+    ],
+    [
+     11.0,
+     54.4,
+     72,
+     "The Dig (demo)"
+    ],
+    [
+     11.8,
+     54.5,
+     2,
+     ""
+    ]
+   ]
+  },
+  {
+   "key": "e5d7ce0a313c4b765e57179aef4a8c6709c9783a",
+   "lines": 768,
+   "prefix": "4258be0c1bc05e489a11e19073c60f5bc235ca29",
+   "tester": "fifthfox",
+   "source": "PROF-mmce-run7-foa-ra2-temp.TXT",
+   "date": "2026-12-23",
+   "console": "SCPH-70012",
+   "device": "MMCE",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Fate of Atlantis": 8.2,
+    "Rebel Assault II": 9.0
+   },
+   "temp_start": 54.5,
+   "temp_peak": [
+    55.5,
+    "Rebel Assault II",
+    17.0
+   ],
+   "temps": [
+    [
+     1.0,
+     54.6,
+     84,
+     "Fate of Atlantis"
+    ],
+    [
+     2.0,
+     54.7,
+     83,
+     "Fate of Atlantis"
+    ],
+    [
+     3.0,
+     54.8,
+     79,
+     "Fate of Atlantis"
+    ],
+    [
+     4.0,
+     54.8,
+     85,
+     "Fate of Atlantis"
+    ],
+    [
+     5.0,
+     54.9,
+     79,
+     "Fate of Atlantis"
+    ],
+    [
+     6.0,
+     55.0,
+     82,
+     "Fate of Atlantis"
+    ],
+    [
+     7.0,
+     55.0,
+     2,
+     "Fate of Atlantis"
+    ],
+    [
+     8.0,
+     55.1,
+     7,
+     "Fate of Atlantis"
+    ],
+    [
+     9.0,
+     55.1,
+     11,
+     "Rebel Assault II"
+    ],
+    [
+     10.0,
+     55.2,
+     19,
+     "Rebel Assault II"
+    ],
+    [
+     11.0,
+     55.2,
+     14,
+     "Rebel Assault II"
+    ],
+    [
+     12.0,
+     55.2,
+     14,
+     "Rebel Assault II"
+    ],
+    [
+     13.0,
+     55.3,
+     11,
+     "Rebel Assault II"
+    ],
+    [
+     14.0,
+     55.3,
+     10,
+     "Rebel Assault II"
+    ],
+    [
+     15.0,
+     55.3,
+     20,
+     "Rebel Assault II"
+    ],
+    [
+     16.0,
+     55.4,
+     24,
+     "Rebel Assault II"
+    ],
+    [
+     17.0,
+     55.5,
+     24,
+     "Rebel Assault II"
+    ],
+    [
+     17.4,
+     55.5,
+     2,
+     ""
+    ]
+   ]
+  },
+  {
+   "key": "e244f565cc5b5f8830d96a29b5f06a2d1abfecfe",
+   "lines": 357,
+   "prefix": "61c33fe42adc1c4d2bdc914800b95425ca0eb2e8",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run9-dott-ra1-temp.TXT",
+   "date": "2026-12-23",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Day of the Tentacle": 3.6,
+    "Rebel Assault I": 3.5
+   },
+   "temp_start": 55.6,
+   "temp_peak": [
+    55.9,
+    "Rebel Assault I",
+    7.0
+   ],
+   "temps": [
+    [
+     1.0,
+     55.6,
+     80,
+     "Day of the Tentacle"
+    ],
+    [
+     2.0,
+     55.6,
+     76,
+     "Day of the Tentacle"
+    ],
+    [
+     3.0,
+     55.7,
+     81,
+     "Day of the Tentacle"
+    ],
+    [
+     4.0,
+     55.8,
+     18,
+     ""
+    ],
+    [
+     5.0,
+     55.8,
+     20,
+     "Rebel Assault I"
+    ],
+    [
+     6.0,
+     55.8,
+     22,
+     "Rebel Assault I"
+    ],
+    [
+     7.0,
+     55.9,
+     8,
+     "Rebel Assault I"
+    ],
+    [
+     7.6,
+     55.9,
+     2,
+     ""
+    ]
+   ]
+  },
+  {
+   "key": "1f9ad8bb6376b709bb584c069df5cc112af52046",
+   "lines": 578,
+   "prefix": "940a8d4d06014463de268d575f6c8f847b24358b",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run10-fat39001-foa-ra1.TXT",
+   "date": "2026-12-22",
+   "console": "SCPH-39001",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Fate of Atlantis": 10.6,
+    "Rebel Assault I": 2.6
+   }
+  },
+  {
+   "key": "2be44574c5b9162b450bd06b6d0f66cd72fa234d",
+   "lines": 408,
+   "prefix": "eb3a7d5e03755ce146844cc51cebb0ee9803f63b",
+   "tester": "fifthfox",
+   "source": "PROF-mx4sio-run7-fat39001-bass-ft-dig.TXT",
+   "date": "2026-12-22",
+   "console": "SCPH-39001",
+   "device": "MX4SIO",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Beneath a Steel Sky": 1.4,
+    "Full Throttle (demo)": 5.0,
+    "The Dig (demo)": 1.9
+   }
+  },
+  {
+   "key": "93b53fed2e53ba14798492cc98f89baff4250c5a",
+   "lines": 866,
+   "prefix": "8307b330120024e947821fab6d0b4817ca83d650",
+   "tester": "fifthfox",
+   "source": "PROF-mmce-run8-fat39001-foa-ra2.TXT",
+   "date": "2026-12-22",
+   "console": "SCPH-39001",
+   "device": "MMCE",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Fate of Atlantis": 18.2,
+    "Rebel Assault II": 3.0
+   }
+  },
+  {
+   "key": "aadcd68292e04e8297789d2e5700c3e427226c8d",
+   "lines": 423,
+   "prefix": "7f02d2087407e707a8ec431da1411e2ff7134cad",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run11-fat39001-ra1-dott.TXT",
+   "date": "2026-12-23",
+   "console": "SCPH-39001",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Rebel Assault I": 1.2,
+    "Day of the Tentacle": 4.8
+   }
+  },
+  {
+   "key": "9c35b1f70d93be591e84e76a424262bec7f90958",
+   "lines": 218,
+   "prefix": "6184dbb5122b446677f72bd7bd3ced3a8fa21e38",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run12-slim-myst-ra1-dott-foa-dig.TXT",
+   "date": "2026-12-23",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Myst": 3.0
+   },
+   "temp_start": 28.7,
+   "temp_peak": [
+    34.6,
+    "Myst",
+    3.2
+   ],
+   "temps": [
+    [
+     1.0,
+     30.0,
+     47,
+     "Myst"
+    ],
+    [
+     2.0,
+     32.1,
+     26,
+     "Myst"
+    ],
+    [
+     3.0,
+     33.9,
+     100,
+     "Myst"
+    ],
+    [
+     3.2,
+     34.6,
+     2,
+     "Myst"
+    ]
+   ]
+  },
+  {
+   "key": "a124bc3e9a99803ffb039e49bbcf55d7c48fb793",
+   "lines": 351,
+   "prefix": "c3bf9753e243b3b2369e888a3cf23e023ab4f0fe",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run12-slim-myst-ra1-dott-foa-dig.TXT",
+   "date": "2026-12-23",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Rebel Assault I": 1.2,
+    "Day of the Tentacle": 2.6,
+    "Fate of Atlantis": 1.8,
+    "The Dig (demo)": 0.8
+   },
+   "temp_start": 36.2,
+   "temp_peak": [
+    43.1,
+    "The Dig (demo)",
+    7.4
+   ],
+   "temps": [
+    [
+     1.0,
+     36.9,
+     19,
+     "Rebel Assault I"
+    ],
+    [
+     2.0,
+     38.1,
+     77,
+     "Day of the Tentacle"
+    ],
+    [
+     3.0,
+     39.2,
+     79,
+     "Day of the Tentacle"
+    ],
+    [
+     4.0,
+     40.2,
+     75,
+     "Day of the Tentacle"
+    ],
+    [
+     5.0,
+     41.1,
+     74,
+     "Fate of Atlantis"
+    ],
+    [
+     6.0,
+     41.9,
+     79,
+     "Fate of Atlantis"
+    ],
+    [
+     7.0,
+     42.7,
+     76,
+     "The Dig (demo)"
+    ],
+    [
+     7.4,
+     43.1,
+     24,
+     "The Dig (demo)"
+    ]
+   ]
+  },
+  {
+   "key": "1e81f34b00f405d6561ec216073d853c19bfe0e3",
+   "lines": 218,
+   "prefix": "fee50f22deffd64cc9a9fdb0e0dc9a44ed870e6b",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run13-slim-filters-dott-foa-ra1-dig.TXT",
+   "date": "2026-12-24",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Day of the Tentacle": 2.8
+   },
+   "temp_start": 25.2,
+   "temp_peak": [
+    34.1,
+    "",
+    4.7
+   ],
+   "temps": [
+    [
+     1.0,
+     26.7,
+     79,
+     "Day of the Tentacle"
+    ],
+    [
+     2.0,
+     29.0,
+     2,
+     "Day of the Tentacle"
+    ],
+    [
+     3.0,
+     31.0,
+     2,
+     ""
+    ],
+    [
+     4.0,
+     32.6,
+     75,
+     "Day of the Tentacle"
+    ],
+    [
+     4.7,
+     34.1,
+     2,
+     ""
+    ]
+   ]
+  },
+  {
+   "key": "047ec857894b85f576c1d64ae97b8a487a79b65c",
+   "lines": 1128,
+   "prefix": "e44e730e57e04650ebd967c99d8628cc02e7360c",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run13-slim-filters-dott-foa-ra1-dig.TXT",
+   "date": "2026-12-24",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Day of the Tentacle": 3.9,
+    "Fate of Atlantis": 6.3,
+    "Rebel Assault I": 4.1,
+    "The Dig (demo)": 5.6
+   },
+   "temp_start": 36.5,
+   "temp_peak": [
+    50.1,
+    "The Dig (demo)",
+    25.3
+   ],
+   "temps": [
+    [
+     1.0,
+     37.1,
+     77,
+     "Day of the Tentacle"
+    ],
+    [
+     2.0,
+     38.2,
+     100,
+     ""
+    ],
+    [
+     3.0,
+     39.2,
+     79,
+     "Day of the Tentacle"
+    ],
+    [
+     4.0,
+     40.1,
+     90,
+     "Day of the Tentacle"
+    ],
+    [
+     5.0,
+     41.0,
+     100,
+     ""
+    ],
+    [
+     6.0,
+     41.8,
+     85,
+     "Day of the Tentacle"
+    ],
+    [
+     7.0,
+     42.5,
+     2,
+     ""
+    ],
+    [
+     8.0,
+     43.2,
+     79,
+     "Fate of Atlantis"
+    ],
+    [
+     9.0,
+     43.8,
+     84,
+     "Fate of Atlantis"
+    ],
+    [
+     10.0,
+     44.4,
+     81,
+     "Fate of Atlantis"
+    ],
+    [
+     11.0,
+     45.0,
+     88,
+     "Fate of Atlantis"
+    ],
+    [
+     12.0,
+     45.6,
+     84,
+     "Fate of Atlantis"
+    ],
+    [
+     13.0,
+     46.1,
+     84,
+     "Fate of Atlantis"
+    ],
+    [
+     14.0,
+     46.6,
+     4,
+     ""
+    ],
+    [
+     15.0,
+     47.0,
+     13,
+     "Rebel Assault I"
+    ],
+    [
+     16.0,
+     47.4,
+     19,
+     "Rebel Assault I"
+    ],
+    [
+     17.0,
+     47.8,
+     21,
+     "Rebel Assault I"
+    ],
+    [
+     18.0,
+     48.1,
+     12,
+     "Rebel Assault I"
+    ],
+    [
+     19.0,
+     48.4,
+     3,
+     ""
+    ],
+    [
+     20.0,
+     48.8,
+     75,
+     "The Dig (demo)"
+    ],
+    [
+     21.0,
+     49.0,
+     9,
+     "The Dig (demo)"
+    ],
+    [
+     22.0,
+     49.3,
+     86,
+     "The Dig (demo)"
+    ],
+    [
+     23.0,
+     49.6,
+     77,
+     "The Dig (demo)"
+    ],
+    [
+     24.0,
+     49.8,
+     75,
+     "The Dig (demo)"
+    ],
+    [
+     25.0,
+     50.0,
+     78,
+     "The Dig (demo)"
+    ],
+    [
+     25.3,
+     50.1,
+     22,
+     "The Dig (demo)"
+    ]
+   ]
   }
  ],
- "bugs": []
+ "bugs": [
+  {
+   "id": "B001",
+   "date": "2026-12-23",
+   "tester": "fifthfox",
+   "title": "Console freezes when opening GFX > Render mode",
+   "game": "ScummVMM menus",
+   "device": "USB",
+   "kind": "engine",
+   "status": "fixed",
+   "notes": "Old ScummVM 1.7.0 bug: the list's border was drawn past the bottom of the screen. Reproduced and fixed in PCSX2; console check pending."
+  }
+ ]
 }

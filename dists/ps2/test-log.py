@@ -26,6 +26,7 @@
 
 import argparse
 import bisect
+import csv
 import datetime
 import hashlib
 import json
@@ -62,6 +63,9 @@ RUN_START = re.compile(r'^=== .*frame-timing log \(new run\) ===$')
 PROF_RE = re.compile(r'^PROF (\d+)ms: shown=(\d+) .*?decoded=(\d+) .*?\((\d+) KB in (\d+) reads')
 FILES_RE = re.compile(r'files (\d+) \(max')
 INPUT_RE = re.compile(r'\| input (\d+)')
+IDLE_RE = re.compile(r' idle (\d+)%')
+TEMP_RE = re.compile(r'\| temp (-?\d+(?:\.\d)?)C')
+TEMP_EV_RE = re.compile(r'^temperature: (-?\d+(?:\.\d)?) C at start-up')
 EV_RE = re.compile(r'^EV (\d+) (.*)$')
 OPEN_RE = re.compile(r'^open (?:mass\d?|mmce\d|pfs\d|host):/?(.+?) \(\d+ bytes')
 GAME_RE = re.compile(r'^game: target (.*?), gameid (.*?), "(.*?)", .*?extra "(.*?)", path')
@@ -95,10 +99,15 @@ def split_runs(text):
 
 
 def game_title(target, gameid, desc, extra):
-    if desc and desc != gameid:
-        return desc
-    title = GAMEIDS.get(gameid, gameid or target)
-    if 'demo' in (target + ' ' + extra).lower():
+    # Short names for known games, so a game keeps one name in every log;
+    # other games use ScummVM's description without the "(platform/language)".
+    if gameid in GAMEIDS:
+        title = GAMEIDS[gameid]
+    elif desc and desc != gameid:
+        title = re.sub(r'\s*\([^()]*\)$', '', desc) or desc
+    else:
+        title = gameid or target
+    if 'demo' in (target + ' ' + extra + ' ' + desc).lower() and not title.endswith('(demo)'):
         title += ' (demo)'
     return title
 
@@ -127,8 +136,12 @@ def analyse(lines):
             if im:
                 has_input = True
             busy = kb > 0 or decoded > 0 or shown > 0
+            tm = TEMP_RE.search(line)
+            idm = IDLE_RE.search(line)
             intervals.append({'start': t, 'end': t + wall, 'input': int(im.group(1)) if im else 0,
-                              'busy': busy, 'files': files})
+                              'busy': busy, 'files': files,
+                              'temp': float(tm.group(1)) if tm else None,
+                              'cpu': 100 - int(idm.group(1)) if idm else None})
             t += wall
             continue
         m = EV_RE.match(line)
@@ -138,11 +151,14 @@ def analyse(lines):
             if text.startswith('tester: '):
                 v = text[8:].strip()
                 info['tester'] = None if v == '(not set)' else v
+            elif TEMP_EV_RE.match(text):
+                info['temp_start'] = float(TEMP_EV_RE.match(text).group(1))
             elif text.startswith('date: '):
                 info['date'] = text[6:16]
             elif text.startswith('console: model ') and not info['console']:
                 model = text[len('console: model '):].split(',')[0]
-                info['console'] = None if model == 'unknown' else model
+                # Early r5 builds logged junk or "unreadable (...)" for the model
+                info['console'] = model if re.match(r'^(SCPH|DTL|DESR|PX|SCPN)-?\w+$', model) else None
             elif text.startswith('boot path mmce') and not info['device']:
                 info['device'] = 'MMCE'
             elif text.startswith('build: '):
@@ -213,6 +229,28 @@ def analyse(lines):
         if title and counted(mid):
             games[title] = games.get(title, 0) + (iv['end'] - iv['start'])
     info['games'] = {k: round(v / 60000.0, 1) for k, v in games.items() if round(v / 60000.0, 1) > 0}
+
+    # Temperature: one sample a minute (the last PROF line of each minute):
+    # [minutes into the run, degrees C, CPU busy %, game or ""]
+    samples, last_min = [], None
+    for iv in intervals:
+        if iv['temp'] is None:
+            continue
+        minute = int(iv['end'] // 60000)
+        title = ''
+        for s0, e0, ti in spans:
+            if s0 <= iv['end'] <= e0:
+                title = ti
+        point = [round(iv['end'] / 60000.0, 1), iv['temp'], iv['cpu'], title]
+        if minute == last_min:
+            samples[-1] = point
+        else:
+            samples.append(point)
+            last_min = minute
+    if samples:
+        info['temps'] = samples
+        peak = max(samples, key=lambda x: x[1])
+        info['temp_peak'] = [peak[1], peak[3], peak[0]]
     info['estimated'] = estimated
     return info
 
@@ -240,6 +278,8 @@ def cmd_add_prof(db, args):
                 sys.exit('%s: no "tester:" line in the log; give --tester NAME or --anonymous' % path)
             if tester.lower() == 'anonymous':
                 tester = ANON
+            else:  # one spelling per tester: the first one logged
+                tester = next((o['tester'] for o in db['runs'] if o['tester'].lower() == tester.lower()), tester)
             games = info['games']
             if args.games and (not games or list(games) == [UNRECORDED]):
                 total = sum(games.values())
@@ -253,6 +293,9 @@ def cmd_add_prof(db, args):
                 'device': args.device or info['device'] or device_from_name(path) or 'unknown',
                 'build': info['build'] or 'before r5', 'estimated': info['estimated'], 'games': games,
             }
+            for k in ('temp_start', 'temp_peak', 'temps'):
+                if info.get(k) is not None:
+                    rec[k] = info[k]
             # Same run seen before? Exact match, or a stored run that is the
             # start of this one (the file was sent while the run went on).
             match = None
@@ -360,6 +403,27 @@ def render_testing(db):
         out.append('%d of the runs above come from logs made before r5, which had no game start/end or '
                    'button-press markers; their game time is estimated from game activity.' % est)
     out.append('')
+    out.append('### Console temperatures')
+    out.append('')
+    out.append('From the MechaCon\'s temperature sensor, on consoles that have one (r5 on). It is the '
+               'sensor the drive controller reads (where it sits varies by model), not one on the CPU or '
+               'graphics chip, so it shows how warm the console gets inside rather than chip temperatures.')
+    out.append('')
+    warn = db.get('settings', {}).get('temp_warn_c')
+    trows = temp_rows(db)
+    out.append('| Tester | Console | Runs | At start-up | Peak | Peak during | |')
+    out.append('|---|---|---|---|---|---|---|')
+    for (tester, console), e in trows:
+        starts = e['starts']
+        st = ('%.1f–%.1f °C' % (min(starts), max(starts)) if len(set(starts)) > 1 else '%.1f °C' % starts[0]) \
+            if starts else '—'
+        pk, game, minute = e['peak']
+        flag = '⚠️ at or above %g °C' % warn if warn is not None and pk >= warn else ''
+        out.append('| %s | %s | %d | %s | %.1f °C | %s, %d min into the run | %s |' % (
+            tester, console, e['runs'], st, pk, game or 'launcher', minute, flag))
+    if not trows:
+        out.append('| — | — | 0 | — | — | no readings yet | |')
+    out.append('')
     out.append('### Bug reports')
     out.append('')
     out.append('🏅 = a medallion for a confirmed bug in ScummVMM (engine or PS2 port). Bugs in the original '
@@ -375,6 +439,44 @@ def render_testing(db):
     if not db['bugs']:
         out.append('| — | | | | | none reported yet | | | |')
     return '\n'.join(out)
+
+
+def temp_rows(db):
+    """Per tester and console: runs with readings, start-up temps, peak."""
+    rows = {}
+    for r in db['runs']:
+        if 'temp_peak' not in r:
+            continue
+        e = rows.setdefault((r['tester'], r['console']), {'runs': 0, 'starts': [], 'peak': None})
+        e['runs'] += 1
+        if r.get('temp_start') is not None:
+            e['starts'].append(r['temp_start'])
+        if e['peak'] is None or r['temp_peak'][0] > e['peak'][0]:
+            e['peak'] = r['temp_peak']
+    return sorted(rows.items(), key=lambda kv: (-kv[1]['peak'][0], kv[0][0].lower()))
+
+
+def cmd_temps(db, args):
+    """Temperature samples as CSV, to plot against CPU load or play time."""
+    w = csv.writer(open(args.csv, 'w', newline='') if args.csv else sys.stdout)
+    w.writerow(['tester', 'console', 'device', 'date', 'source', 'minute', 'temp_c', 'cpu_busy_pct', 'game'])
+    n = 0
+    for r in db['runs']:
+        if args.tester and r['tester'].lower() != args.tester.lower():
+            continue
+        if args.console and r['console'] != args.console:
+            continue
+        for minute, temp, cpu, game in r.get('temps', []):
+            w.writerow([r['tester'], r['console'], r['device'], r['date'], r['source'], minute, temp,
+                        '' if cpu is None else cpu, game])
+            n += 1
+    if args.csv:
+        print('%s: %d samples' % (args.csv, n))
+
+
+def cmd_set_temp_warn(db, args):
+    db.setdefault('settings', {})['temp_warn_c'] = None if args.off else args.celsius
+    print('temperature warning:', 'off' if args.off else '%g C' % args.celsius)
 
 
 def render_readme(db):
@@ -404,9 +506,11 @@ def cmd_render(db, args):
 
 def cmd_show(db, args):
     for r in db['runs']:
-        print('%s %-10s %-8s %-12s %s %s%s' % (r['date'], r['tester'], r['device'], r['console'], r['source'],
-                                            ', '.join('%s %.1f min' % kv for kv in r['games'].items()) or '-',
-                                            ' (estimated)' if r['estimated'] else ''))
+        print('%s %-10s %-8s %-12s %s %s%s%s' % (r['date'], r['tester'], r['device'], r['console'], r['source'],
+                                              ', '.join('%s %.1f min' % kv for kv in r['games'].items()) or '-',
+                                              ' (estimated)' if r['estimated'] else '',
+                                              ' | temp start %s, peak %.1f C' % (r.get('temp_start'), r['temp_peak'][0])
+                                              if 'temp_peak' in r else ''))
     for k, e in sorted(totals(db).items(), key=lambda kv: -kv[1]['minutes']):
         print('%-12s %s, %d runs, %d medals' % (k, hm(e['minutes']), e['runs'], e['medals']))
 
@@ -440,14 +544,23 @@ def main():
     p.add_argument('--notes')
     sub.add_parser('render')
     sub.add_parser('show')
+    p = sub.add_parser('temps', help='temperature samples as CSV')
+    p.add_argument('--tester')
+    p.add_argument('--console')
+    p.add_argument('--csv', help='write to this file instead of the screen')
+    p = sub.add_parser('set-temp-warn', help='flag peaks at or above this temperature in TESTING.md')
+    g = p.add_mutually_exclusive_group(required=True)
+    g.add_argument('celsius', nargs='?', type=float)
+    g.add_argument('--off', action='store_true')
     args = ap.parse_args()
     global DATA
     if args.db:
         DATA = args.db
     db = load()
     {'add-prof': cmd_add_prof, 'add-bug': cmd_add_bug, 'set-bug': cmd_set_bug,
-     'render': cmd_render, 'show': cmd_show}[args.cmd](db, args)
-    if args.cmd in ('add-prof', 'add-bug', 'set-bug'):
+     'render': cmd_render, 'show': cmd_show, 'temps': cmd_temps,
+     'set-temp-warn': cmd_set_temp_warn}[args.cmd](db, args)
+    if args.cmd in ('add-prof', 'add-bug', 'set-bug', 'set-temp-warn'):
         save(db)
 
 
