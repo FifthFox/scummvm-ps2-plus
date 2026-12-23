@@ -435,8 +435,9 @@ void SaveLoadChooserSimple::updateSelection(bool redraw) {
 void SaveLoadChooserSimple::open() {
 	SaveLoadChooserDialog::open();
 
-	// Scroll the list to the last used entry.
-	_list->scrollTo(ConfMan.getInt("gui_saveload_last_pos"));
+	// Scroll the list to the last used entry. ScummVMM: keep a few lines above
+	// it in view; with the entry on the top line, earlier saves seemed lost.
+	_list->scrollTo(ConfMan.getInt("gui_saveload_last_pos") - 5);
 }
 
 void SaveLoadChooserSimple::close() {
