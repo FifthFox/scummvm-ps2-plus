@@ -835,6 +835,53 @@
      "cpu": 71
     }
    }
+  },
+  {
+   "key": "a60d3af619f663d286d6309dc2e15fae76075d51",
+   "lines": 71,
+   "prefix": "58c8660880daf4a024e8f2c0ba9288ed23cde981",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run15-slim-myst-crash-foa.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {},
+   "temp_start": 54.1,
+   "temp_peak": [
+    54.1,
+    "",
+    0.1
+   ],
+   "temps": {}
+  },
+  {
+   "key": "d26da6c6063b82d80270aecd48194f40a02a04c1",
+   "lines": 531,
+   "prefix": "64ac464e086e1ea66ed5b4c0af0cf5b2df0e3afe",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run15-slim-myst-crash-foa.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Fate of Atlantis": 11.5
+   },
+   "temp_start": 53.7,
+   "temp_peak": [
+    54.3,
+    "Fate of Atlantis",
+    8.6
+   ],
+   "temps": {
+    "Fate of Atlantis": {
+     "start": 53.7,
+     "end": 54.3,
+     "peak": 54.3,
+     "cpu": 78
+    }
+   }
   }
  ],
  "bugs": [
@@ -902,7 +949,7 @@
    "device": "Memory card saves",
    "kind": "engine",
    "status": "fixed",
-   "notes": "The game's temporary file was listed as slot 99 and pushed the real saves below 99 empty lines. Fixed; console check pending."
+   "notes": "The game's temporary file was listed as slot 99 and pushed the real saves below 99 empty lines. Fixed; the slim's log shows the real saves being read and a new slot saved. Awaiting the tester's word on how the list looked."
   },
   {
    "id": "B007",
@@ -913,7 +960,7 @@
    "device": "USB",
    "kind": "game",
    "status": "open",
-   "notes": "Not seen in PCSX2. The next test build shows a report on the TV when it happens."
+   "notes": "The crash report shows the Red Orb movie plays to its end, then the console crashes while its memory is released. Not seen in PCSX2; cause not found yet. The next test build checks every memory release."
   }
  ]
 }
