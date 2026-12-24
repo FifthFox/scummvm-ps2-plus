@@ -246,12 +246,14 @@ static void __attribute__((noinline)) logBadFree(unsigned int ptr) {
 		}
 	}
 	ps2profEvent("  callers:%s", line);
-	for (int row = 0; row < 6; row++, sp += 8)
+	const unsigned int *const frame = sp;
+	sp += 36; // past the text buffer above
+	for (int row = 0; row < 8; row++, sp += 8)
 		ps2profEvent("  stack %08x: %08x %08x %08x %08x %08x %08x %08x %08x", (unsigned int)sp, sp[0], sp[1], sp[2], sp[3], sp[4], sp[5], sp[6], sp[7]);
 	// Objects the callers were working on that hold this address, and what
 	// their first pointer leads to
 	unsigned int seen = 0;
-	for (const unsigned int *p = sp - 48; (unsigned int)p < stackEnd && readable((unsigned int)p); p++) {
+	for (const unsigned int *p = frame; (unsigned int)p < stackEnd && readable((unsigned int)p); p++) {
 		if (!readable(*p) || *p == seen || *p >= 0x1ff0000)
 			continue;
 		const unsigned int *o = (const unsigned int *)*p;
