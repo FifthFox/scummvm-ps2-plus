@@ -38,12 +38,22 @@ SRCROOT := $(CURDIR)
 PS2MAKE  = $(MAKE) --no-print-directory -C $(BUILDDIR) -f $(SRCROOT)/backends/platform/ps2/Makefile.ps2 \
            srcdir=$(SRCROOT) STORAGE=$(STORAGE) ENGINES=$(ENGINES) GAME_TITLE=$(GAME_TITLE)
 
+# Objects made from another source path or with other options must not be mixed
+# in one BUILDDIR: make would keep outdated ones, and the program would crash.
+SETTINGS = src=$(SRCROOT) ENGINES=$(ENGINES) MYST=$(or $(MYST),0) PROFILE=$(or $(PROFILE),0) \
+           DEV_CONSOLE=$(or $(DEV_CONSOLE),0) POISON_HEAP=$(or $(POISON_HEAP),0) HEAP_GUARD=$(or $(HEAP_GUARD),0)
+
 .PHONY: all elf clean distclean size strip iso
 
 all: elf
 
 elf:
 	@mkdir -p $(BUILDDIR)
+	@s=$(BUILDDIR)/.settings; [ -f $$s ] || echo "$(SETTINGS)" > $$s; \
+	if [ "`cat $$s`" != "$(SETTINGS)" ]; then \
+		echo "error: $(BUILDDIR) was made with other settings; use another BUILDDIR or remove it"; \
+		echo "  it has: `cat $$s`"; echo "  wanted: $(SETTINGS)"; exit 1; \
+	fi
 	@$(PS2MAKE) SCUMM.ELF
 ifeq ($(PACK),1)
 	@$(EE_PREFIX)strip -o $(BUILDDIR)/SCUMM-stripped.ELF $(BUILDDIR)/SCUMM.ELF

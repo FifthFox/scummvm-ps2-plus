@@ -27,7 +27,7 @@ the embedded IRX objects.
 | `ENGINES` | `all` (1.7.0 PS2 engine list) / `scumm` | `all` |
 | `GAME_TITLE` | save/config folder fallback id; ISO volume name (`STORAGE=iso`) | `scummvm` |
 | `USB_INPUT` | `1` embeds ps2mouse/ps2kbd (usb profile only) | `0` |
-| `BUILDDIR`, `OUTPUT` | override object dir / ELF path | `build/<ENGINES>`, `SCUMM.ELF` |
+| `BUILDDIR`, `OUTPUT` | override object dir / ELF path; a build stops if the object dir was made with other options or from another source path | `build/<ENGINES>`, `SCUMM.ELF` |
 | `DEV_CONSOLE` | `1` = debugging build (see below) | `0` |
 | `PROFILE` | `1` = frame-timing log in `PROF-<DEVICE>.TXT` (see below; on in `DEV_CONSOLE` builds) | `0` |
 | `FILE_CACHE` | read cache per open file, in KB; `64` = 1.7.0's cache (see "File read cache") | `512` |

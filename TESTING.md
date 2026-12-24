@@ -101,7 +101,7 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 
 | Tester | Console | Runs | At start-up | Peak | Peak during | |
 |---|---|---|---|---|---|---|
-| fifthfox | SCPH-70012 | 16 | 25.2–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
+| fifthfox | SCPH-70012 | 19 | 25.2–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
 
 **Game time:** 19 of 38 runs come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
 <!-- details:end -->
