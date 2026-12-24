@@ -233,12 +233,12 @@ Files to copy: every `.DAT` file and the `QTW` folder from the CD (about
 
 | Check | What to confirm | Result |
 |---|---|---|
-| M1 start-up | intro movies play in sync with their sound | slim: play, but in bursts; fix ✅ PCSX2, console check pending |
+| M1 start-up | intro movies play in sync with their sound | ✅ slim |
 | M2 screens | JPEG card screens look right (colours, no tearing) | ✅ slim |
 | M3 speed | time from a click to the next card; note anything over ~1 s | slim: most about 1 s, a few 3–4 s, one 9 s |
-| M4 movies | in-game movies (Cinepak, Sorenson) play smoothly | slim: first book video in bursts; fix ✅ PCSX2, console check pending |
+| M4 movies | in-game movies (Cinepak, Sorenson) play smoothly | ✅ slim (first island and the red and blue books) |
 | M5 cursor | hand cursors show their colours and hotspots | — |
-| M6 saving | save, quit, load | slim: quits cleanly; second save replaced the first; fix and loading ✅ PCSX2, console check pending |
+| M6 saving | save, quit, load | ✅ slim (separate slots, loading, quitting) |
 | M7 memory | play 30+ minutes across several Ages without a crash | slim: 14 min on Myst Island, no crash |
 | M8 Living Books | the Mohawk engine changed: re-run the Mohawk row on this build | — |
 
