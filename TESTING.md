@@ -127,6 +127,7 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 | 2026-12-23 | FifthFox | `myst` branch with the quit crash fixed, USB (FAT32), PROF | slim SCPH-70012 | M1–M4, M6 | Myst ME (Windows, English) | partial | 14 min; quits cleanly; found the lost save, the movies in bursts and the shifted strips while saving, since fixed in PCSX2 |
 | 2026-12-24 | FifthFox | `myst` branch, clean rebuild, USB (FAT32), PROF | slim SCPH-70012 | M1–M4 | Myst ME (Windows, English) | ✅ | 11 min; intro and book movies smooth, two new saves in separate slots, one save loaded, quits cleanly |
 | 2026-12-24 | FifthFox | `myst` branch, USB (FAT32), PROF | slim SCPH-70012 | M7 | Myst ME (Windows, English) | ❌ | 5 min; crashed on entering the library elevator (out of mutexes, fixed since) |
+| 2026-12-24 | PCSX2 (automated) | `myst` branch, USB dev build | emulator | M4 | Myst ME (Windows, English) | ✅ | all 202 movies played to the end; at most 30 mutexes in use, 128 available |
 
 ## Test plan
 
