@@ -175,9 +175,11 @@ DEFINES += -DPS2PLUS_PROFILE
 # crash and freeze reports on screen (ps2freeze.cpp)
 LDFLAGS += -Wl,--wrap=WaitSema
 LIBS += -ldebug -leedebug
+# skips and logs a free() of an address inside the program
+LDFLAGS += -Wl,--wrap=_free_r
 ifeq ($(HEAP_GUARD),1)
 DEFINES += -DPS2PLUS_HEAP_GUARD
-LDFLAGS += -Wl,--wrap=_malloc_r -Wl,--wrap=_free_r -Wl,--wrap=_realloc_r -Wl,--wrap=_memalign_r
+LDFLAGS += -Wl,--wrap=_malloc_r -Wl,--wrap=_realloc_r -Wl,--wrap=_memalign_r
 endif
 endif
 DEFINES += -DDISABLE_DOSBOX_OPL -DDISABLE_SID -DDISABLE_NES_APU

@@ -882,6 +882,41 @@
      "cpu": 78
     }
    }
+  },
+  {
+   "key": "455b6e868397eb1ab104c104c0c4db304918b320",
+   "lines": 2963,
+   "prefix": "2e5ce6318d19005ed96384c23989eb2ca8752d00",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run16-slim-myst-guard-ok-foa.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Myst": 8.4,
+    "Fate of Atlantis": 13.7
+   },
+   "temp_start": 54.4,
+   "temp_peak": [
+    54.9,
+    "Fate of Atlantis",
+    85.1
+   ],
+   "temps": {
+    "Myst": {
+     "start": 54.4,
+     "end": 54.5,
+     "peak": 54.5,
+     "cpu": 7
+    },
+    "Fate of Atlantis": {
+     "start": 54.5,
+     "end": 54.8,
+     "peak": 54.9,
+     "cpu": 79
+    }
+   }
   }
  ],
  "bugs": [
@@ -949,7 +984,7 @@
    "device": "Memory card saves",
    "kind": "engine",
    "status": "fixed",
-   "notes": "The game's temporary file was listed as slot 99 and pushed the real saves below 99 empty lines. Fixed; the slim's log shows the real saves being read and a new slot saved. Awaiting the tester's word on how the list looked."
+   "notes": "The game's temporary file was listed as slot 99 and pushed the real saves below 99 empty lines. Fixed; on the slim the list reads only the real saves, and loading and saving work."
   },
   {
    "id": "B007",
@@ -960,7 +995,7 @@
    "device": "USB",
    "kind": "game",
    "status": "open",
-   "notes": "The crash report shows the Red Orb movie plays to its end, then the console crashes while its memory is released. Not seen in PCSX2; cause not found yet. The next test build checks every memory release."
+   "notes": "Crashed on two runs, while the memory of the finished Red Orb movie was released. A build that checks every memory release then played the whole intro and into the game without an error, so the cause is still unknown. Next: the same build without the checks."
   }
  ]
 }
