@@ -1126,6 +1126,22 @@
      "cpu": 28
     }
    }
+  },
+  {
+   "key": "3c40c93ef4b7341b05fe86ab47c0172bb45ba6c0",
+   "lines": 3524,
+   "prefix": "12e0e8d11a6ac51dd57177f1e75bf024865409a5",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run22-slim-myst-59min-generator.TXT",
+   "console": "SCPH-39001",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Harry and the Haunted House (demo)": 1.5,
+    "Just Grandma and Me (demo)": 1.9,
+    "Myst": 55.0
+   }
   }
  ],
  "bugs": [
@@ -1216,6 +1232,17 @@
    "kind": "engine",
    "status": "fixed",
    "notes": "The movie's sound needs up to 30 locks at once and the PS2 code had 16 in all. Raised to 128. Confirmed on the slim 2026-12-24: elevator up and down."
+  },
+  {
+   "id": "B009",
+   "date": "2026-12-24",
+   "tester": "fifthfox",
+   "title": "D-pad and stick too imprecise for small controls (Myst spaceship sliders)",
+   "game": "Any",
+   "device": "USB",
+   "kind": "engine",
+   "status": "fixed",
+   "notes": "Quick D-pad taps were ignored or jumped several pixels, and could swallow the next button. A tap now moves exactly one pixel and the stick is faster. Measured in PCSX2; console check pending."
   }
  ]
 }
