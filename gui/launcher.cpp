@@ -695,7 +695,7 @@ public:
 
 protected:
 	void drawWidget() {
-		g_gui.theme()->drawText(Common::Rect(_x, _y, _x + _w, _y + _h), _label, _state, Graphics::kTextAlignRight,
+		g_gui.theme()->drawText(Common::Rect(_x, _y, _x + _w, _y + _h), _label, _state, Graphics::kTextAlignLeft,
 		                        ThemeEngine::kTextInversionNone, 0, true, ThemeEngine::kFontStyleTooltip);
 	}
 

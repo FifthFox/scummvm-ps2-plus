@@ -774,6 +774,67 @@
      "cpu": 24
     }
    }
+  },
+  {
+   "key": "6fae49aa3d38d001d306bd5bd6d7b4069ce37e42",
+   "lines": 44,
+   "prefix": "ad14ea7f23ba7d0ba6e4efb45d7e7a7e8402a096",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run11-slim-myst-freeze-ra1-foa-dott.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {},
+   "temp_start": 25.3,
+   "temp_peak": [
+    25.4,
+    "",
+    0.0
+   ],
+   "temps": {}
+  },
+  {
+   "key": "99c9e6f9f5ec56a97a0fbb1c984329107aea42be",
+   "lines": 809,
+   "prefix": "633f7f202ee996b92037e6cc88fddfaea0d853f6",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run11-slim-myst-freeze-ra1-foa-dott.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Rebel Assault I": 4.1,
+    "Fate of Atlantis": 9.7,
+    "Day of the Tentacle": 3.3
+   },
+   "temp_start": 31.5,
+   "temp_peak": [
+    47.7,
+    "Day of the Tentacle",
+    19.6
+   ],
+   "temps": {
+    "Rebel Assault I": {
+     "start": 33.3,
+     "end": 38.3,
+     "peak": 38.3,
+     "cpu": 20
+    },
+    "Fate of Atlantis": {
+     "start": 38.9,
+     "end": 46.1,
+     "peak": 46.1,
+     "cpu": 72
+    },
+    "Day of the Tentacle": {
+     "start": 46.1,
+     "end": 47.7,
+     "peak": 47.7,
+     "cpu": 71
+    }
+   }
   }
  ],
  "bugs": [
@@ -831,6 +892,28 @@
    "kind": "game",
    "status": "fixed",
    "notes": "The saving animation redrew the 16 bit picture with the wrong line width. Looks right in PCSX2; console check pending."
+  },
+  {
+   "id": "B006",
+   "date": "2026-12-24",
+   "tester": "fifthfox",
+   "title": "Fate of Atlantis saves seem to vanish",
+   "game": "Fate of Atlantis",
+   "device": "Memory card saves",
+   "kind": "engine",
+   "status": "fixed",
+   "notes": "The game's temporary file was listed as slot 99 and pushed the real saves below 99 empty lines. Fixed; console check pending."
+  },
+  {
+   "id": "B007",
+   "date": "2026-12-24",
+   "tester": "fifthfox",
+   "title": "Myst freezes after the Red Orb logo",
+   "game": "Myst (test build)",
+   "device": "USB",
+   "kind": "game",
+   "status": "open",
+   "notes": "Not seen in PCSX2. The next test build shows a report on the TV when it happens."
   }
  ]
 }

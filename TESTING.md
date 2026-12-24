@@ -9,7 +9,7 @@
 
 | Tester | 🎮 Game fixes | ⚙️ Engine fixes | Bugs reported | Game time | Games tested |
 |---|---|---|---|---|---|
-| **fifthfox** | 3 | 2 | Dec 22–23, 2026 | 7 h 21 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) |
+| **fifthfox** | 3 | 3 | Dec 22–24, 2026 | 7 h 38 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) |
 <!-- scoreboard:end -->
 
 ## Where to score medals
@@ -93,7 +93,7 @@ press or stick push. Each start of ScummVMM adds a new run to the log file.
 
 | Tester | Reported | Fixed | Open | Dates | Found in |
 |---|---|---|---|---|---|
-| fifthfox | 5 | 5 | 0 | Dec 22–23, 2026 | Myst (test build): 4, ScummVMM menus: 1 |
+| fifthfox | 7 | 6 | 1 | Dec 22–24, 2026 | Myst (test build): 5, Fate of Atlantis: 1, ScummVMM menus: 1 |
 
 ### Console temperatures
 
@@ -101,9 +101,9 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 
 | Tester | Console | Runs | At start-up | Peak | Peak during | |
 |---|---|---|---|---|---|---|
-| fifthfox | SCPH-70012 | 11 | 25.2–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
+| fifthfox | SCPH-70012 | 13 | 25.2–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
 
-**Game time:** 19 of 35 runs come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
+**Game time:** 19 of 36 runs come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
 <!-- details:end -->
 
 ## Results log

@@ -163,6 +163,148 @@ extern "C" void __assert_func(const char *file, int line, const char *func, cons
 		SleepThread();
 }
 
+#ifdef PS2PLUS_HEAP_GUARD
+// --- Heap guard (HEAP_GUARD=1, testing) --------------------------------------
+
+#include <malloc.h>
+#include <reent.h>
+#include <unistd.h>
+
+extern "C" unsigned int __malloc_av_[]; // [2] is the free end of the heap ("top")
+extern "C" void __malloc_lock(struct _reent *);
+extern "C" void __malloc_unlock(struct _reent *);
+
+enum { kSets = 2048, kWays = 8, kCallers = 5 };
+
+struct HeapBlock {
+	unsigned int ptr;
+	unsigned int callers[kCallers]; // who allocated it, or freed it if dead
+	unsigned int when;
+	short tid;
+	bool dead;
+};
+
+static HeapBlock s_blocks[kSets][kWays];
+static int s_heapDepth = 0;       // inside the allocator (all under its lock)
+static unsigned int s_heapTop = 0; // where the allocator left the top
+
+static void noteCallers(unsigned int *out) {
+	int n = 0;
+	const unsigned int sp = (unsigned int)__builtin_frame_address(0);
+	for (unsigned int p = sp; p < sp + 480 && p < 0x2000000 && n < kCallers; p += 4) {
+		const unsigned int a = *(unsigned int *)p;
+		if (!inText(a))
+			continue;
+		const unsigned int op = *(unsigned int *)(a - 8);
+		if ((op >> 26) == 3 || (op & 0xFC00003F) == 9)
+			out[n++] = a;
+	}
+	while (n < kCallers)
+		out[n++] = 0;
+}
+
+static HeapBlock *findBlock(void *ptr, bool add) {
+	const unsigned int p = (unsigned int)ptr;
+	HeapBlock *set = s_blocks[((p >> 3) ^ (p >> 14)) % kSets], *oldest = 0;
+	for (int i = 0; i < kWays; i++) {
+		if (set[i].ptr == p)
+			return &set[i];
+		if (!set[i].ptr || set[i].dead)
+			if (!oldest || !set[i].ptr || (oldest->ptr && set[i].when < oldest->when))
+				oldest = &set[i];
+	}
+	if (add && oldest)
+		oldest->ptr = p;
+	return add ? oldest : 0;
+}
+
+static void markBlock(void *ptr, bool dead) {
+	HeapBlock *b = findBlock(ptr, true);
+	if (!b)
+		return;
+	b->dead = dead;
+	b->when = msecCount;
+	b->tid = GetThreadId();
+	noteCallers(b->callers);
+}
+
+static void heapReport(const char *what, void *ptr, const HeapBlock *b) {
+	beginReport("MEMORY ERROR");
+	scr_printf("%s  block %08x  thread %d (main %d)\n", what, (unsigned int)ptr, GetThreadId(), s_mainTid);
+	scr_printf("top %08x  expected %08x  end %08x\n\nnow:\n", __malloc_av_[2], s_heapTop, (unsigned int)sbrk(0));
+	printCallers((unsigned int)__builtin_frame_address(0));
+	if (b) {
+		scr_printf("\nfreed before at %u ms by thread %d:\n", b->when, b->tid);
+		for (int i = 0; i < kCallers; i++)
+			scr_printf("%08x ", b->callers[i]);
+		scr_printf("\n");
+	}
+	endReport();
+}
+
+static void heapEnter(struct _reent *r, void *ptr) {
+	__malloc_lock(r);
+	if (s_heapDepth++ == 0 && s_heapTop && !s_shown && __malloc_av_[2] != s_heapTop)
+		heapReport("heap end changed from outside", ptr, 0);
+}
+
+static void heapLeave(struct _reent *r) {
+	if (--s_heapDepth == 0)
+		s_heapTop = __malloc_av_[2];
+	__malloc_unlock(r);
+}
+
+extern "C" void *__real__malloc_r(struct _reent *r, size_t size);
+extern "C" void *__real__memalign_r(struct _reent *r, size_t align, size_t size);
+extern "C" void *__real__realloc_r(struct _reent *r, void *ptr, size_t size);
+extern "C" void __real__free_r(struct _reent *r, void *ptr);
+
+extern "C" void *__wrap__malloc_r(struct _reent *r, size_t size) {
+	heapEnter(r, 0);
+	void *p = __real__malloc_r(r, size);
+	if (p)
+		markBlock(p, false);
+	heapLeave(r);
+	return p;
+}
+
+extern "C" void *__wrap__memalign_r(struct _reent *r, size_t align, size_t size) {
+	heapEnter(r, 0);
+	void *p = __real__memalign_r(r, align, size);
+	if (p)
+		markBlock(p, false);
+	heapLeave(r);
+	return p;
+}
+
+extern "C" void *__wrap__realloc_r(struct _reent *r, void *ptr, size_t size) {
+	heapEnter(r, ptr);
+	const HeapBlock *b = ptr ? findBlock(ptr, false) : 0;
+	if (b && b->dead && s_heapDepth == 1 && !s_shown)
+		heapReport("realloc of a freed block", ptr, b);
+	void *p = __real__realloc_r(r, ptr, size);
+	if (ptr && p && p != ptr)
+		markBlock(ptr, true);
+	if (p)
+		markBlock(p, false);
+	heapLeave(r);
+	return p;
+}
+
+extern "C" void __wrap__free_r(struct _reent *r, void *ptr) {
+	if (!ptr)
+		return;
+	heapEnter(r, ptr);
+	const HeapBlock *b = findBlock(ptr, false);
+	if (b && b->dead && s_heapDepth == 1 && !s_shown)
+		heapReport("freed twice", ptr, b);
+	if (b)
+		markBlock(ptr, true);
+	__real__free_r(r, ptr);
+	heapLeave(r);
+}
+#endif
+
 // --- Freezes -----------------------------------------------------------------
 
 void ps2freezeStart(int mainTid) {
@@ -221,6 +363,18 @@ void ps2freezeTest(int kind) {
 	case 2: *(volatile unsigned int *)0x60000000 = 1; break;
 	case 3: __assert_func("dir/test.cpp", 12, "ps2freezeTest", "kind != 3"); break;
 	case 4: for (;;) ; break;                                      // busy loop
+#ifdef PS2PLUS_HEAP_GUARD
+	case 6: {
+		void *p = malloc(100);
+		free(p);
+		free(p);
+		break;
+	}
+	case 7:
+		__malloc_av_[2] += 8;
+		free(malloc(100));
+		break;
+#endif
 	case 5: {
 		ee_sema_t s;
 		memset(&s, 0, sizeof(s));

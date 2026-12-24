@@ -37,6 +37,9 @@ FILE_CACHE ?= 512
 # POISON_HEAP=1 (testing): fill new heap blocks with junk, as on a real
 # console, to expose reads of uninitialized memory in PCSX2 (which zeroes RAM)
 POISON_HEAP ?= 0
+# HEAP_GUARD=1 (testing, with PROFILE=1): remember who allocated and freed each
+# block, and stop with a report on screen at the first double free
+HEAP_GUARD ?= 0
 # PROFILE=1: frame-timing log in PROF-<DEVICE>.TXT next to the ELF (on in DEV_CONSOLE builds)
 PROFILE ?= 0
 VERBOSE_BUILD ?= 0
@@ -172,6 +175,10 @@ DEFINES += -DPS2PLUS_PROFILE
 # crash and freeze reports on screen (ps2freeze.cpp)
 LDFLAGS += -Wl,--wrap=WaitSema
 LIBS += -ldebug -leedebug
+ifeq ($(HEAP_GUARD),1)
+DEFINES += -DPS2PLUS_HEAP_GUARD
+LDFLAGS += -Wl,--wrap=_malloc_r -Wl,--wrap=_free_r -Wl,--wrap=_realloc_r -Wl,--wrap=_memalign_r
+endif
 endif
 DEFINES += -DDISABLE_DOSBOX_OPL -DDISABLE_SID -DDISABLE_NES_APU
 ifeq ($(RGB_COLOR),1)
