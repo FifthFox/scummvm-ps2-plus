@@ -974,6 +974,53 @@
     0.1
    ],
    "temps": {}
+  },
+  {
+   "key": "50a7c5ba43e17516d33a6168514c79a53413a88a",
+   "lines": 41,
+   "prefix": "120d854f9e4aa612ef7ee85aae7123fa65114524",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run18-slim-myst-crash.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {},
+   "temp_start": 39.7,
+   "temp_peak": [
+    39.8,
+    "",
+    0.1
+   ],
+   "temps": {}
+  },
+  {
+   "key": "23a36ae06ab0f37f1355bcd03f5c4cf6c3835875",
+   "lines": 637,
+   "prefix": "84ccf5a8a7de85e51f9c65ce9eebf5e2779d9bc6",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run19-slim-myst-ok.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Myst": 10.7
+   },
+   "temp_start": 41.0,
+   "temp_peak": [
+    48.8,
+    "",
+    11.6
+   ],
+   "temps": {
+    "Myst": {
+     "start": 41.1,
+     "end": 48.3,
+     "peak": 48.3,
+     "cpu": 33
+    }
+   }
   }
  ],
  "bugs": [
@@ -1008,7 +1055,7 @@
    "device": "USB, memory card saves",
    "kind": "engine",
    "status": "fixed",
-   "notes": "Numbered saves were never listed, so the first slot always looked free. Fixed in PCSX2; console check pending."
+   "notes": "Numbered saves were never listed, so the first slot always looked free. Fix confirmed on a slim SCPH-70012, 2026-12-24: two new saves went to their own slots."
   },
   {
    "id": "B004",
@@ -1019,7 +1066,7 @@
    "device": "USB",
    "kind": "game",
    "status": "fixed",
-   "notes": "Sound was decoded half a second at a time, and picture decoding was slow. Fixed in PCSX2; console check pending."
+   "notes": "Sound was decoded half a second at a time, and picture decoding was slow. Fix confirmed on a slim SCPH-70012, 2026-12-24: the intro and book movies all looked smooth."
   },
   {
    "id": "B005",
@@ -1030,7 +1077,7 @@
    "device": "USB, memory card saves",
    "kind": "game",
    "status": "fixed",
-   "notes": "The saving animation redrew the 16 bit picture with the wrong line width. Looks right in PCSX2; console check pending."
+   "notes": "The saving animation redrew the 16 bit picture with the wrong line width. Fix confirmed on a slim SCPH-70012, 2026-12-24."
   },
   {
    "id": "B006",
@@ -1050,9 +1097,9 @@
    "title": "Myst freezes after the Red Orb logo",
    "game": "Myst (test build)",
    "device": "USB",
-   "kind": "game",
-   "status": "open",
-   "notes": "Crashes every time without the memory checks. Two crash photos show an address inside the program being released as memory when the Red Orb movie ends, which ruins the memory list; who does it is not known yet. The next test build skips and logs it."
+   "kind": "engine",
+   "status": "fixed",
+   "notes": "A mix-up in the test build, not in the game code: one outdated file set aside 92 bytes for the movie decoder, which needs 100. Rebuilt from scratch, and the build now refuses such a mix. Confirmed on the slim: whole intro, book movies, saving and loading."
   }
  ]
 }
