@@ -917,6 +917,63 @@
      "cpu": 79
     }
    }
+  },
+  {
+   "key": "6b06102d30641ffefae397f199611cab9111acc3",
+   "lines": 45,
+   "prefix": "62745a2ec08a1f8ace3dabbe0ca2d9394bc41a4a",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run17-slim-myst-crash-x3.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {},
+   "temp_start": 54.7,
+   "temp_peak": [
+    54.7,
+    "",
+    0.1
+   ],
+   "temps": {}
+  },
+  {
+   "key": "f715d03a91c6c52fc5bd63456a62a73ab44a7ebb",
+   "lines": 41,
+   "prefix": "7444b753ed12822b8e694dac750da6d151bdc893",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run17-slim-myst-crash-x3.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {},
+   "temp_start": 54.4,
+   "temp_peak": [
+    54.4,
+    "",
+    0.1
+   ],
+   "temps": {}
+  },
+  {
+   "key": "86657460ededa36377bb6571890cc29c389edabe",
+   "lines": 40,
+   "prefix": "65c742c384cdc81b9f08551f9238464f134a33ff",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run17-slim-myst-crash-x3.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {},
+   "temp_start": 54.3,
+   "temp_peak": [
+    54.3,
+    "",
+    0.1
+   ],
+   "temps": {}
   }
  ],
  "bugs": [
@@ -995,7 +1052,7 @@
    "device": "USB",
    "kind": "game",
    "status": "open",
-   "notes": "Crashed on two runs, while the memory of the finished Red Orb movie was released. A build that checks every memory release then played the whole intro and into the game without an error, so the cause is still unknown. Next: the same build without the checks."
+   "notes": "Crashes every time without the memory checks. Two crash photos show an address inside the program being released as memory when the Red Orb movie ends, which ruins the memory list; who does it is not known yet. The next test build skips and logs it."
   }
  ]
 }
