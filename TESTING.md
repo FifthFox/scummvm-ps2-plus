@@ -125,6 +125,7 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 | 2026-12-22 | FifthFox | r4 USB (FAT32), PROF | slim SCPH-70012 | Phase 1 | Rebel Assault I (Mac CD), chapters 1–3; Day of the Tentacle (Mac) | ✅ | chapter-end notice clears the captions; RA1 ~14.8 fps, at least 10.7 MB free; DOTT about 38 min |
 | 2026-12-22 | FifthFox | `myst` branch, USB (FAT32), PROF | slim SCPH-70012 | M1–M3 | Myst ME (Windows, English) | ❌ | 3 min; pictures right; console rebooted on quitting |
 | 2026-12-23 | FifthFox | `myst` branch with the quit crash fixed, USB (FAT32), PROF | slim SCPH-70012 | M1–M4, M6 | Myst ME (Windows, English) | partial | 14 min; quits cleanly; found the lost save, the movies in bursts and the shifted strips while saving, since fixed in PCSX2 |
+| 2026-12-24 | FifthFox | `myst` branch, clean rebuild, USB (FAT32), PROF | slim SCPH-70012 | M1–M4 | Myst ME (Windows, English) | ✅ | 11 min; intro and book movies smooth, two new saves in separate slots, one save loaded, quits cleanly |
 
 ## Test plan
 

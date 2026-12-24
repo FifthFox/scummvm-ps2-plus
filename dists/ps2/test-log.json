@@ -1055,7 +1055,7 @@
    "device": "USB, memory card saves",
    "kind": "engine",
    "status": "fixed",
-   "notes": "Numbered saves were never listed, so the first slot always looked free. Fixed in PCSX2; console check pending."
+   "notes": "Numbered saves were never listed, so the first slot always looked free. Fix confirmed on a slim SCPH-70012, 2026-12-24: two new saves went to their own slots."
   },
   {
    "id": "B004",
@@ -1066,7 +1066,7 @@
    "device": "USB",
    "kind": "game",
    "status": "fixed",
-   "notes": "Sound was decoded half a second at a time, and picture decoding was slow. Fixed in PCSX2; console check pending."
+   "notes": "Sound was decoded half a second at a time, and picture decoding was slow. Fix confirmed on a slim SCPH-70012, 2026-12-24: the intro and book movies all looked smooth."
   },
   {
    "id": "B005",
