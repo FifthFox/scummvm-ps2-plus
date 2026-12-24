@@ -27,6 +27,7 @@
 
 #define FORBIDDEN_SYMBOL_ALLOW_ALL
 
+#include <unistd.h> // sbrk
 #include "common/scummsys.h"
 #include "backends/platform/ps2/ps2prof.h"
 
@@ -126,6 +127,57 @@ static void endReport(void) {
 static EE_RegFrame s_crash;
 static uint8 s_crashStack[16 * 1024] __attribute__((aligned(64)));
 
+extern "C" unsigned int __malloc_av_[]; // [2] is the free end of the heap ("top")
+extern "C" char *__malloc_sbrk_base;
+
+static bool readable(unsigned int p) {
+	return p >= 0x100000 && p < 0x2000000 - 16 && !(p & 3);
+}
+
+static void printWords(const char *name, unsigned int p) {
+	if (readable(p)) {
+		const unsigned int *w = (const unsigned int *)p;
+		scr_printf("%s %08x: %08x %08x %08x %08x\n", name, p, w[0], w[1], w[2], w[3]);
+	}
+}
+
+// Walk the memory blocks from the start of the heap to the first damaged one.
+// Reads only, and takes no lock: the crash may have happened while it was held.
+static void printHeap(void) {
+	const unsigned int top = __malloc_av_[2], end = (unsigned int)sbrk(0);
+	scr_printf("heap: top %08x end %08x", top, end);
+	unsigned int p = (((unsigned int)__malloc_sbrk_base + 15) & ~7) - 8, prev = 0;
+	const char *bad = 0;
+	while (p != top) {
+		if (!readable(p) || p > top) {
+			bad = "passes top";
+			break;
+		}
+		const unsigned int size = ((unsigned int *)p)[1] & ~3;
+		if (size < 16 || (size & 7) || size > end - p) {
+			bad = "bad size";
+			break;
+		}
+		const unsigned int next = p + size;
+		if (readable(next) && !(((unsigned int *)next)[1] & 1)) { // p is free
+			const unsigned int fd = ((unsigned int *)p)[2];
+			if (((unsigned int *)next)[0] != size || !readable(fd) || ((unsigned int *)fd)[3] != p) {
+				bad = "bad free block";
+				break;
+			}
+		}
+		prev = p;
+		p = next;
+	}
+	if (!bad && readable(top) && top + (((unsigned int *)top)[1] & ~3) != end)
+		bad = "top does not reach the end";
+	scr_printf("  %s\n", bad ? bad : "blocks ok");
+	if (bad) {
+		printWords("before", prev);
+		printWords("block ", p);
+	}
+}
+
 static void showCrash(void) {
 	static const char *const causes[16] = {
 		"interrupt", "write to read-only memory", "bad address (read)", "bad address (write)",
@@ -139,6 +191,9 @@ static void showCrash(void) {
 	scr_printf("a0 %08x a1 %08x a2 %08x a3 %08x v0 %08x\n", s_crash.a0[0], s_crash.a1[0], s_crash.a2[0], s_crash.a3[0], s_crash.v0[0]);
 	scr_printf("s0 %08x s1 %08x s2 %08x s3 %08x s4 %08x\n\n", s_crash.s0[0], s_crash.s1[0], s_crash.s2[0], s_crash.s3[0], s_crash.s4[0]);
 	printCallers(s_crash.sp[0]);
+	printHeap();
+	printWords("a2    ", s_crash.a2[0]);
+	printWords("a0    ", s_crash.a0[0]);
 	endReport();
 }
 
@@ -170,7 +225,6 @@ extern "C" void __assert_func(const char *file, int line, const char *func, cons
 #include <reent.h>
 #include <unistd.h>
 
-extern "C" unsigned int __malloc_av_[]; // [2] is the free end of the heap ("top")
 extern "C" void __malloc_lock(struct _reent *);
 extern "C" void __malloc_unlock(struct _reent *);
 
@@ -375,6 +429,14 @@ void ps2freezeTest(int kind) {
 		free(malloc(100));
 		break;
 #endif
+	case 8: { // a crash with a damaged heap
+		unsigned int *volatile p = (unsigned int *)malloc(100);
+		void *volatile q = malloc(100);
+		p[26] = p[27] = 0x12345678;
+		__asm__ __volatile__("teq $0, $0");
+		free(q);
+		break;
+	}
 	case 5: {
 		ee_sema_t s;
 		memset(&s, 0, sizeof(s));

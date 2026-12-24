@@ -105,7 +105,7 @@ callers' addresses and the last log events. Ask the tester for a photo and
 look the addresses up with `mips64r5900el-ps2-elf-addr2line -Cfe` in the
 unstripped `<BUILDDIR>/SCUMM.ELF` of that exact build, so keep that file for
 each build handed out. `HEAP_GUARD=1` (testing) also stops at the first double free and names both
-callers. Dev builds try the screens with `dev_freeze_test=1` to `7` in
+callers. Dev builds try the screens with `dev_freeze_test=1` to `8` in
 `ScummVM.ini`. PCSX2 lets misaligned and unmapped memory accesses pass, which
 crash a console.
 
