@@ -1021,6 +1021,111 @@
      "cpu": 33
     }
    }
+  },
+  {
+   "key": "baa925f2fd8b079549c6188049100251091801e2",
+   "lines": 369,
+   "prefix": "9a80c31f648a2ab3410732e17d1a35be10378d33",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run20-slim-myst-elevator-crash.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Myst": 4.7
+   },
+   "temp_start": 25.0,
+   "temp_peak": [
+    36.8,
+    "Myst",
+    6.6
+   ],
+   "temps": {
+    "Myst": {
+     "start": 30.0,
+     "end": 36.8,
+     "peak": 36.8,
+     "cpu": 35
+    }
+   }
+  },
+  {
+   "key": "17a8dc9b26b41e8fed5e24eadfef368950557026",
+   "lines": 2730,
+   "prefix": "22820e4b1646dcb8829110aeba26f34284d10371",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run21-slim-myst-elevator-ok-livingbooks.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Harry and the Haunted House (demo)": 3.6,
+    "Just Grandma and Me (demo)": 3.3,
+    "Myst": 31.3
+   },
+   "temp_start": 29.6,
+   "temp_peak": [
+    52.4,
+    "Myst",
+    39.1
+   ],
+   "temps": {
+    "Harry and the Haunted House (demo)": {
+     "start": 32.3,
+     "end": 37.9,
+     "peak": 37.9,
+     "cpu": 22
+    },
+    "Just Grandma and Me (demo)": {
+     "start": 37.9,
+     "end": 41.5,
+     "peak": 41.5,
+     "cpu": 12
+    },
+    "Myst": {
+     "start": 41.9,
+     "end": 52.4,
+     "peak": 52.4,
+     "cpu": 37
+    }
+   }
+  },
+  {
+   "key": "54eeb3627a24fd5eddeda1ba9d1a3379af4dd582",
+   "lines": 104,
+   "prefix": "70aa8723f1bc2808552dfee239f352dcd5e0ece3",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run21-slim-myst-elevator-ok-livingbooks.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Harry and the Haunted House (demo)": 0.7,
+    "Just Grandma and Me (demo)": 0.4
+   },
+   "temp_start": 52.6,
+   "temp_peak": [
+    52.7,
+    "Harry and the Haunted House (demo)",
+    1.1
+   ],
+   "temps": {
+    "Harry and the Haunted House (demo)": {
+     "start": 52.6,
+     "end": 52.7,
+     "peak": 52.7,
+     "cpu": 21
+    },
+    "Just Grandma and Me (demo)": {
+     "start": 52.7,
+     "end": 52.7,
+     "peak": 52.7,
+     "cpu": 28
+    }
+   }
   }
  ],
  "bugs": [
@@ -1100,6 +1205,17 @@
    "kind": "engine",
    "status": "fixed",
    "notes": "A mix-up in the test build, not in the game code: one outdated file set aside 92 bytes for the movie decoder, which needs 100. Rebuilt from scratch, and the build now refuses such a mix. Confirmed on the slim: whole intro, book movies, saving and loading."
+  },
+  {
+   "id": "B008",
+   "date": "2026-12-24",
+   "tester": "fifthfox",
+   "title": "Myst crashes on entering the library elevator",
+   "game": "Myst (test build)",
+   "device": "USB",
+   "kind": "engine",
+   "status": "fixed",
+   "notes": "The movie's sound needs up to 30 locks at once and the PS2 code had 16 in all. Raised to 128. Confirmed on the slim 2026-12-24: elevator up and down."
   }
  ]
 }

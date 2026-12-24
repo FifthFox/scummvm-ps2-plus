@@ -9,7 +9,7 @@
 
 | Tester | 🎮 Game fixes | ⚙️ Engine fixes | Bugs reported | Game time | Games tested |
 |---|---|---|---|---|---|
-| **fifthfox** | 3 | 4 | Dec 22–24, 2026 | 8 h 22 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) |
+| **fifthfox** | 3 | 5 | Dec 22–24, 2026 | 9 h 06 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Harry and the Haunted House (demo), Just Grandma and Me (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) |
 <!-- scoreboard:end -->
 
 ## Where to score medals
@@ -93,7 +93,7 @@ press or stick push. Each start of ScummVMM adds a new run to the log file.
 
 | Tester | Reported | Fixed | Open | Dates | Found in |
 |---|---|---|---|---|---|
-| fifthfox | 7 | 7 | 0 | Dec 22–24, 2026 | Myst (test build): 5, Fate of Atlantis: 1, ScummVMM menus: 1 |
+| fifthfox | 8 | 8 | 0 | Dec 22–24, 2026 | Myst (test build): 6, Fate of Atlantis: 1, ScummVMM menus: 1 |
 
 ### Console temperatures
 
@@ -101,9 +101,9 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 
 | Tester | Console | Runs | At start-up | Peak | Peak during | |
 |---|---|---|---|---|---|---|
-| fifthfox | SCPH-70012 | 21 | 25.2–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
+| fifthfox | SCPH-70012 | 24 | 25.0–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
 
-**Game time:** 19 of 39 runs come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
+**Game time:** 19 of 42 runs come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
 <!-- details:end -->
 
 ## Results log
@@ -126,6 +126,10 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 | 2026-12-22 | FifthFox | `myst` branch, USB (FAT32), PROF | slim SCPH-70012 | M1–M3 | Myst ME (Windows, English) | ❌ | 3 min; pictures right; console rebooted on quitting |
 | 2026-12-23 | FifthFox | `myst` branch with the quit crash fixed, USB (FAT32), PROF | slim SCPH-70012 | M1–M4, M6 | Myst ME (Windows, English) | partial | 14 min; quits cleanly; found the lost save, the movies in bursts and the shifted strips while saving, since fixed in PCSX2 |
 | 2026-12-24 | FifthFox | `myst` branch, clean rebuild, USB (FAT32), PROF | slim SCPH-70012 | M1–M4 | Myst ME (Windows, English) | ✅ | 11 min; intro and book movies smooth, two new saves in separate slots, one save loaded, quits cleanly |
+| 2026-12-24 | FifthFox | `myst` branch, USB (FAT32), PROF | slim SCPH-70012 | M7 | Myst ME (Windows, English) | ❌ | 5 min; crashed on entering the library elevator (out of mutexes, fixed since) |
+| 2026-12-24 | PCSX2 (automated) | `myst` branch, USB dev build | emulator | M4 | Myst ME (Windows, English) | ✅ | all 202 movies played to the end; at most 30 mutexes in use, 128 available |
+| 2026-12-24 | FifthFox | `myst` branch, USB (FAT32), PROF | slim SCPH-70012 | M7 | Myst ME (Windows, English) | ✅ | 31 min on Myst Island, elevator up and down, new save, clean exit; other Ages not visited |
+| 2026-12-24 | FifthFox | `myst` branch, USB (FAT32), PROF | slim SCPH-70012 | M8 | Harry and the Haunted House demo, Just Grandma and Me demo (Windows) | ✅ | first story page opened in both, clean exit; no crash. Sound and clicks not reported yet |
 
 ## Test plan
 
@@ -239,8 +243,8 @@ Files to copy: every `.DAT` file and the `QTW` folder from the CD (about
 | M4 movies | in-game movies (Cinepak, Sorenson) play smoothly | ✅ slim (first island and the red and blue books) |
 | M5 cursor | hand cursors show their colours and hotspots | — |
 | M6 saving | save, quit, load | ✅ slim (separate slots, loading, quitting) |
-| M7 memory | play 30+ minutes across several Ages without a crash | slim: 14 min on Myst Island, no crash |
-| M8 Living Books | the Mohawk engine changed: re-run the Mohawk row on this build | — |
+| M7 memory | play 30+ minutes across several Ages without a crash | slim: 31 min on Myst Island, no crash; other Ages open |
+| M8 Living Books | the Mohawk engine changed: re-run the Mohawk row on this build | slim: two demos open, play and exit; sound and clicks to confirm |
 
 ## Phase 2: every device with storage-heavy games
 
