@@ -974,6 +974,25 @@
     0.1
    ],
    "temps": {}
+  },
+  {
+   "key": "50a7c5ba43e17516d33a6168514c79a53413a88a",
+   "lines": 41,
+   "prefix": "120d854f9e4aa612ef7ee85aae7123fa65114524",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run18-slim-myst-crash.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {},
+   "temp_start": 39.7,
+   "temp_peak": [
+    39.8,
+    "",
+    0.1
+   ],
+   "temps": {}
   }
  ],
  "bugs": [
@@ -1050,9 +1069,9 @@
    "title": "Myst freezes after the Red Orb logo",
    "game": "Myst (test build)",
    "device": "USB",
-   "kind": "game",
-   "status": "open",
-   "notes": "Crashes every time without the memory checks. Two crash photos show an address inside the program being released as memory when the Red Orb movie ends, which ruins the memory list; who does it is not known yet. The next test build skips and logs it."
+   "kind": "engine",
+   "status": "confirmed",
+   "notes": "Cause found: a mix-up in the test build, not in the game code. One outdated file set aside 92 bytes for the movie decoder, which needs 100, so it overwrote the memory next to it. Rebuilt from scratch, and the build now refuses such a mix. Console check pending."
   }
  ]
 }
