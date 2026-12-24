@@ -31,6 +31,7 @@
 #include <assert.h>
 #include <libmouse.h>
 #include <libkbd.h>
+#include <math.h>
 #include "backends/platform/ps2/ps2input.h"
 #include "backends/platform/ps2/ps2pad.h"
 #include "backends/platform/ps2/ps2osk.h"
@@ -52,7 +53,9 @@ Ps2Input::Ps2Input(OSystem_PS2 *system, bool mouseLoaded, bool kbdLoaded) {
 	_lastPadCheck = 0;
 	_stickAxisX = _stickAxisY = 0;
 	_posX = _posY = _mButtons = _padLastButtons = 0;
-	_padAccel = 0;
+	_dirLast = 0;
+	_dirSince = 0;
+	_fracX = _fracY = 0.0f;
 	_padLatch = _padSampleLast = _padTaps = 0;
 	_minx = _miny = 0;
 	_maxy = 239;
@@ -116,13 +119,15 @@ void Ps2Input::readPadLatched(uint16 *buttons, int16 *joyh, int16 *joyv) {
 	// dev builds: dev_pad_keys=<script> in ScummVM.ini plays pad input from
 	// dev_pad_delay ms after boot. Each step lasts 250 ms: U D L R X O T E s S
 	// hold that button for the first 100 ms, x taps Cross for a single read,
-	// w waits, @x,y; warps the pointer.
+	// w waits, @x,y; warps the pointer. u d l r hold a direction for the whole
+	// step (repeat them for longer), > and } push the stick right fully / a little.
 	static Common::String script;
 	static bool loaded = false;
 	static uint pos = 0;
 	static uint32 stepStart = 0, startAt = 0;
 	static uint16 stepBits = 0;
 	static uint32 stepHold = 100;
+	static int16 stepStick = 0;
 	if (!loaded && ConfMan.hasKey("dev_pad_keys")) {
 		loaded = true;
 		script = ConfMan.get("dev_pad_keys");
@@ -135,6 +140,8 @@ void Ps2Input::readPadLatched(uint16 *buttons, int16 *joyh, int16 *joyv) {
 			stepStart = now;
 			stepBits = 0;
 			stepHold = 100;
+			stepStick = 0;
+			sioprintf("dev_pad_keys: pointer %d,%d\n", _posX, _posY);
 			if (pos < script.size()) {
 				const char c = script[pos++];
 				static const char kCodes[] = "UDLRXOTEsS";
@@ -156,6 +163,14 @@ void Ps2Input::readPadLatched(uint16 *buttons, int16 *joyh, int16 *joyv) {
 					stepHold = 1;
 					sioprintf("dev_pad_keys: x (tap) at %u ms\n", now);
 				}
+				static const char kHeld[] = "udlr";
+				for (int i = 0; kHeld[i]; i++)
+					if (kHeld[i] == c) {
+						stepBits = kBits[i];
+						stepHold = 250;
+					}
+				if (c == '>' || c == '}')
+					stepStick = (c == '>') ? 127 : 50;
 				for (int i = 0; kCodes[i]; i++)
 					if (kCodes[i] == c) {
 						stepBits = kBits[i];
@@ -165,6 +180,8 @@ void Ps2Input::readPadLatched(uint16 *buttons, int16 *joyh, int16 *joyv) {
 		}
 		if (now < stepStart + stepHold)
 			*buttons |= stepBits;
+		if (stepStick)
+			*joyh = stepStick;
 	}
 #endif
 }
@@ -316,6 +333,72 @@ int Ps2Input::mapKey(int key, int mod) { // copied from sdl backend
 	return key;
 }
 
+// ScummVMM: moves the pointer with the pad. The D-pad is for precise work: a tap
+// is always exactly one pixel, and holding it creeps before it speeds up (it
+// stays slow while Cross is held, i.e. when dragging). The left stick is for
+// covering distance. Speeds are in pixels per second and grow with the width of
+// the game's screen, so they do not depend on how often the game reads the pad.
+// quickDpad: a game uses the stick as a joystick; the D-pad then moves at once.
+bool Ps2Input::movePointer(uint16 buttons, int16 joyh, int16 joyv, bool quickDpad, uint32 time) {
+	const uint16 dirs = buttons & PAD_DIR_MASK;
+	const uint16 newDirs = dirs & ~_dirLast;
+	if (dirs != _dirLast) {
+		if (!dirs || !_dirLast)
+			_dirSince = time;
+		_dirLast = dirs;
+	}
+
+	int dx = 0, dy = 0;
+	if (newDirs) {
+		dx = ((newDirs & PAD_RIGHT) ? 1 : 0) - ((newDirs & PAD_LEFT) ? 1 : 0);
+		dy = ((newDirs & PAD_DOWN) ? 1 : 0) - ((newDirs & PAD_UP) ? 1 : 0);
+		_fracX = _fracY = 0.0f;
+	}
+
+	const uint32 elapsed = time - _lastPadCheck;
+	if (elapsed >= PAD_CHECK_TIME) {
+		_lastPadCheck = time;
+		const float seconds = MIN<uint32>(elapsed, 60) / 1000.0f;
+		const float width = (float)(_maxx - _minx + 1);
+		const float stick = sqrtf((float)(joyh * joyh + joyv * joyv));
+		if (stick > JOY_THRESHOLD) {
+			const float push = MIN(1.0f, (stick - JOY_THRESHOLD) / (127 - JOY_THRESHOLD));
+			const float speed = width * (0.12f + 0.68f * push);
+			_fracX += joyh / stick * speed * seconds;
+			_fracY += joyv / stick * speed * seconds;
+		} else if (dirs && !newDirs) {
+			const uint32 held = time - _dirSince;
+			const float fast = width * 0.5f;
+			float speed = 0.0f;
+			if (quickDpad)
+				speed = fast * MIN(1.0f, 0.3f + held / 350.0f);
+			else if (held >= 250) {
+				speed = 25.0f;
+				if (held > 650)
+					speed += (fast - speed) * MIN(1.0f, (held - 650) / 700.0f);
+				if (buttons & PAD_CROSS)
+					speed = MIN(speed, 50.0f);
+			}
+			_fracX += (((dirs & PAD_RIGHT) ? 1 : 0) - ((dirs & PAD_LEFT) ? 1 : 0)) * speed * seconds;
+			_fracY += (((dirs & PAD_DOWN) ? 1 : 0) - ((dirs & PAD_UP) ? 1 : 0)) * speed * seconds;
+		} else if (!dirs)
+			_fracX = _fracY = 0.0f;
+		const int wholeX = (int)_fracX, wholeY = (int)_fracY;
+		_fracX -= wholeX;
+		_fracY -= wholeY;
+		dx += wholeX;
+		dy += wholeY;
+	}
+
+	const uint16 newX = (uint16)CLIP<int>(_posX + dx, _minx, _maxx);
+	const uint16 newY = (uint16)CLIP<int>(_posY + dy, _miny, _maxy);
+	if (newX == _posX && newY == _posY)
+		return false;
+	_posX = newX;
+	_posY = newY;
+	return true;
+}
+
 bool Ps2Input::pollEvent(Common::Event *event) {
 	bool checkPadMouse, checkPadKbd;
 	checkPadMouse = checkPadKbd = _pad->padAlive();
@@ -447,13 +530,14 @@ bool Ps2Input::pollEvent(Common::Event *event) {
 
 		if (checkPadMouse) {
 			if (btnChange & (PAD_CROSS | PAD_CIRCLE)) {
-				if (btnChange & PAD_CROSS)
+				const uint16 bit = (btnChange & PAD_CROSS) ? PAD_CROSS : PAD_CIRCLE;
+				if (bit == PAD_CROSS)
 					event->type = (buttons & PAD_CROSS) ?  Common::EVENT_LBUTTONDOWN : Common::EVENT_LBUTTONUP;
 				else
 					event->type = (buttons & PAD_CIRCLE) ? Common::EVENT_RBUTTONDOWN : Common::EVENT_RBUTTONUP;
 				event->mouse.x = _posX;
 				event->mouse.y = _posY;
-				_padLastButtons = buttons;
+				_padLastButtons = (_padLastButtons & ~bit) | (buttons & bit);
 				return true;
 			}
 			uint32 time = _system->getMillis();
@@ -481,39 +565,18 @@ bool Ps2Input::pollEvent(Common::Event *event) {
 				}
 			} else
 				_stickAxisX = _stickAxisY = 0;
-			if (time - _lastPadCheck > PAD_CHECK_TIME) {
-				_lastPadCheck = time;
-				int16 newX = _posX;
-				int16 newY = _posY;
-				if (!stickAxes && ((ABS(joyh) > JOY_THRESHOLD) || (ABS(joyv) > JOY_THRESHOLD))) {
-					newX += joyh / 20;
-					newY += joyv / 20;
-				} else if (buttons & PAD_DIR_MASK) {
-					if (_padLastButtons & PAD_DIR_MASK) {
-						if (_padAccel < 16)
-							_padAccel++;
-					} else
-						_padAccel = 0;
-					_padLastButtons = buttons;
-					if (buttons & PAD_LEFT)
-						newX -= _padAccel >> 2;
-					if (buttons & PAD_RIGHT)
-						newX += _padAccel >> 2;
-					if (buttons & PAD_UP)
-						newY -= _padAccel >> 2;
-					if (buttons & PAD_DOWN)
-						newY += _padAccel >> 2;
-				}
-				newX = ((newX < (int16)_minx) ? (_minx) : ((newX > (int16)_maxx) ? (_maxx) : ((int16)newX)));
-				newY = ((newY < (int16)_miny) ? (_miny) : ((newY > (int16)_maxy) ? (_maxy) : ((int16)newY)));
-				if ((_posX != newX) || (_posY != newY)) {
-					event->type = Common::EVENT_MOUSEMOVE;
-					event->mouse.x = _posX = newX;
-					event->mouse.y = _posY = newY;
-					return true;
-				}
+			if (movePointer(buttons, stickAxes ? 0 : joyh, stickAxes ? 0 : joyv, stickAxes, time)) {
+				event->type = Common::EVENT_MOUSEMOVE;
+				event->mouse.x = _posX;
+				event->mouse.y = _posY;
+				return true;
 			}
 		}
+		// Buttons without a key: a change left pending here would hide the
+		// buttons after it from getKeyEvent().
+		const uint16 noKey = PAD_DIR_MASK | PAD_L3 | PAD_R3;
+		_padLastButtons = (_padLastButtons & ~noKey) | (buttons & noKey);
+		btnChange &= ~noKey;
 		if (checkPadKbd) {
 			if (btnChange & PAD_START) {
 				_padLastButtons = (_padLastButtons & ~PAD_START) | (buttons & PAD_START);
@@ -538,8 +601,9 @@ bool Ps2Input::pollEvent(Common::Event *event) {
 				// Release: its key-up was already sent.
 				btnChange &= ~PAD_START;
 			}
-			if (getKeyEvent(event, btnChange, (btnChange & buttons) != 0)) {
-				_padLastButtons = buttons;
+			const uint16 bit = btnChange & -btnChange;
+			if (getKeyEvent(event, bit, (bit & buttons) != 0)) {
+				_padLastButtons = (_padLastButtons & ~bit) | (buttons & bit);
 				return true;
 			}
 		}

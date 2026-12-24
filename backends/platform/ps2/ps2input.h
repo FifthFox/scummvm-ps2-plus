@@ -50,6 +50,7 @@ public:
 private:
 	void readPadLatched(uint16 *buttons, int16 *joyh, int16 *joyv);
 	bool pollOsk(Common::Event *event);
+	bool movePointer(uint16 buttons, int16 joyh, int16 joyv, bool quickDpad, uint32 time);
 	int mapKey(int key, int mod);
 	bool getKeyEvent(Common::Event *event, uint16 buttonCode, bool down);
 	OSystem_PS2 *_system;
@@ -62,7 +63,9 @@ private:
 	uint16 _padLastButtons;
 	uint32 _lastPadCheck;
 	int16 _stickAxisX, _stickAxisY; // last positions sent while ps2RequestStickAxes() is active
-	uint16 _padAccel;
+	uint16 _dirLast;             // movePointer(): D-pad at the last call
+	uint32 _dirSince;            // when it was pressed
+	float _fracX, _fracY;        // parts of a pixel still to move
 	volatile uint16 _padLatch;   // presses seen by samplePad(), not yet taken
 	uint16 _padSampleLast;       // samplePad()'s previous reading
 	uint16 _padTaps;             // missed taps, reported as held until seen
