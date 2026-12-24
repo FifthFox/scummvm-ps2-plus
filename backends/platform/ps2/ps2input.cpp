@@ -120,7 +120,8 @@ void Ps2Input::readPadLatched(uint16 *buttons, int16 *joyh, int16 *joyv) {
 	// dev_pad_delay ms after boot. Each step lasts 250 ms: U D L R X O T E s S
 	// hold that button for the first 100 ms, x taps Cross for a single read,
 	// w waits, @x,y; warps the pointer. u d l r hold a direction for the whole
-	// step (repeat them for longer), > and } push the stick right fully / a little.
+	// step (repeat them for longer), g drags right (with
+	// Cross), > and } push the stick right fully / a little.
 	static Common::String script;
 	static bool loaded = false;
 	static uint pos = 0;
@@ -169,6 +170,10 @@ void Ps2Input::readPadLatched(uint16 *buttons, int16 *joyh, int16 *joyv) {
 						stepBits = kBits[i];
 						stepHold = 250;
 					}
+				if (c == 'g') { // drag: Cross and right held
+					stepBits = PAD_CROSS | PAD_RIGHT;
+					stepHold = 250;
+				}
 				if (c == '>' || c == '}')
 					stepStick = (c == '>') ? 127 : 50;
 				for (int i = 0; kCodes[i]; i++)
@@ -317,6 +322,7 @@ static bool axisMoved(int16 a, int16 b) {
 	return ((a == 0) != (b == 0)) || ABS((int)a - (int)b) >= 512;
 }
 #define PAD_CHECK_TIME 20
+#define STICK_CENTRE 12
 
 int Ps2Input::mapKey(int key, int mod) { // copied from sdl backend
 	if (key >= Common::KEYCODE_F1 && key <= Common::KEYCODE_F9) {
@@ -360,6 +366,10 @@ bool Ps2Input::movePointer(uint16 buttons, int16 joyh, int16 joyv, bool quickDpa
 		_lastPadCheck = time;
 		const float seconds = MIN<uint32>(elapsed, 60) / 1000.0f;
 		const float width = (float)(_maxx - _minx + 1);
+		if (ABS(joyh) < STICK_CENTRE) // sticks rarely rest exactly in the middle
+			joyh = 0;
+		if (ABS(joyv) < STICK_CENTRE)
+			joyv = 0;
 		const float stick = sqrtf((float)(joyh * joyh + joyv * joyv));
 		if (stick > JOY_THRESHOLD) {
 			const float push = MIN(1.0f, (stick - JOY_THRESHOLD) / (127 - JOY_THRESHOLD));
