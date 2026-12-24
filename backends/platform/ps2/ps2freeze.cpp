@@ -37,6 +37,7 @@
 #include <debug.h>
 #include <ee_debug.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 extern "C" char _ftext[], _etext[];
@@ -218,6 +219,67 @@ extern "C" void __assert_func(const char *file, int line, const char *func, cons
 		SleepThread();
 }
 
+// --- Bad free() --------------------------------------------------------------
+
+// free() of an address inside the program itself ruins the memory allocator:
+// the next free() crashes. Skip it and log who asked.
+
+extern "C" char _end[]; // of the program; the heap starts here
+
+static void __attribute__((noinline)) logBadFree(unsigned int ptr) {
+	static int count = 0;
+	if (count++ >= 5)
+		return;
+	const unsigned int *sp = (const unsigned int *)__builtin_frame_address(0);
+	const unsigned int stackEnd = (unsigned int)sp + 768;
+	char line[128];
+	int n = 0, len = 0;
+	line[0] = '\0';
+	ps2profEvent("BAD FREE of %08x skipped, thread %d (main %d)", ptr, GetThreadId(), s_mainTid);
+	for (const unsigned int *p = sp; (unsigned int)p < stackEnd && readable((unsigned int)p) && n < 12; p++) {
+		if (!inText(*p))
+			continue;
+		const unsigned int op = *(const unsigned int *)(*p - 8);
+		if ((op >> 26) == 3 || (op & 0xFC00003F) == 9) {
+			len += snprintf(line + len, sizeof(line) - len, " %08x", *p);
+			n++;
+		}
+	}
+	ps2profEvent("  callers:%s", line);
+	for (int row = 0; row < 6; row++, sp += 8)
+		ps2profEvent("  stack %08x: %08x %08x %08x %08x %08x %08x %08x %08x", (unsigned int)sp, sp[0], sp[1], sp[2], sp[3], sp[4], sp[5], sp[6], sp[7]);
+	// Objects the callers were working on that hold this address, and what
+	// their first pointer leads to
+	unsigned int seen = 0;
+	for (const unsigned int *p = sp - 48; (unsigned int)p < stackEnd && readable((unsigned int)p); p++) {
+		if (!readable(*p) || *p == seen || *p >= 0x1ff0000)
+			continue;
+		const unsigned int *o = (const unsigned int *)*p;
+		if (o[0] != ptr && o[1] != ptr && o[2] != ptr)
+			continue;
+		seen = *p;
+		ps2profEvent("  object %08x: %08x %08x %08x %08x %08x %08x %08x %08x", *p, o[0], o[1], o[2], o[3], o[4], o[5], o[6], o[7]);
+		if (readable(o[1])) {
+			const unsigned int *q = (const unsigned int *)o[1];
+			ps2profEvent("    -> %08x: %08x %08x %08x %08x %08x %08x", o[1], q[-2], q[-1], q[0], q[1], q[2], q[3]);
+		}
+	}
+}
+
+static inline bool badFree(void *ptr) {
+	return ptr && (unsigned int)ptr < (unsigned int)_end;
+}
+
+#ifndef PS2PLUS_HEAP_GUARD
+extern "C" void __real__free_r(struct _reent *r, void *ptr);
+extern "C" void __wrap__free_r(struct _reent *r, void *ptr) {
+	if (badFree(ptr))
+		logBadFree((unsigned int)ptr);
+	else
+		__real__free_r(r, ptr);
+}
+#endif
+
 #ifdef PS2PLUS_HEAP_GUARD
 // --- Heap guard (HEAP_GUARD=1, testing) --------------------------------------
 
@@ -348,6 +410,10 @@ extern "C" void *__wrap__realloc_r(struct _reent *r, void *ptr, size_t size) {
 extern "C" void __wrap__free_r(struct _reent *r, void *ptr) {
 	if (!ptr)
 		return;
+	if (badFree(ptr)) {
+		logBadFree((unsigned int)ptr);
+		return;
+	}
 	heapEnter(r, ptr);
 	const HeapBlock *b = findBlock(ptr, false);
 	if (b && b->dead && s_heapDepth == 1 && !s_shown)
@@ -429,6 +495,13 @@ void ps2freezeTest(int kind) {
 		free(malloc(100));
 		break;
 #endif
+	case 9: { // free() of the first word of an object, here an address in the program
+		void **volatile object = (void **)malloc(32);
+		object[0] = (void *)s_notes;
+		free(object[0]);
+		free(object);
+		break;
+	}
 	case 8: { // a crash with a damaged heap
 		unsigned int *volatile p = (unsigned int *)malloc(100);
 		void *volatile q = malloc(100);
