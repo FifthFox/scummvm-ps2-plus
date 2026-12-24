@@ -9,7 +9,7 @@
 
 | Tester | 🎮 Game fixes | ⚙️ Engine fixes | Bugs reported | Game time | Games tested |
 |---|---|---|---|---|---|
-| **fifthfox** | 3 | 4 | Dec 22–24, 2026 | 8 h 22 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) |
+| **fifthfox** | 3 | 5 | Dec 22–24, 2026 | 8 h 27 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) |
 <!-- scoreboard:end -->
 
 ## Where to score medals
@@ -93,7 +93,7 @@ press or stick push. Each start of ScummVMM adds a new run to the log file.
 
 | Tester | Reported | Fixed | Open | Dates | Found in |
 |---|---|---|---|---|---|
-| fifthfox | 7 | 7 | 0 | Dec 22–24, 2026 | Myst (test build): 5, Fate of Atlantis: 1, ScummVMM menus: 1 |
+| fifthfox | 8 | 8 | 0 | Dec 22–24, 2026 | Myst (test build): 6, Fate of Atlantis: 1, ScummVMM menus: 1 |
 
 ### Console temperatures
 
@@ -101,9 +101,9 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 
 | Tester | Console | Runs | At start-up | Peak | Peak during | |
 |---|---|---|---|---|---|---|
-| fifthfox | SCPH-70012 | 21 | 25.2–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
+| fifthfox | SCPH-70012 | 22 | 25.0–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
 
-**Game time:** 19 of 39 runs come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
+**Game time:** 19 of 40 runs come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
 <!-- details:end -->
 
 ## Results log
@@ -126,6 +126,7 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 | 2026-12-22 | FifthFox | `myst` branch, USB (FAT32), PROF | slim SCPH-70012 | M1–M3 | Myst ME (Windows, English) | ❌ | 3 min; pictures right; console rebooted on quitting |
 | 2026-12-23 | FifthFox | `myst` branch with the quit crash fixed, USB (FAT32), PROF | slim SCPH-70012 | M1–M4, M6 | Myst ME (Windows, English) | partial | 14 min; quits cleanly; found the lost save, the movies in bursts and the shifted strips while saving, since fixed in PCSX2 |
 | 2026-12-24 | FifthFox | `myst` branch, clean rebuild, USB (FAT32), PROF | slim SCPH-70012 | M1–M4 | Myst ME (Windows, English) | ✅ | 11 min; intro and book movies smooth, two new saves in separate slots, one save loaded, quits cleanly |
+| 2026-12-24 | FifthFox | `myst` branch, USB (FAT32), PROF | slim SCPH-70012 | M7 | Myst ME (Windows, English) | ❌ | 5 min; crashed on entering the library elevator (out of mutexes, fixed since) |
 
 ## Test plan
 
