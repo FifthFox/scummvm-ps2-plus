@@ -324,6 +324,23 @@ bool VideoManager::updateMovies() {
 
 		Video::VideoDecoder *video = (*it)->_video;
 
+#ifdef PS2PLUS_PROFILE
+		// For the freeze screen only; writing it to the log would hold up the movie
+		static uint32 lastNote = 0;
+		if (g_system->getMillis() - lastNote >= 1000) {
+			lastNote = g_system->getMillis();
+			ps2freezeNote(Common::String::format("%u movie %s frame %d time %u next in %u", lastNote,
+			              (*it)->getFileName().c_str(), video->getCurFrame(), video->getTime(), video->getTimeToNextFrame()).c_str());
+			// A movie that hangs while the game runs on does go to the log
+			static int lastFrame = -1, sameFrame = 0;
+			sameFrame = (video->getCurFrame() == lastFrame) ? sameFrame + 1 : 0;
+			lastFrame = video->getCurFrame();
+			if (sameFrame == 10)
+				PS2PROF_EVENT("video: %s stuck at frame %d/%u time=%u next in %u", (*it)->getFileName().c_str(),
+				              lastFrame, video->getFrameCount(), video->getTime(), video->getTimeToNextFrame());
+		}
+#endif
+
 		// Ignore paused videos
 		if (video->isPaused()) {
 			it++;
