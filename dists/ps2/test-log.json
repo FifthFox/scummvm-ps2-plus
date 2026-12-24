@@ -1077,7 +1077,7 @@
    "device": "USB, memory card saves",
    "kind": "game",
    "status": "fixed",
-   "notes": "The saving animation redrew the 16 bit picture with the wrong line width. Looks right in PCSX2; console check pending."
+   "notes": "The saving animation redrew the 16 bit picture with the wrong line width. Fix confirmed on a slim SCPH-70012, 2026-12-24."
   },
   {
    "id": "B006",
