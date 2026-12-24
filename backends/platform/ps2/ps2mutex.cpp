@@ -29,6 +29,8 @@
 #include <kernel.h>
 #include "backends/platform/ps2/systemps2.h"
 #include "backends/platform/ps2/ps2debug.h"
+#include "backends/platform/ps2/ps2prof.h"
+#include "common/textconsole.h"
 
 void OSystem_PS2::initMutexes(void) {
 	ee_sema_t newSema;
@@ -44,11 +46,13 @@ void OSystem_PS2::initMutexes(void) {
 OSystem::MutexRef OSystem_PS2::createMutex(void) {
 	WaitSema(_mutexSema);
 	Ps2Mutex *mutex = NULL;
-	for (int i = 0; i < MAX_MUTEXES; i++)
-		if (_mutex[i].sema < 0) {
+	int used = 0;
+	for (int i = 0; i < MAX_MUTEXES; i++) {
+		if (_mutex[i].sema >= 0)
+			used++;
+		else if (!mutex)
 			mutex = _mutex + i;
-			break;
-		}
+	}
 	if (mutex) {
 		ee_sema_t newSema;
 		newSema.init_count = 1;
@@ -58,9 +62,19 @@ OSystem::MutexRef OSystem_PS2::createMutex(void) {
 #ifdef PS2PLUS_WATCHDOG
 		sioprintf("WD mutex sema %d (slot %d)\n", mutex->sema, (int)(mutex - _mutex));
 #endif
-	} else
-		printf("OSystem_PS2::createMutex: ran out of Mutex slots!\n");
+		if (mutex->sema < 0)
+			mutex = NULL;
+	}
 	SignalSema(_mutexSema);
+	if (!mutex)
+		error("Out of mutexes (%d in use)", used);
+#ifdef PS2PLUS_PROFILE
+	static int maxUsed = 15;
+	if (used + 1 > maxUsed) {
+		maxUsed = used + 1;
+		PS2PROF_EVENT("mutexes: %d in use", maxUsed);
+	}
+#endif
 	return (OSystem::MutexRef)mutex;
 }
 
