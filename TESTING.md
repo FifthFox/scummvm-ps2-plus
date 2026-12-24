@@ -130,7 +130,7 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 | 2026-12-24 | PCSX2 (automated) | `myst` branch, USB dev build | emulator | M4 | Myst ME (Windows, English) | ✅ | all 202 movies played to the end; at most 30 mutexes in use, 128 available |
 | 2026-12-24 | FifthFox | `myst` branch, USB (FAT32), PROF | slim SCPH-70012 | M7 | Myst ME (Windows, English) | ✅ | 31 min on Myst Island, elevator up and down, new save, clean exit; other Ages not visited |
 | 2026-12-24 | FifthFox | `myst` branch, USB (FAT32), PROF | slim SCPH-70012 | M8 | Harry and the Haunted House demo, Just Grandma and Me demo (Windows) | ✅ | first story page opened in both, clean exit; no crash. Sound and clicks not reported yet |
-| 2026-12-24 | FifthFox | `myst` branch, USB (FAT32), PROF | slim SCPH-70012 | M7 | Myst ME (Windows, English) | ✅ | 59 min session on Myst Island, no crash; generator and breakers work, five loads, one save, clean exit; other Ages not visited |
+| 2026-12-24 | FifthFox | `myst` branch, USB (FAT32), PROF | slim SCPH-70012 | M7 | Myst ME (Windows, English) | ✅ | 55 min on Myst Island (59 min session), no crash; generator and breakers work, five loads, one save, clean exit; other Ages not visited |
 
 ## Test plan
 
@@ -244,7 +244,7 @@ Files to copy: every `.DAT` file and the `QTW` folder from the CD (about
 | M4 movies | in-game movies (Cinepak, Sorenson) play smoothly | ✅ slim (first island and the red and blue books) |
 | M5 cursor | hand cursors show their colours and hotspots | — |
 | M6 saving | save, quit, load | ✅ slim (separate slots, loading, quitting) |
-| M7 memory | play 30+ minutes across several Ages without a crash | slim: 59 min on Myst Island, no crash; other Ages open |
+| M7 memory | play 30+ minutes across several Ages without a crash | slim: 55 min on Myst Island, no crash; other Ages open |
 | M8 Living Books | the Mohawk engine changed: re-run the Mohawk row on this build | slim: two demos open, play and exit; sound and clicks to confirm |
 
 ## Phase 2: every device with storage-heavy games
