@@ -365,7 +365,7 @@ void ps2freezeTest(int kind) {
 	case 4: for (;;) ; break;                                      // busy loop
 #ifdef PS2PLUS_HEAP_GUARD
 	case 6: {
-		void *p = malloc(100);
+		void *volatile p = malloc(100); // volatile: or the compiler drops it all
 		free(p);
 		free(p);
 		break;
