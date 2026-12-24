@@ -993,6 +993,34 @@
     0.1
    ],
    "temps": {}
+  },
+  {
+   "key": "23a36ae06ab0f37f1355bcd03f5c4cf6c3835875",
+   "lines": 637,
+   "prefix": "84ccf5a8a7de85e51f9c65ce9eebf5e2779d9bc6",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run19-slim-myst-ok.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Myst": 10.7
+   },
+   "temp_start": 41.0,
+   "temp_peak": [
+    48.8,
+    "",
+    11.6
+   ],
+   "temps": {
+    "Myst": {
+     "start": 41.1,
+     "end": 48.3,
+     "peak": 48.3,
+     "cpu": 33
+    }
+   }
   }
  ],
  "bugs": [
@@ -1070,8 +1098,8 @@
    "game": "Myst (test build)",
    "device": "USB",
    "kind": "engine",
-   "status": "confirmed",
-   "notes": "Cause found: a mix-up in the test build, not in the game code. One outdated file set aside 92 bytes for the movie decoder, which needs 100, so it overwrote the memory next to it. Rebuilt from scratch, and the build now refuses such a mix. Console check pending."
+   "status": "fixed",
+   "notes": "A mix-up in the test build, not in the game code: one outdated file set aside 92 bytes for the movie decoder, which needs 100. Rebuilt from scratch, and the build now refuses such a mix. Confirmed on the slim: whole intro, book movies, saving and loading."
   }
  ]
 }
