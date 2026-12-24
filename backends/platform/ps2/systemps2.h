@@ -32,7 +32,10 @@ class Gs2dScreen;
 class Ps2Input;
 // class Ps2FilesystemFactory;
 
-#define MAX_MUTEXES 16
+// Every queued piece of sound has a mutex of its own, so a movie alone can need
+// a dozen (Myst ME's elevator ran out of the former 16). The kernel has 256
+// semaphores in total.
+#define MAX_MUTEXES 128
 
 struct Ps2Mutex {
 	int sema;
