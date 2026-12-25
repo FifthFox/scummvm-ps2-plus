@@ -34,7 +34,9 @@
 #include "audio/decoders/raw.h"
 #include "audio/decoders/wave.h"
 
+#ifdef ENABLE_MYST
 #include "mohawk/myst.h"
+#endif
 #include "mohawk/sound.h"
 
 namespace Mohawk {
@@ -251,6 +253,7 @@ Audio::RewindableAudioStream *Sound::makeAudioStream(uint16 id, CueList *cueList
 	Audio::RewindableAudioStream *audStream = NULL;
 
 	switch (_vm->getGameType()) {
+#ifdef ENABLE_MYST
 	case GType_MYST:
 		if (_vm->getFeatures() & GF_ME) {
 			id = convertMystID(id);
@@ -263,6 +266,7 @@ Audio::RewindableAudioStream *Sound::makeAudioStream(uint16 id, CueList *cueList
 		else
 			audStream = makeMohawkWaveStream(_vm->getResource(ID_MSND, id), cueList);
 		break;
+#endif
 	case GType_ZOOMBINI:
 		audStream = makeMohawkWaveStream(_vm->getResource(ID_SND, id));
 		break;
