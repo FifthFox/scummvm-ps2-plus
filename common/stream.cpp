@@ -25,6 +25,7 @@
 #include "common/memstream.h"
 #include "common/substream.h"
 #include "common/str.h"
+#include "common/textconsole.h"
 
 namespace Common {
 
@@ -34,6 +35,8 @@ void WriteStream::writeString(const String &str) {
 
 SeekableReadStream *ReadStream::readStream(uint32 dataSize) {
 	void *buf = malloc(dataSize);
+	if (!buf) // ScummVMM: reading to address 0 would overwrite the PS2's kernel
+		error("Out of memory: could not load %u bytes", dataSize);
 	dataSize = read(buf, dataSize);
 	assert(dataSize > 0);
 	return new MemoryReadStream((byte *)buf, dataSize, DisposeAfterUse::YES);

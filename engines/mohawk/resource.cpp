@@ -52,10 +52,31 @@ bool Archive::openFile(const Common::String &fileName) {
 		return false;
 	}
 
+	_fileName = fileName;
 	return true;
 }
 
+Common::SeekableReadStream *Archive::openResource(uint32 tag, uint16 id) const {
+	if (_fileName.empty() || !hasResource(tag, id))
+		return 0;
+
+	Common::File *file = new Common::File();
+	if (!file->open(_fileName)) {
+		delete file;
+		return 0;
+	}
+
+	const Resource &res = _types[tag][id];
+	file->seek(res.offset);
+	return new Common::SeekableSubReadStream(file, res.offset, res.offset + res.size, DisposeAfterUse::YES);
+}
+
+uint32 Archive::getResourceSize(uint32 tag, uint16 id) const {
+	return hasResource(tag, id) ? _types[tag][id].size : 0;
+}
+
 void Archive::close() {
+	_fileName.clear();
 	_types.clear();
 	delete _stream; _stream = 0;
 }

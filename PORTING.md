@@ -93,7 +93,7 @@ together with little `idle` points at storage, and high `frame` points at CPU.
 PCSX2's numbers are only a sanity check, so measure on a real console.
 
 Profiling builds also log engine events as `EV <ms> <text>` lines (Myst ME
-movie starts and ends, card changes, clicks; on the `myst` branch), and accept
+movie starts and ends, card changes, clicks; in `MYST=1` builds), and accept
 `rebel1_debug_start_level=<chapter>` in a game's ScummVM.ini section to start
 *Rebel Assault* at that chapter, which makes PCSX2 timing runs repeatable.
 

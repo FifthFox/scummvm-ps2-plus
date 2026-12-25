@@ -45,6 +45,8 @@ PROFILE ?= 0
 VERBOSE_BUILD ?= 0
 USE_LIBMAD ?= 1
 USE_VORBIS ?= 1
+# libjpeg (ps2sdk-ports): JPEG images, e.g. Myst ME's screens. MYST=1 turns it on.
+USE_JPEG ?= 0
 
 VALID_STORAGE := usb mx4sio mmce ilink ata mc iso
 ifeq ($(filter $(STORAGE),$(VALID_STORAGE)),)
@@ -101,6 +103,17 @@ ENABLE_SCUMM_7_8 = 1
 ENABLE_HE = 1
 # Standalone Rebel Assault 1 & 2 engine (engines/rebel), part of every set.
 ENABLE_REBEL = $(ENABLED)
+
+# MYST=1 (experimental): Myst / Myst ME (Mohawk sub-engine). It needs a
+# 16-bit game screen, so it also turns on RGB_COLOR.
+MYST ?= 0
+ifeq ($(MYST),1)
+ENABLE_MYST = 1
+RGB_COLOR = 1
+USE_JPEG = 1
+endif
+# RGB_COLOR=1 (experimental): 16-bit game screens (USE_RGB_COLOR).
+RGB_COLOR ?= 0
 
 # ---------------------------------------------------------------------
 # Toolchain
@@ -170,6 +183,9 @@ LDFLAGS += -Wl,--wrap=_malloc_r -Wl,--wrap=_realloc_r -Wl,--wrap=_memalign_r
 endif
 endif
 DEFINES += -DDISABLE_DOSBOX_OPL -DDISABLE_SID -DDISABLE_NES_APU
+ifeq ($(RGB_COLOR),1)
+DEFINES += -DUSE_RGB_COLOR
+endif
 
 # "." first: the build dir holds generated engines/plugins_table.h and ps2plus_config.h
 INCDIR   := . $(srcdir) $(srcdir)/engines $(PS2SDK)/ee/include $(PS2SDK)/common/include $(PS2SDK)/ports/include
@@ -193,6 +209,10 @@ endif
 ifeq ($(USE_VORBIS),1)
 DEFINES += -DUSE_VORBIS
 LIBS    += -lvorbisfile -lvorbis -logg
+endif
+ifeq ($(USE_JPEG),1)
+DEFINES += -DUSE_JPEG
+LIBS    += -ljpeg
 endif
 
 PS2LIBS  = -lelf-loader -lmc -lpad -lmouse -lkbd -laudsrv -lcdvd -lfileXio -lpatches -lpoweroff -lhdd

@@ -55,6 +55,12 @@ public:
 	Gs2dScreen(uint16 width, uint16 height);
 	~Gs2dScreen(void);
 	void newScreenSize(uint16 width, uint16 height);
+#ifdef USE_RGB_COLOR
+	// ScummVM-PS2+ (experimental): 1 = CLUT8 game screen, 2 = 16-bit
+	// ABGR1555, the GS's native PSMCT16 layout (same as the overlay).
+	void newScreenSize(uint16 width, uint16 height, uint8 bytesPerPixel);
+	Graphics::PixelFormat getScreenFormat(void) const;
+#endif
 	// uint8 tvMode(void);
 	uint16 getWidth(void);
 	uint16 getHeight(void);
@@ -100,6 +106,7 @@ private:
 	void createAnimTextures(void);
 	void setupPrescale(void);
 	void drawGameScreen(void);
+	void setGameTex(uint8 filter);
 	void drawMouse(void);
 
 	DmaPipe *_dmaPipe;
@@ -134,6 +141,11 @@ private:
 	VideoState _videoMode;
 
 	uint16 _width, _height, _pitch;
+#ifdef USE_RGB_COLOR
+	uint8  _bpp; // bytes per pixel of the game screen (_screenBuf)
+#else
+	enum { _bpp = 1 }; // CLUT8 only: keeps 8-bit builds' code unchanged
+#endif
 
 	int    _filterMode;
 	uint8  _prescaleX, _prescaleY;  // FILTER_MODE_SHARP: whole-number enlargement

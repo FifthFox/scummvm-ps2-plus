@@ -26,12 +26,13 @@
 #include "image/codecs/codec.h"
 
 namespace Common {
-class BitStream;
-class Huffman;
 struct Point;
 }
 
 namespace Image {
+
+class SVQ1BitReader;
+class SVQ1CodeTable;
 
 /**
  * Sorenson Vector Quantizer 1 decoder.
@@ -53,22 +54,25 @@ private:
 
 	byte *_last[3];
 
-	Common::Huffman *_blockType;
-	Common::Huffman *_intraMultistage[6];
-	Common::Huffman *_interMultistage[6];
-	Common::Huffman *_intraMean;
-	Common::Huffman *_interMean;
-	Common::Huffman *_motionComponent;
+	byte *_packet; // the compressed frame, read into memory whole
+	uint32 _packetSize;
 
-	bool svq1DecodeBlockIntra(Common::BitStream *s, byte *pixels, int pitch);
-	bool svq1DecodeBlockNonIntra(Common::BitStream *s, byte *pixels, int pitch);
-	bool svq1DecodeMotionVector(Common::BitStream *s, Common::Point *mv, Common::Point **pmv);
+	SVQ1CodeTable *_blockType;
+	SVQ1CodeTable *_intraMultistage[6];
+	SVQ1CodeTable *_interMultistage[6];
+	SVQ1CodeTable *_intraMean;
+	SVQ1CodeTable *_interMean;
+	SVQ1CodeTable *_motionComponent;
+
+	bool svq1DecodeBlockIntra(SVQ1BitReader *s, byte *pixels, int pitch);
+	bool svq1DecodeBlockNonIntra(SVQ1BitReader *s, byte *pixels, int pitch);
+	bool svq1DecodeMotionVector(SVQ1BitReader *s, Common::Point *mv, Common::Point **pmv);
 	void svq1SkipBlock(byte *current, byte *previous, int pitch, int x, int y);
-	bool svq1MotionInterBlock(Common::BitStream *ss, byte *current, byte *previous, int pitch,
+	bool svq1MotionInterBlock(SVQ1BitReader *ss, byte *current, byte *previous, int pitch,
 			Common::Point *motion, int x, int y);
-	bool svq1MotionInter4vBlock(Common::BitStream *ss, byte *current, byte *previous, int pitch,
+	bool svq1MotionInter4vBlock(SVQ1BitReader *ss, byte *current, byte *previous, int pitch,
 			Common::Point *motion, int x, int y);
-	bool svq1DecodeDeltaBlock(Common::BitStream *ss, byte *current, byte *previous, int pitch,
+	bool svq1DecodeDeltaBlock(SVQ1BitReader *ss, byte *current, byte *previous, int pitch,
 			Common::Point *motion, int x, int y);
 
 	void putPixels8C(byte *block, const byte *pixels, int lineSize, int h);

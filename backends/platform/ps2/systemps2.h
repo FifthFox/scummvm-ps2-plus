@@ -56,6 +56,10 @@ public:
 	virtual void engineDone();
 	virtual ~OSystem_PS2(void);
 	virtual void initSize(uint width, uint height, const Graphics::PixelFormat *format);
+#ifdef USE_RGB_COLOR
+	virtual Graphics::PixelFormat getScreenFormat() const;
+	virtual Common::List<Graphics::PixelFormat> getSupportedFormats() const;
+#endif
 
 	void init(void);
 	void config(void);
@@ -162,6 +166,12 @@ private:
 	uint32 _msgClearTime;
 	uint16 _printY;
 	bool _modeChanged;
+#ifdef USE_RGB_COLOR
+	// A 16-bit cursor is shown through a palette built from its colours;
+	// _cursorPaletteWanted is what the engine asked for, restored afterwards.
+	void setRgbCursor(const uint16 *buf, uint w, uint h, int hotspotX, int hotspotY, uint32 keycolor, const Graphics::PixelFormat &format);
+	bool _rgbCursor, _cursorPaletteWanted;
+#endif
 	int _screenChangeCount;
 
 	int _mutexSema;

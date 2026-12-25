@@ -233,10 +233,25 @@ void QuickTimeAudioDecoder::QuickTimeAudioTrack::queueAudio(const Timestamp &len
 			enterNewEdit(nextEditTime);
 		} else {
 			// Normal audio
-			AudioStream *stream = readAudioChunk(_curChunk);
+			const uint pieces = getChunkPieces(_curChunk);
 			Timestamp chunkLength = getChunkLength(_curChunk, _skipAACPrimer);
+			if (pieces > 1) {
+				chunkLength = Timestamp(0, chunkLength.totalNumberOfFrames() / pieces, getRate());
+
+				// Go straight to the piece we seeked into
+				while (_curPiece + 1 < pieces && _skipSamples >= chunkLength) {
+					_curPiece++;
+					_curMediaPos = _curMediaPos + chunkLength;
+					_skipSamples = _skipSamples - chunkLength;
+				}
+			}
+
+			AudioStream *stream = readAudioChunk(_curChunk, _curPiece);
 			_skipAACPrimer = false;
-			_curChunk++;
+			if (++_curPiece >= pieces) {
+				_curPiece = 0;
+				_curChunk++;
+			}
 
 			// If we have any samples that we need to skip (ie. we seeked into
 			// the middle of a chunk), skip them here.
@@ -314,7 +329,7 @@ bool QuickTimeAudioDecoder::QuickTimeAudioTrack::seek(const Timestamp &where) {
 
 	// Now queue up some audio and skip whatever we need to skip
 	Timestamp samplesToSkip = where.convertToFramerate(getRate()) - getCurrentTrackTime();
-	queueAudio();
+	queueAudio(samplesToSkip.totalNumberOfFrames() > 0 ? samplesToSkip : Timestamp());
 	if (_parentTrack->editList[_curEdit].mediaTime != -1)
 		skipSamples(samplesToSkip, _queue);
 
@@ -334,14 +349,28 @@ bool QuickTimeAudioDecoder::QuickTimeAudioTrack::isOldDemuxing() const {
 	return _parentTrack->timeToSampleCount == 1 && _parentTrack->timeToSample[0].duration == 1;
 }
 
-AudioStream *QuickTimeAudioDecoder::QuickTimeAudioTrack::readAudioChunk(uint chunk) {
+// ScummVMM: a QDM2 chunk is about half a second of sound, and decoding all of it
+// at once held up the picture on the PS2. Decode it a packet at a time instead.
+uint QuickTimeAudioDecoder::QuickTimeAudioTrack::getChunkPieces(uint chunk) const {
+	const AudioSampleDesc *entry = (const AudioSampleDesc *)_parentTrack->sampleDescs[0];
+	if (entry->getCodecTag() != MKTAG('Q', 'D', 'M', '2') || !isOldDemuxing() || entry->_samplesPerFrame < 160)
+		return 1;
+
+	const uint32 sampleCount = getAudioChunkSampleCount(chunk);
+	if (sampleCount == 0 || sampleCount % entry->_samplesPerFrame)
+		return 1;
+
+	return sampleCount / entry->_samplesPerFrame;
+}
+
+AudioStream *QuickTimeAudioDecoder::QuickTimeAudioTrack::readAudioChunk(uint chunk, uint piece) {
 	AudioSampleDesc *entry = (AudioSampleDesc *)_parentTrack->sampleDescs[0];
 	Common::MemoryWriteStreamDynamic *wStream = new Common::MemoryWriteStreamDynamic();
 
-	_decoder->_fd->seek(_parentTrack->chunkOffsets[chunk]);
+	_decoder->_fd->seek(_parentTrack->chunkOffsets[chunk] + piece * entry->_bytesPerFrame);
 
 	// First, we have to get the sample count
-	uint32 sampleCount = getAudioChunkSampleCount(chunk);
+	uint32 sampleCount = getAudioChunkSampleCount(chunk) / getChunkPieces(chunk);
 	assert(sampleCount != 0);
 
 	if (isOldDemuxing()) {
@@ -480,6 +509,7 @@ void QuickTimeAudioDecoder::QuickTimeAudioTrack::enterNewEdit(const Timestamp &p
 
 	// Now to track down what chunk it's in
 	uint32 totalSamples = 0;
+	_curPiece = 0;
 	_curChunk = 0;
 	for (uint32 i = 0; i < _parentTrack->chunkCount; i++, _curChunk++) {
 		uint32 chunkSampleCount = getAudioChunkSampleCount(i);

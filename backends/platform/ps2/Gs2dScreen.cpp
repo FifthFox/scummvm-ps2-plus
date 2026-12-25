@@ -177,6 +177,9 @@ Gs2dScreen::Gs2dScreen(uint16 width, uint16 height) {
 	_width = width;
 	_height = height;
 	_pitch = (width + 127) & ~127;
+#ifdef USE_RGB_COLOR
+	_bpp = 1;
+#endif
 
 	_screenBuf = (uint8 *)memalign(64, _width * _height);
 	_overlayBuf = (uint16 *)memalign(64, _pitch * _height * 2);
@@ -459,8 +462,24 @@ void Gs2dScreen::createAnimTextures(void) {
 }
 
 void Gs2dScreen::newScreenSize(uint16 width, uint16 height) {
+#ifdef USE_RGB_COLOR
+	newScreenSize(width, height, 1);
+}
+
+Graphics::PixelFormat Gs2dScreen::getScreenFormat(void) const {
+	if (_bpp == 2)
+		return _overlayFormat;
+	return Graphics::PixelFormat::createFormatCLUT8();
+}
+
+void Gs2dScreen::newScreenSize(uint16 width, uint16 height, uint8 bytesPerPixel) {
+	if ((width == _width) && (height == _height) && (bytesPerPixel == _bpp))
+		return;
+	_bpp = bytesPerPixel;
+#else
 	if ((width == _width) && (height == _height))
 		return;
+#endif
 
 	WaitSema(g_DmacSema);
 	WaitSema(g_VblankSema);
@@ -473,9 +492,9 @@ void Gs2dScreen::newScreenSize(uint16 width, uint16 height) {
 	// malloc new buffers
 	free(_screenBuf);
 	free(_overlayBuf);
-	_screenBuf = (uint8 *)memalign(64, _width * _height);
+	_screenBuf = (uint8 *)memalign(64, _width * _height * _bpp);
 	_overlayBuf = (uint16 *)memalign(64, _width * _height * 2);
-	memset(_screenBuf, 0, _width * height);
+	memset(_screenBuf, 0, _width * height * _bpp);
 	memset(_overlayBuf, 0, _width * height * 2);
 	memset(_clut, 0, 256 * sizeof(uint32));
 	_clut[1] = GS_RGBA(0xC0, 0xC0, 0xC0, 0);
@@ -504,7 +523,11 @@ void Gs2dScreen::newScreenSize(uint16 width, uint16 height) {
 void Gs2dScreen::copyScreenRect(const uint8 *buf, int pitch, int x, int y, int w, int h) {
 	if (x < 0) {
 		w += x;
+#ifdef USE_RGB_COLOR
+		buf -= x * _bpp;
+#else
 		buf -= x;
+#endif
 		x = 0;
 	}
 	if (y < 0) {
@@ -519,6 +542,18 @@ void Gs2dScreen::copyScreenRect(const uint8 *buf, int pitch, int x, int y, int w
 
 	if ((w > 0) && (h > 0)) {
 		WaitSema(g_DmacSema);
+#ifdef USE_RGB_COLOR
+		const int rowBytes = _width * _bpp;
+		uint8 *dest = _screenBuf + y * rowBytes + x * _bpp;
+		if ((w * _bpp == pitch) && (pitch == rowBytes))
+			memcpy(dest, buf, rowBytes * h);
+		else
+			for (int cnt = 0; cnt < h; cnt++) {
+				memcpy(dest, buf, w * _bpp);
+				buf += pitch;
+				dest += rowBytes;
+			}
+#else
 		uint8 *dest = _screenBuf + y * _width + x;
 		if ((w == pitch) && (pitch == _width))
 			memcpy(dest, buf, w * h);
@@ -528,6 +563,7 @@ void Gs2dScreen::copyScreenRect(const uint8 *buf, int pitch, int x, int y, int w
 				buf += pitch;
 				dest += _width;
 			}
+#endif
 		_screenChanged = true;
 		SignalSema(g_DmacSema);
 	}
@@ -537,7 +573,11 @@ Graphics::Surface *Gs2dScreen::lockScreen() {
 	WaitSema(g_DmacSema);
 
 	// -not- _pitch; ! It's EE mem, not Tex
+#ifdef USE_RGB_COLOR
+	_framebuffer.init(_width, _height, _width * _bpp, _screenBuf, getScreenFormat());
+#else
 	_framebuffer.init(_width, _height, _width, _screenBuf, Graphics::PixelFormat::createFormatCLUT8());
+#endif
 	return &_framebuffer;
 }
 
@@ -623,11 +663,22 @@ void Gs2dScreen::uploadToVram(void) {
 
 	if (_showOverlay) {
 		if (_overlayChanged) {
+#ifdef USE_RGB_COLOR
+			// GS buffer widths are multiples of 64 pixels: use _pitch so
+			// odd widths such as Myst's 544 are not cut to 512.
+			_dmaPipe->uploadTex(_texPtrs[SCREEN], _pitch, 0, 0, GS_PSMCT16, _overlayBuf, _width, _height);
+#else
 			_dmaPipe->uploadTex(_texPtrs[SCREEN], _width, 0, 0, GS_PSMCT16, _overlayBuf, _width, _height);
+#endif
 			_overlayChanged = false;
 		}
 	} else {
 		if (_screenChanged) {
+#ifdef USE_RGB_COLOR
+			if (_bpp == 2)
+				_dmaPipe->uploadTex(_texPtrs[SCREEN], _pitch, 0, 0, GS_PSMCT16, _screenBuf, _width, _height);
+			else
+#endif
 			_dmaPipe->uploadTex(_texPtrs[SCREEN], _pitch, 0, 0, GS_PSMT8, _screenBuf, _width, _height);
 			_screenChanged = false;
 		}
@@ -658,10 +709,11 @@ void Gs2dScreen::setupPrescale(void) {
 		_prescaleY = _tvHeight / _height;
 	_prescalePitch = (_width * _prescaleX + 63) & ~63;
 
-	// The buffer goes after the 8 bit game picture (128 x 64 per 8 KB page).
+	// The buffer goes after the game picture (per 8 KB page: 128 x 64 in 8 bit,
+	// 64 x 64 in 16 bit).
 	// It may overlap the end of the 16 bit overlay picture: the two are never
 	// on screen together, and each is written again before it is shown.
-	const uint32 texSize = (_pitch / 128) * ((_height + 63) / 64) * 8192;
+	const uint32 texSize = (_pitch * _bpp / 128) * ((_height + 63) / 64) * 8192;
 	_prescalePtr = (_texPtrs[SCREEN] + texSize + 8191) & ~8191;
 
 	while (_prescaleY >= 1) {
@@ -689,10 +741,18 @@ void Gs2dScreen::drawMouse(void) {
 	_dmaPipe->textureRect(mouseCoords + 0, mouseCoords + 1, kMouseTex + 0, kMouseTex + 1);
 }
 
+// The game picture as the GS texture: 8 bit with a palette, or 16 bit.
+void Gs2dScreen::setGameTex(uint8 filter) {
+	if (_bpp == 2)
+		_dmaPipe->setTex(_texPtrs[SCREEN], _pitch, TEX_POW, TEX_POW, GS_PSMCT16, 0, 0, 0, 0, filter);
+	else
+		_dmaPipe->setTex(_texPtrs[SCREEN], _pitch, TEX_POW, TEX_POW, GS_PSMT8, _clutPtrs[SCREEN], 0, 64, GS_PSMCT32, filter);
+}
+
 // Draws the game picture and the pointer (not the overlay) with the chosen filter.
 void Gs2dScreen::drawGameScreen(void) {
 	if (_prescaleX == 1 && _prescaleY == 1) { // smooth, or nothing to enlarge
-		_dmaPipe->setTex(_texPtrs[SCREEN], _pitch, TEX_POW, TEX_POW, GS_PSMT8, _clutPtrs[SCREEN], 0, 64, GS_PSMCT32);
+		setGameTex(FILTER_LINEAR);
 		_dmaPipe->textureRect(_blitCoords + 0, _blitCoords + 1, _texCoords + 0, _texCoords + 1);
 		if (_showMouse)
 			drawMouse();
@@ -701,7 +761,7 @@ void Gs2dScreen::drawGameScreen(void) {
 
 	// The GS samples at the top left of each output pixel. Starting half an
 	// output pixel into the texture samples at the pixel's centre instead.
-	_dmaPipe->setTex(_texPtrs[SCREEN], _pitch, TEX_POW, TEX_POW, GS_PSMT8, _clutPtrs[SCREEN], 0, 64, GS_PSMCT32, FILTER_NEAREST);
+	setGameTex(FILTER_NEAREST);
 	_dmaPipe->setTexClamp(_width - 1, _height - 1);
 	TexVertex tex[2];
 
@@ -752,7 +812,11 @@ void Gs2dScreen::updateScreen(void) {
 		_dmaPipe->flatRect(kFullScreen + 0, kFullScreen + 1, GS_RGBA(0, 0, 0, 0)); // clear screen
 
 		if (_showOverlay) {
+#ifdef USE_RGB_COLOR
+			_dmaPipe->setTex(_texPtrs[SCREEN], _pitch, TEX_POW, TEX_POW, GS_PSMCT16, 0, 0, 0, 0);
+#else
 			_dmaPipe->setTex(_texPtrs[SCREEN], _width, TEX_POW, TEX_POW, GS_PSMCT16, 0, 0, 0, 0);
+#endif
 			_dmaPipe->textureRect(kFullScreen + 0, kFullScreen + 1, _texCoords + 0, _texCoords + 1);
 			if (_showMouse)
 				drawMouse();
@@ -857,6 +921,13 @@ void Gs2dScreen::copyOverlayRect(const byte *buf, uint16 pitch, uint16 x, uint16
 void Gs2dScreen::clearOverlay(void) {
 	WaitSema(g_DmacSema);
 	_overlayChanged = true;
+#ifdef USE_RGB_COLOR
+	if (_bpp == 2) { // the game screen is already in the overlay's format
+		memcpy(_overlayBuf, _screenBuf, _width * _height * 2);
+		SignalSema(g_DmacSema);
+		return;
+	}
+#endif
 	// first convert our clut to 16 bit RGBA for the overlay...
 	uint16 palette[256];
 	for (uint32 cnt = 0; cnt < 256; cnt++) {
@@ -957,7 +1028,11 @@ void Gs2dScreen::playAnim(void) {
 			_dmaPipe->flatRect(kFullScreen + 0, kFullScreen + 1, GS_RGBA(0, 0, 0, 0)); // clear screen
 
 			if (_showOverlay) {
+#ifdef USE_RGB_COLOR
+				_dmaPipe->setTex(_texPtrs[SCREEN], _pitch, TEX_POW, TEX_POW, GS_PSMCT16, 0, 0, 0, 0);
+#else
 				_dmaPipe->setTex(_texPtrs[SCREEN], _width, TEX_POW, TEX_POW, GS_PSMCT16, 0, 0, 0, 0);
+#endif
 				_dmaPipe->textureRect(kFullScreen + 0, kFullScreen + 1, _texCoords + 0, _texCoords + 1);
 				if (_showMouse)
 					drawMouse();

@@ -28,16 +28,98 @@
 #include "image/codecs/svq1_vlc.h"
 
 #include "common/stream.h"
-#include "common/bitstream.h"
 #include "common/rect.h"
 #include "common/system.h"
 #include "common/debug.h"
 #include "common/textconsole.h"
-#include "common/huffman.h"
 
 #include "graphics/yuv_to_rgb.h"
 
 namespace Image {
+
+// ScummVMM: Common::BitStream and Common::Huffman read a bit at a time through
+// virtual calls and search a list for every code length. That took up to 20 ms
+// a frame on the PS2, so this decoder has its own bit reader and code tables.
+class SVQ1BitReader {
+public:
+	SVQ1BitReader(const byte *data, uint32 size) : _data(data), _end(data + size), _cache(0), _count(0) {}
+
+	/** The next n (1 to 25) bits. Past the end of the data, bits are 0. */
+	inline uint32 peekBits(uint n) {
+		while (_count <= 24) {
+			if (_data < _end)
+				_cache |= (uint32)*_data++ << (24 - _count);
+			_count += 8;
+		}
+		return _cache >> (32 - n);
+	}
+
+	/** Drop n bits that were peeked at. */
+	inline void dropBits(uint n) {
+		_cache <<= n;
+		_count -= n;
+	}
+
+	inline uint32 getBits(uint n) {
+		if (n == 0)
+			return 0;
+		const uint32 value = peekBits(n);
+		dropBits(n);
+		return value;
+	}
+
+	inline uint32 getBit() { return getBits(1); }
+	inline void skip(uint n) { getBits(n); }
+
+private:
+	const byte *_data, *_end;
+	uint32 _cache; // unread bits, first one on top
+	int _count;    // number of unread bits in _cache
+};
+
+class SVQ1CodeTable {
+public:
+	SVQ1CodeTable(uint32 count, const uint32 *codes, const byte *lengths) : _codes(codes), _lengths(lengths), _codeCount(count) {
+		memset(_table, 0, sizeof(_table));
+		for (uint32 i = 0; i < count; i++) {
+			if (lengths[i] == 0 || lengths[i] > kTableBits)
+				continue;
+			const uint shift = kTableBits - lengths[i];
+			for (uint32 j = 0; j < (1U << shift); j++)
+				_table[(codes[i] << shift) | j] = (lengths[i] << 12) | i;
+		}
+	}
+
+	inline uint32 getSymbol(SVQ1BitReader &bits) const {
+		const uint16 entry = _table[bits.peekBits(kTableBits)];
+		if (entry) {
+			bits.dropBits(entry >> 12);
+			return entry & 0xFFF;
+		}
+		return getLongSymbol(bits);
+	}
+
+private:
+	enum { kTableBits = 9, kMaxCodeLength = 25 };
+
+	uint32 getLongSymbol(SVQ1BitReader &bits) const {
+		const uint32 next = bits.peekBits(kMaxCodeLength);
+		for (uint32 i = 0; i < _codeCount; i++) {
+			if (_lengths[i] > kTableBits && (next >> (kMaxCodeLength - _lengths[i])) == _codes[i]) {
+				bits.dropBits(_lengths[i]);
+				return i;
+			}
+		}
+
+		error("SVQ1: unknown code");
+		return 0;
+	}
+
+	const uint32 *_codes;
+	const byte *_lengths;
+	uint32 _codeCount;
+	uint16 _table[1 << kTableBits]; // length << 12 | symbol, 0 for longer codes
+};
 
 #define SVQ1_BLOCK_SKIP     0
 #define SVQ1_BLOCK_INTER    1
@@ -51,21 +133,23 @@ SVQ1Decoder::SVQ1Decoder(uint16 width, uint16 height) {
 	_frameWidth = _frameHeight = 0;
 	_surface = 0;
 
+	_packet = 0;
+	_packetSize = 0;
 	_last[0] = 0;
 	_last[1] = 0;
 	_last[2] = 0;
 
 	// Setup Variable Length Code Tables
-	_blockType = new Common::Huffman(0, 4, s_svq1BlockTypeCodes, s_svq1BlockTypeLengths);
+	_blockType = new SVQ1CodeTable(4, s_svq1BlockTypeCodes, s_svq1BlockTypeLengths);
 
 	for (int i = 0; i < 6; i++) {
-		_intraMultistage[i] = new Common::Huffman(0, 8, s_svq1IntraMultistageCodes[i], s_svq1IntraMultistageLengths[i]);
-		_interMultistage[i] = new Common::Huffman(0, 8, s_svq1InterMultistageCodes[i], s_svq1InterMultistageLengths[i]);
+		_intraMultistage[i] = new SVQ1CodeTable(8, s_svq1IntraMultistageCodes[i], s_svq1IntraMultistageLengths[i]);
+		_interMultistage[i] = new SVQ1CodeTable(8, s_svq1InterMultistageCodes[i], s_svq1InterMultistageLengths[i]);
 	}
 
-	_intraMean = new Common::Huffman(0, 256, s_svq1IntraMeanCodes, s_svq1IntraMeanLengths);
-	_interMean = new Common::Huffman(0, 512, s_svq1InterMeanCodes, s_svq1InterMeanLengths);
-	_motionComponent = new Common::Huffman(0, 33, s_svq1MotionComponentCodes, s_svq1MotionComponentLengths);
+	_intraMean = new SVQ1CodeTable(256, s_svq1IntraMeanCodes, s_svq1IntraMeanLengths);
+	_interMean = new SVQ1CodeTable(512, s_svq1InterMeanCodes, s_svq1InterMeanLengths);
+	_motionComponent = new SVQ1CodeTable(33, s_svq1MotionComponentCodes, s_svq1MotionComponentLengths);
 }
 
 SVQ1Decoder::~SVQ1Decoder() {
@@ -77,6 +161,7 @@ SVQ1Decoder::~SVQ1Decoder() {
 	delete[] _last[0];
 	delete[] _last[1];
 	delete[] _last[2];
+	delete[] _packet;
 
 	delete _blockType;
 	delete _intraMean;
@@ -94,7 +179,13 @@ SVQ1Decoder::~SVQ1Decoder() {
 const Graphics::Surface *SVQ1Decoder::decodeFrame(Common::SeekableReadStream &stream) {
 	debug(1, "SVQ1Decoder::decodeImage()");
 
-	Common::BitStream32BEMSB frameData(stream);
+	const uint32 packetSize = stream.size() - stream.pos();
+	if (packetSize > _packetSize) {
+		delete[] _packet;
+		_packet = new byte[packetSize];
+		_packetSize = packetSize;
+	}
+	SVQ1BitReader frameData(_packet, stream.read(_packet, packetSize));
 
 	uint32 frameCode = frameData.getBits(22);
 	debug(1, " frameCode: %d", frameCode);
@@ -282,7 +373,7 @@ const Graphics::Surface *SVQ1Decoder::decodeFrame(Common::SeekableReadStream &st
 	return _surface;
 }
 
-bool SVQ1Decoder::svq1DecodeBlockIntra(Common::BitStream *s, byte *pixels, int pitch) {
+bool SVQ1Decoder::svq1DecodeBlockIntra(SVQ1BitReader *s, byte *pixels, int pitch) {
 	// initialize list for breadth first processing of vectors
 	byte *list[63];
 	list[0] = pixels;
@@ -383,7 +474,7 @@ bool SVQ1Decoder::svq1DecodeBlockIntra(Common::BitStream *s, byte *pixels, int p
 	return true;
 }
 
-bool SVQ1Decoder::svq1DecodeBlockNonIntra(Common::BitStream *s, byte *pixels, int pitch) {
+bool SVQ1Decoder::svq1DecodeBlockNonIntra(SVQ1BitReader *s, byte *pixels, int pitch) {
 	// initialize list for breadth first processing of vectors
 	byte *list[63];
 	list[0] = pixels;
@@ -497,7 +588,7 @@ static inline int midPred(int a, int b, int c) {
 	return b;
 }
 
-bool SVQ1Decoder::svq1DecodeMotionVector(Common::BitStream *s, Common::Point *mv, Common::Point **pmv) {
+bool SVQ1Decoder::svq1DecodeMotionVector(SVQ1BitReader *s, Common::Point *mv, Common::Point **pmv) {
 	for (int i = 0; i < 2; i++) {
 		// get motion code
 		int diff = _motionComponent->getSymbol(*s);
@@ -611,7 +702,7 @@ void SVQ1Decoder::putPixels16XY2C(byte *block, const byte *pixels, int lineSize,
 	putPixels8XY2C(block + 8, pixels + 8, lineSize, h);
 }
 
-bool SVQ1Decoder::svq1MotionInterBlock(Common::BitStream *ss, byte *current, byte *previous, int pitch,
+bool SVQ1Decoder::svq1MotionInterBlock(SVQ1BitReader *ss, byte *current, byte *previous, int pitch,
 		Common::Point *motion, int x, int y) {
 
 	// predict and decode motion vector
@@ -662,7 +753,7 @@ bool SVQ1Decoder::svq1MotionInterBlock(Common::BitStream *ss, byte *current, byt
 	return true;
 }
 
-bool SVQ1Decoder::svq1MotionInter4vBlock(Common::BitStream *ss, byte *current, byte *previous, int pitch,
+bool SVQ1Decoder::svq1MotionInter4vBlock(SVQ1BitReader *ss, byte *current, byte *previous, int pitch,
 		Common::Point *motion, int x, int y) {
 	// predict and decode motion vector (0)
 	Common::Point *pmv[4];
@@ -749,7 +840,7 @@ bool SVQ1Decoder::svq1MotionInter4vBlock(Common::BitStream *ss, byte *current, b
 	return true;
 }
 
-bool SVQ1Decoder::svq1DecodeDeltaBlock(Common::BitStream *ss, byte *current, byte *previous, int pitch,
+bool SVQ1Decoder::svq1DecodeDeltaBlock(SVQ1BitReader *ss, byte *current, byte *previous, int pitch,
 		Common::Point *motion, int x, int y) {
 	// get block type
 	uint32 blockType = _blockType->getSymbol(*ss);

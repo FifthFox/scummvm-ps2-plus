@@ -68,6 +68,8 @@ namespace Mohawk {
 #define ID_VARS MKTAG('V','A','R','S') // Variable Values
 #define ID_VERS MKTAG('V','E','R','S') // Version Info
 #define ID_ZIPS MKTAG('Z','I','P','S') // Zip Mode Status
+#define ID_META MKTAG('M','E','T','A') // ScummVM save metadata
+#define ID_THMB MKTAG('T','H','M','B') // ScummVM save thumbnail
 
 // Zoombini Resource FourCC's
 #define ID_SND  MKTAG( 0 ,'S','N','D') // Standard Mohawk Sound
@@ -144,6 +146,11 @@ public:
 	bool hasResource(uint32 tag, uint16 id) const;
 	bool hasResource(uint32 tag, const Common::String &resName) const;
 	Common::SeekableReadStream *getResource(uint32 tag, uint16 id);
+	// ScummVMM: the same resource through a file handle of its own, so it can
+	// be read from the audio thread while the archive is in use, and after the
+	// archive is closed. 0 if the archive was not opened by file name.
+	Common::SeekableReadStream *openResource(uint32 tag, uint16 id) const;
+	uint32 getResourceSize(uint32 tag, uint16 id) const;
 	uint32 getOffset(uint32 tag, uint16 id) const;
 	uint16 findResourceID(uint32 tag, const Common::String &resName) const;
 	Common::String getName(uint32 tag, uint16 id) const;
@@ -153,6 +160,7 @@ public:
 
 protected:
 	Common::SeekableReadStream *_stream;
+	Common::String _fileName;
 
 	struct Resource {
 		uint32 offset;
