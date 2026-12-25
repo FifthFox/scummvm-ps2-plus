@@ -232,8 +232,8 @@ Features shared by several engines, worth one check each:
 
 ### Experimental: Myst Masterpiece Edition
 
-Part of every full build since 2026-12-24 (`make MYST=0` leaves it out); not in
-any release yet. It adds a
+Part of every full build since 2026-12-24 (`make MYST=0` leaves it out), and in
+the test builds shared on Discord; not in a GitHub release yet. It adds a
 16-bit game screen, ScummVM 1.9.0's Mohawk engine (the first release with
 Myst marked supported) and libjpeg, about 650 KB in total. Original
 (non-ME) Myst is not supported yet: it needs video dithering that 1.7.0's
