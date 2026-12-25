@@ -1,6 +1,6 @@
 # <img src="dists/ps2/scummvmm-wordmark.png" alt="ScummVMM" height="24">
 
-<p align="center"><img src="dists/ps2/scummvmm-logo.png" alt="ScummVMM: unofficial ScummVM port for PlayStation 2" width="800"></p>
+<p align="center" id="logo"><img src="dists/ps2/scummvmm-logo.png" alt="ScummVMM: unofficial ScummVM port for PlayStation 2" width="800"></p>
 
 ## Upstream Attribution & Disclaimer
 **This project is an independent, derivative forward-port built directly upon source code created by the [ScummVM Team](https://scummvm.org).**
