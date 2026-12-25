@@ -135,6 +135,7 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 | 2026-12-24 | FifthFox | `myst` branch, USB (FAT32), PROF | slim SCPH-70012 | M7 | Myst ME (Windows, English) | ✅ | 55 min on Myst Island (59 min session), no crash; generator and breakers work, five loads, one save, clean exit; other Ages not visited |
 | 2026-12-24 | FifthFox | `myst` branch, USB (FAT32), PROF | fat SCPH-39001 | M1, M7 | Myst ME (Windows, English) | ✅ | first Myst run on a fat PS2: 20 and 23 min on Myst Island, saves and loads, both sessions exited cleanly; other Ages not visited |
 | 2026-12-24 | PCSX2 (automated) | main, USB dev build | emulator | M6 | Myst ME (Windows, English) | ✅ | a save from the original Windows game, converted, loads from the memory card into the Selenitic Age; left the ship and walked four screens |
+| 2026-12-24 | PCSX2 (automated) | main, USB dev build | emulator | M2, M6 | Myst ME (Windows, English) | ✅ | converted saves for Stoneship, Mechanical, Channelwood and the library load; the first screens of each Age draw correctly; only a few steps taken in each |
 
 ## Test plan
 
