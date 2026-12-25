@@ -626,7 +626,7 @@ static void setPortLogo(GraphicsWidget *widget) {
 	logo.free();
 }
 
-// The magnifying glass: green like the text, red while the list is filtered.
+// The magnifying glass: blue like the text, red while the list is filtered.
 static void setSearchIcon(PicButtonWidget *button, bool filtered) {
 	enum { kWidth = 10, kHeight = 9 };
 	static const char *const icon[kHeight] = {
@@ -640,7 +640,7 @@ static void setSearchIcon(PicButtonWidget *button, bool filtered) {
 		"       ###",
 		"        ##"
 	};
-	const uint16 color = filtered ? kHeaderFormat.RGBToColor(255, 43, 43) : kHeaderFormat.RGBToColor(32, 160, 32);
+	const uint16 color = filtered ? kHeaderFormat.RGBToColor(255, 43, 43) : kHeaderFormat.RGBToColor(79, 140, 255);
 	const uint16 transparent = kHeaderFormat.RGBToColor(255, 0, 255);
 
 	Graphics::Surface gfx;

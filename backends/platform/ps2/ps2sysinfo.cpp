@@ -407,7 +407,7 @@ static const char *const kProfNoticeVersion = "1";
 static bool s_agreed = false;
 
 Common::String ps2sysinfoTesterLabel(void) {
-	return s_agreed ? "tester: " + ConfMan.get("tester", Common::ConfigManager::kApplicationDomain) : Common::String("log off");
+	return s_agreed ? ConfMan.get("tester", Common::ConfigManager::kApplicationDomain) : Common::String("log off");
 }
 
 void ps2sysinfoAskConsent(void) {

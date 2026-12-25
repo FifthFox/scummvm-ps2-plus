@@ -27,7 +27,7 @@
 #ifdef PS2PLUS_PROFILE
 #include "common/str.h"
 
-// For the launcher: "tester: <name>", or "log off" if the tester said no.
+// For the launcher: the tester's name, or "log off" if the tester said no.
 Common::String ps2sysinfoTesterLabel(void);
 // Start-up notice: says what the log records and asks the tester to agree.
 // Only a "yes" starts the log, beginning with the machine report (build,
