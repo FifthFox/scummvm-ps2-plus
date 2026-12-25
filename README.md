@@ -23,7 +23,7 @@ What's new compared with the original PS2 port:
 * **Fixes to the original PS2 port,** listed in [`PORTING.md`](./PORTING.md).
 
 ### Experimental
-* **Myst Masterpiece Edition** (Windows version): ScummVM 1.9.0's Myst engine and a 16-bit screen mode. **Available now in the December 2026 test builds**, which are shared with testers on Discord; the r4 download doesn't have it, and the next release will. Myst Island has been played on real PS2s (a fat and a slim), for about an hour at a time. The other Ages open in the PCSX2 emulator but haven't been played on a console yet, so testers are welcome. Builds from the current source include it (`make MYST=0` leaves it out). The original 1993 Myst is not supported yet.
+* **Myst Masterpiece Edition** (Windows version): ScummVM 1.9.0's Myst engine and a 16-bit screen mode. Included from r5 on. Myst Island has been played on real PS2s (a fat and a slim), for about an hour at a time. The other Ages open in the PCSX2 emulator but haven't been played on a console yet, so save often, and testers are welcome. (`make MYST=0` builds without it.) The original 1993 Myst is not supported yet.
 
 ### Possible future work
 These are ideas, not promises:

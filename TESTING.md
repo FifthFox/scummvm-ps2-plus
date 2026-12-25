@@ -9,7 +9,7 @@
 
 | Tester | 🎮 Game fixes | ⚙️ Engine fixes | Bugs reported | Game time | Games tested |
 |---|---|---|---|---|---|
-| **fifthfox** | 3 | 6 | Dec 22–24, 2026 | 10 h 47 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Harry and the Haunted House (demo), Just Grandma and Me (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) |
+| **fifthfox** | — | — | — | 10 h 47 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Harry and the Haunted House (demo), Just Grandma and Me (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) |
 <!-- scoreboard:end -->
 
 ## Where to score medals
@@ -95,7 +95,7 @@ press or stick push. Each start of ScummVMM adds a new run to the log file.
 
 | Tester | Reported | Fixed | Open | Dates | Found in |
 |---|---|---|---|---|---|
-| fifthfox | 9 | 9 | 0 | Dec 22–24, 2026 | Myst (test build): 6, Any: 1, Fate of Atlantis: 1, ScummVMM menus: 1 |
+| — | 0 | 0 | 0 | — | none reported yet |
 
 ### Console temperatures
 
@@ -144,8 +144,8 @@ device gets tested without trying every combination (over 40 engine rows × 3
 devices × several options would be hundreds of runs).
 
 **Result codes:** ✅ works · ⚠️ works with a problem (describe it) · ❌ broken
-(describe it) · — not tested. Items marked **experimental** are not
-in a release yet (see the end of Phase 1).
+(describe it) · — not tested. Items marked **experimental** have had
+less testing than the rest (see the end of Phase 1).
 
 ## Phase 1: one game per engine (reference device: USB, FAT32)
 
@@ -232,8 +232,7 @@ Features shared by several engines, worth one check each:
 
 ### Experimental: Myst Masterpiece Edition
 
-Part of every full build since 2026-12-24 (`make MYST=0` leaves it out), and in
-the test builds shared on Discord; not in a GitHub release yet. It adds a
+Included from r5 on (`make MYST=0` leaves it out). It adds a
 16-bit game screen, ScummVM 1.9.0's Mohawk engine (the first release with
 Myst marked supported) and libjpeg, about 650 KB in total. Original
 (non-ME) Myst is not supported yet: it needs video dithering that 1.7.0's

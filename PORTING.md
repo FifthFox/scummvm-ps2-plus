@@ -375,9 +375,9 @@ engine sets the same arrow for both games.
 
 ### Version
 
-`base/internal_version.h`: `1.7.0-PS2-r4` (r1: 2026-12-18, USB only; r2:
+`base/internal_version.h`: `1.7.0-PS2-r5` (r1: 2026-12-18, USB only; r2:
 2026-12-19, per-device builds; r3: 2026-12-21, ScummVMM name and profiler
-builds; r4: 2026-12-22, Dig demo fix). r2 dropped 1.7.0's " - PlayStation2"
+builds; r4: 2026-12-22, Dig demo fix; r5: 2026-12-24, Myst ME). r2 dropped 1.7.0's " - PlayStation2"
 suffix in `base/version.cpp`; since r3 the launcher shows `ScummVMM <version>`.
 
 ### Release packaging (r2)
