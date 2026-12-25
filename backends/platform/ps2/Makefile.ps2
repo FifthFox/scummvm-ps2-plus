@@ -104,9 +104,9 @@ ENABLE_HE = 1
 # Standalone Rebel Assault 1 & 2 engine (engines/rebel), part of every set.
 ENABLE_REBEL = $(ENABLED)
 
-# MYST=1 (experimental): Myst / Myst ME (Mohawk sub-engine). It needs a
+# MYST=1 (default with ENGINES=all; experimental): Myst ME (Mohawk sub-engine). It needs a
 # 16-bit game screen, so it also turns on RGB_COLOR.
-MYST ?= 0
+MYST ?= $(if $(filter all,$(ENGINES)),1,0)
 ifeq ($(MYST),1)
 ENABLE_MYST = 1
 RGB_COLOR = 1

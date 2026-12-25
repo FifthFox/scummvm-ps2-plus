@@ -16,6 +16,11 @@
 #
 #   dists/ps2/build-release.sh [outdir]        (default: build/release)
 #
+# TESTBUILD=<date> makes only the profiler builds, labelled as a test build of
+# that date instead of the release version:
+#
+#   TESTBUILD=2026-12-24 dists/ps2/build-release.sh build/testers
+#
 # Run it on the host from the repository root; it compiles in the
 # ps2dev-build docker image. Logs go to <outdir>/build-*.log.
 #
@@ -28,11 +33,19 @@ set -e
 OUT=${1:-build/release}
 VERSION=$(sed -n 's/^#define SCUMMVM_VERSION "\([^"]*\)".*/\1/p' base/internal_version.h)
 PROFOUT=$OUT-prof
+profs="0 1"
+source="tag v$VERSION"
+if [ -n "$TESTBUILD" ]; then
+	VERSION=test-$TESTBUILD
+	PROFOUT=$OUT
+	profs=1
+	source="main branch, $TESTBUILD"
+fi
 mkdir -p "$OUT" "$PROFOUT"
 
 for dev in usb mx4sio mmce; do
 	DEV=$(echo $dev | tr a-z A-Z)
-	for prof in 0 1; do
+	for prof in $profs; do
 		if [ $prof = 1 ]; then
 			label=$DEV-PROF; objdir=build/release-obj-$dev-prof; dir=$PROFOUT
 		else
@@ -54,7 +67,7 @@ for dev in usb mx4sio mmce; do
 		tmp=$dir/zip-$label
 		rm -rf "$tmp" && mkdir -p "$tmp"
 		sed -e "$keep" -e "s/@VERSION@/$VERSION/g" -e "s/@LABEL@/$label/g" \
-			-e "s/@DEVICE@/$DEV/g" -e "s/@WHERE@/$where/g" \
+			-e "s/@SOURCE@/$source/g" -e "s/@DEVICE@/$DEV/g" -e "s/@WHERE@/$where/g" \
 			-e "s/@ELF@/$(printf '%-14s' SCUMM-$label.elf)/" \
 			dists/ps2/README-release.txt | perl -pe 's/\n/\r\n/' > "$tmp/README.txt"
 		cp "$elf" COPYING "$tmp/"
@@ -63,5 +76,5 @@ for dev in usb mx4sio mmce; do
 		rm -rf "$tmp"
 	done
 done
-echo "GitHub release files:"; ls -l "$OUT"
+[ -n "$TESTBUILD" ] || { echo "GitHub release files:"; ls -l "$OUT"; }
 echo "Tester builds (Discord only, not for GitHub):"; ls -l "$PROFOUT"

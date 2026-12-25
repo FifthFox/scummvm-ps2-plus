@@ -25,6 +25,7 @@ the embedded IRX objects.
 |---|---|---|
 | `STORAGE` | `usb mx4sio mmce ilink ata mc iso` | `usb` |
 | `ENGINES` | `all` (1.7.0 PS2 engine list) / `scumm` | `all` |
+| `MYST` | `1`: Myst Masterpiece Edition, with 16-bit game screens and libjpeg / `0`: leave them out | `1` with `ENGINES=all`, else `0` |
 | `GAME_TITLE` | save/config folder fallback id; ISO volume name (`STORAGE=iso`) | `scummvm` |
 | `USB_INPUT` | `1` embeds ps2mouse/ps2kbd (usb profile only) | `0` |
 | `BUILDDIR`, `OUTPUT` | override object dir / ELF path; a build stops if the object dir was made with other options or from another source path | `build/<ENGINES>`, `SCUMM.ELF` |

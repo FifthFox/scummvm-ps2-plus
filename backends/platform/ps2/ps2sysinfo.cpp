@@ -402,7 +402,7 @@ private:
 // Raise this when the log starts to record something new: testers who agreed
 // to the older list are then asked again. Keep the notice, README-release.txt
 // and TESTING.md in step.
-static const char *const kProfNoticeVersion = "1";
+static const char *const kProfNoticeVersion = "2";
 
 static bool s_agreed = false;
 
@@ -429,6 +429,7 @@ void ps2sysinfoAskConsent(void) {
 			"The date, and a tester name you pick", "Next");
 		if (what.runModal() == GUI::kMessageOK) {
 			GUI::MessageDialog ask(
+				"In Myst also: clicks, keys, places seen\n"
 				"It leaves out the time of day, console\n"
 				"ID, and drive label and serial number.\n"
 				"The log stays on your device unless\n"

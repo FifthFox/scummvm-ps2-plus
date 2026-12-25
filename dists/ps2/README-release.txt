@@ -2,7 +2,8 @@ ScummVMM @VERSION@ (@LABEL@ build)
 ==================================================
 
 ScummVMM ("M is for Modified") is ScummVM 1.7.0 for the PlayStation 2,
-rebuilt on the current PS2SDK, with Star Wars: Rebel Assault I & II added.
+rebuilt on the current PS2SDK, with Star Wars: Rebel Assault I & II and
+(experimental) Myst Masterpiece Edition added.
 It includes every engine that was in ScummVM 1.7.0 for PS2, plus the Rebel
 Assault engine.
 
@@ -35,6 +36,8 @@ PROF|      consoles that have one), at start-up and every 30 seconds
 PROF|    - games: names, folder paths, files opened and their sizes,
 PROF|      frame rate, file reads, free memory, how many buttons were
 PROF|      pressed every 2 seconds (not which), and menu keys
+PROF|    - in Myst also: where you click, the keys and buttons the game
+PROF|      receives, the screens you visit and the movies played
 PROF|  If it crashes or freezes, wait 20 seconds: a report appears on the TV.
 PROF|  Please send a photo of it with the log.
 PROF|  It does not record the console ID, the i.LINK ID or any GUID. The log
@@ -54,6 +57,16 @@ SETUP
      with uLaunchELF). Launch it with OPL, uLaunchELF or a similar launcher.
   2. Put each game in its own folder on the same device.
   3. In the ScummVMM launcher choose "Add Game..." and pick the game's folder.
+
+MYST MASTERPIECE EDITION (EXPERIMENTAL)
+  Only the Windows version of Myst Masterpiece Edition works, not the
+  original 1993 Myst. You need your own copy.
+  1. Copy every .DAT file and the QTW folder from the CD into one folder on
+     your device (about 570 MB). The installers are not needed.
+  2. Add that folder with "Add Game...".
+  Myst Island works on real consoles. The other Ages have not been tested
+  yet, so save often. Loading a game opens a book; click its picture to
+  go to the start of the Age you saved in (on Myst Island, the library).
 
 SEPARATE GAME LISTS PER DEVICE
   By default every build shares one game list and settings file on the
@@ -89,7 +102,7 @@ PICTURE
 SOURCE CODE
   ScummVMM is free software under the GNU GPL v3 (see COPYING). The
   complete source code for this release is available at:
-    https://github.com/FifthFox/scummvm-ps2-plus  (tag v@VERSION@)
+    https://github.com/FifthFox/scummvm-ps2-plus  (@SOURCE@)
 
 ACKNOWLEDGMENTS
   ScummVM is the work of the ScummVM Team, past and present:

@@ -9,7 +9,7 @@
 
 | Tester | 🎮 Game fixes | ⚙️ Engine fixes | Bugs reported | Game time | Games tested |
 |---|---|---|---|---|---|
-| **fifthfox** | 3 | 6 | Dec 22–24, 2026 | 10 h 05 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Harry and the Haunted House (demo), Just Grandma and Me (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) |
+| **fifthfox** | 3 | 6 | Dec 22–24, 2026 | 10 h 47 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Harry and the Haunted House (demo), Just Grandma and Me (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) |
 <!-- scoreboard:end -->
 
 ## Where to score medals
@@ -75,7 +75,9 @@ firmware, card and channel numbers); controller type and video mode; the
 console's temperature at start-up and every 30 seconds, on consoles whose
 drive controller has a sensor; and
 for each game its name and path, the files opened, frame rate, reads, free
-memory, menu keys and how many buttons were pressed (not which). It does not
+memory, menu keys and how many buttons were pressed (not which). In Myst it
+also records where you click, the keys and buttons the game receives, the
+screens you visit and the movies played. It does not
 record the console ID, the i.LINK ID, any GUID, or the storage device's
 volume label or serial number. Nothing leaves the
 device unless you send the file.
@@ -103,7 +105,7 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 |---|---|---|---|---|---|---|
 | fifthfox | SCPH-70012 | 24 | 25.0–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
 
-**Game time:** 19 of 43 runs come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
+**Game time:** 19 of 45 runs come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
 <!-- details:end -->
 
 ## Results log
@@ -131,6 +133,8 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 | 2026-12-24 | FifthFox | `myst` branch, USB (FAT32), PROF | slim SCPH-70012 | M7 | Myst ME (Windows, English) | ✅ | 31 min on Myst Island, elevator up and down, new save, clean exit; other Ages not visited |
 | 2026-12-24 | FifthFox | `myst` branch, USB (FAT32), PROF | slim SCPH-70012 | M8 | Harry and the Haunted House demo, Just Grandma and Me demo (Windows) | ✅ | first story page opened in both, clean exit; no crash. Sound and clicks not reported yet |
 | 2026-12-24 | FifthFox | `myst` branch, USB (FAT32), PROF | slim SCPH-70012 | M7 | Myst ME (Windows, English) | ✅ | 55 min on Myst Island (59 min session), no crash; generator and breakers work, five loads, one save, clean exit; other Ages not visited |
+| 2026-12-24 | FifthFox | `myst` branch, USB (FAT32), PROF | fat SCPH-39001 | M1, M7 | Myst ME (Windows, English) | ✅ | first Myst run on a fat PS2: 20 and 23 min on Myst Island, saves and loads, both sessions exited cleanly; other Ages not visited |
+| 2026-12-24 | PCSX2 (automated) | main, USB dev build | emulator | M6 | Myst ME (Windows, English) | ✅ | a save from the original Windows game, converted, loads from the memory card into the Selenitic Age; left the ship and walked four screens |
 
 ## Test plan
 
@@ -139,8 +143,8 @@ device gets tested without trying every combination (over 40 engine rows × 3
 devices × several options would be hundreds of runs).
 
 **Result codes:** ✅ works · ⚠️ works with a problem (describe it) · ❌ broken
-(describe it) · — not tested. Items marked **experimental** are on the `myst`
-branch (see the end of Phase 1).
+(describe it) · — not tested. Items marked **experimental** are not
+in a release yet (see the end of Phase 1).
 
 ## Phase 1: one game per engine (reference device: USB, FAT32)
 
@@ -177,7 +181,7 @@ games and demos for most engines.
 | Kyra | Kyrandia 1–3, Lands of Lore, Eye of the Beholder 1–2 | demo | AdLib music, memory use | — | |
 | Lure | Lure of the Temptress | freeware | AdLib music | — | |
 | MADE | Return to Zork | demo | video | — | |
-| Mohawk | Living Books | demo | 640×480, many animations and sounds | — | Myst ME: experimental build only (below); Riven not supported |
+| Mohawk | Living Books | demo | 640×480, many animations and sounds | — | Myst ME: experimental (below); Riven not supported |
 | Mortevielle | Mortville Manor | freeware | | — | |
 | Neverhood | The Neverhood | demo | video, memory use | — | |
 | Parallaction | Nippon Safes Inc., The Big Red Adventure | demo | | — | |
@@ -225,9 +229,10 @@ Features shared by several engines, worth one check each:
 | CD audio tracks ripped to files (`track1.mp3`...) | Monkey Island 1 CD, Loom CD | — |
 | On-screen keyboard (L3/R3) | AGI or SCI text input, save names | ✅ |
 
-### Experimental: Myst Masterpiece Edition (`myst` branch)
+### Experimental: Myst Masterpiece Edition
 
-Built with `make MYST=1`; not in any release yet. It adds a
+Part of every full build since 2026-12-24 (`make MYST=0` leaves it out); not in
+any release yet. It adds a
 16-bit game screen, ScummVM 1.9.0's Mohawk engine (the first release with
 Myst marked supported) and libjpeg, about 650 KB in total. Original
 (non-ME) Myst is not supported yet: it needs video dithering that 1.7.0's
@@ -244,7 +249,7 @@ Files to copy: every `.DAT` file and the `QTW` folder from the CD (about
 | M4 movies | in-game movies (Cinepak, Sorenson) play smoothly | ✅ slim (first island and the red and blue books) |
 | M5 cursor | hand cursors show their colours and hotspots | — |
 | M6 saving | save, quit, load | ✅ slim (separate slots, loading, quitting) |
-| M7 memory | play 30+ minutes across several Ages without a crash | slim: 55 min on Myst Island, no crash; other Ages open |
+| M7 memory | play 30+ minutes across several Ages without a crash | slim: 55 min on Myst Island, no crash; fat: 23 min, no crash; other Ages open |
 | M8 Living Books | the Mohawk engine changed: re-run the Mohawk row on this build | slim: two demos open, play and exit; sound and clicks to confirm |
 
 ## Phase 2: every device with storage-heavy games

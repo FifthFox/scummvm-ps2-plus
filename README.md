@@ -23,7 +23,7 @@ What's new compared with the original PS2 port:
 * **Fixes to the original PS2 port,** listed in [`PORTING.md`](./PORTING.md).
 
 ### Experimental
-* **Myst Masterpiece Edition** (Windows version): ScummVM 1.9.0's Myst engine and a 16-bit screen mode, switched off unless you build with `make MYST=1`. It has been tested on a real PS2 (a slim), for about an hour at a time on Myst Island, but the other Ages haven't been, and it isn't in a release. The original 1993 Myst is not supported yet.
+* **Myst Masterpiece Edition** (Windows version): ScummVM 1.9.0's Myst engine and a 16-bit screen mode. Builds from the current source include it (`make MYST=0` leaves it out), but it isn't in a release yet. It has been tested on real PS2s (a fat and a slim), for about an hour at a time on Myst Island; the other Ages haven't been tested. The original 1993 Myst is not supported yet.
 
 ### Possible future work
 These are ideas, not promises:

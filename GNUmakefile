@@ -26,6 +26,8 @@
 
 STORAGE    ?= usb
 ENGINES    ?= all
+# Myst Masterpiece Edition, part of the full engine set (MYST=0 leaves it out)
+MYST       ?= $(if $(filter all,$(ENGINES)),1,0)
 GAME_TITLE ?= scummvm
 BUILDDIR   ?= build/$(ENGINES)
 OUTPUT     ?= SCUMM.ELF
@@ -36,11 +38,11 @@ ISO_OUT    ?= SCUMM-$(GAME_TITLE).iso
 
 SRCROOT := $(CURDIR)
 PS2MAKE  = $(MAKE) --no-print-directory -C $(BUILDDIR) -f $(SRCROOT)/backends/platform/ps2/Makefile.ps2 \
-           srcdir=$(SRCROOT) STORAGE=$(STORAGE) ENGINES=$(ENGINES) GAME_TITLE=$(GAME_TITLE)
+           srcdir=$(SRCROOT) STORAGE=$(STORAGE) ENGINES=$(ENGINES) MYST=$(MYST) GAME_TITLE=$(GAME_TITLE)
 
 # Objects made from another source path or with other options must not be mixed
 # in one BUILDDIR: make would keep outdated ones, and the program would crash.
-SETTINGS = src=$(SRCROOT) ENGINES=$(ENGINES) MYST=$(or $(MYST),0) PROFILE=$(or $(PROFILE),0) \
+SETTINGS = src=$(SRCROOT) ENGINES=$(ENGINES) MYST=$(MYST) PROFILE=$(or $(PROFILE),0) \
            DEV_CONSOLE=$(or $(DEV_CONSOLE),0) POISON_HEAP=$(or $(POISON_HEAP),0) HEAP_GUARD=$(or $(HEAP_GUARD),0)
 
 .PHONY: all elf clean distclean size strip iso
@@ -49,7 +51,9 @@ all: elf
 
 elf:
 	@mkdir -p $(BUILDDIR)
-	@s=$(BUILDDIR)/.settings; [ -f $$s ] || echo "$(SETTINGS)" > $$s; \
+	@s=$(BUILDDIR)/.settings; if [ ! -f $$s ] && [ -d $(BUILDDIR)/common ]; then \
+		echo "error: $(BUILDDIR) has objects made with unknown settings; use another BUILDDIR or remove it"; exit 1; \
+	fi; [ -f $$s ] || echo "$(SETTINGS)" > $$s; \
 	if [ "`cat $$s`" != "$(SETTINGS)" ]; then \
 		echo "error: $(BUILDDIR) was made with other settings; use another BUILDDIR or remove it"; \
 		echo "  it has: `cat $$s`"; echo "  wanted: $(SETTINGS)"; exit 1; \

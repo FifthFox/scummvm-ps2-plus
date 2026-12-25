@@ -1142,6 +1142,34 @@
     "Just Grandma and Me (demo)": 1.9,
     "Myst": 55.0
    }
+  },
+  {
+   "key": "11b54bb8e08fe2e5003d87d7e3e8bc3a58b0dbea",
+   "lines": 906,
+   "prefix": "bcac1178475b9236a8473dbb27c4c48766abb123",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run23-fat39001-myst.TXT",
+   "console": "SCPH-39001",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Myst": 19.5
+   }
+  },
+  {
+   "key": "70ca3feccd1c068bfa8057ba296bf21d230f0cc1",
+   "lines": 1291,
+   "prefix": "62d457227ff9527949129310cdbdbd52dbabb717",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run23-fat39001-myst.TXT",
+   "console": "SCPH-39001",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r4",
+   "estimated": false,
+   "games": {
+    "Myst": 23.0
+   }
   }
  ],
  "bugs": [
