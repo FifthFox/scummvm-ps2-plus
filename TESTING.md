@@ -139,7 +139,7 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 | 2026-12-25 | FifthFox | r5 USB (FAT32), PROF | slim SCPH-70012 | M2, M6, M7 | Myst ME (Windows, English) | ✅ | 83 min session (about 29 min of play, the rest idle in the library), no crash, clean exit; converted saves loaded for all four other Ages; about 12 min walking through Selenitic; the static and scan lines in its flyover are part of the movie (FFmpeg decodes the same picture); stray dots in the Sorenson movies fixed since (also in ScummVM 2026.4.0, reported as [#17594](https://bugs.scummvm.org/ticket/17594)); Stoneship, Mechanical and Channelwood opened, not explored |
 | 2026-12-25 | FifthFox | r5 USB (FAT32), PROF | slim SCPH-70012 | Phase 1 | Rebel Assault II, chapter 11 | ✅ | chapter finished, on to chapter 12; about 14 fps, at least 6.6 MB free in the session; menu opens, clean exit; aiming the handgun feels right, no ship steering in this chapter |
 | 2026-12-25 | FifthFox | main (Sorenson fix), USB (FAT32), PROF | slim SCPH-70012 | M4, M6 | Myst ME (Windows, English) | ✅ | 16 min, clean exit; Selenitic flyover played twice and filmed: the picture on the TV matches the original movie frame for frame, its static included |
-| 2026-12-25 | FifthFox | main (Sorenson fix), USB (FAT32), PROF | slim SCPH-70012 | Phase 1 | Rebel Assault II, chapter 1 | ✅ | chapter finished, clean exit; steering feel not reported yet |
+| 2026-12-25 | FifthFox | main (Sorenson fix), USB (FAT32), PROF | slim SCPH-70012 | Phase 1 | Rebel Assault II, chapter 1 | ✅ | chapter finished, clean exit; ship steering feels right |
 
 ## Test plan
 
