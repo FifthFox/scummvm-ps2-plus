@@ -214,6 +214,7 @@ static const uint32 s_svq1IntraMeanCodes[256] = {
 
 // ScummVMM: entries 128 and 384 (changes of -128 and +128) were the wrong way
 // round, which left bright and dark dots in moving pictures.
+// Reported upstream: https://bugs.scummvm.org/ticket/17594
 static const byte s_svq1InterMeanLengths[512] = {
 	22, 22, 22, 22, 22, 22, 22, 22, 22, 22,
 	22, 22, 22, 22, 22, 22, 22, 22, 22, 22,
