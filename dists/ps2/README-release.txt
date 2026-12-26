@@ -64,8 +64,8 @@ MYST MASTERPIECE EDITION (EXPERIMENTAL)
   1. Copy every .DAT file and the QTW folder from the CD into one folder on
      your device (about 570 MB). The installers are not needed.
   2. Add that folder with "Add Game...".
-  Myst Island works on real consoles. The other Ages have not been tested
-  yet, so save often. Loading a game opens a book; click its picture to
+  Myst Island works on real consoles, and part of the Selenitic Age. The
+  other Ages open but have not been explored, so save often. Loading a game opens a book; click its picture to
   go to the start of the Age you saved in (on Myst Island, the library).
 
 SEPARATE GAME LISTS PER DEVICE

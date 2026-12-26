@@ -1170,6 +1170,41 @@
    "games": {
     "Myst": 23.0
    }
+  },
+  {
+   "key": "a1af392a433c6dc1f565d16339a47f5890b15fe7",
+   "lines": 4177,
+   "prefix": "a935a3c665a2c8b54950b2b5c5ed8ff04f8e2532",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run24-slim-myst-ages-ra2ch11.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r5",
+   "estimated": false,
+   "games": {
+    "Myst": 29.3,
+    "Rebel Assault II": 5.6
+   },
+   "temp_start": 31.2,
+   "temp_peak": [
+    53.7,
+    "Rebel Assault II",
+    85.8
+   ],
+   "temps": {
+    "Myst": {
+     "start": 31.3,
+     "end": 53.6,
+     "peak": 53.6,
+     "cpu": 14
+    },
+    "Rebel Assault II": {
+     "start": 53.6,
+     "end": 53.7,
+     "peak": 53.7,
+     "cpu": 19
+    }
+   }
   }
  ],
  "bugs": [],

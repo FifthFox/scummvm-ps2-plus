@@ -9,7 +9,7 @@
 
 | Tester | 🎮 Game fixes | ⚙️ Engine fixes | Bugs reported | Game time | Games tested |
 |---|---|---|---|---|---|
-| **fifthfox** | — | — | — | 10 h 47 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Harry and the Haunted House (demo), Just Grandma and Me (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) |
+| **fifthfox** | — | — | — | 11 h 22 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Harry and the Haunted House (demo), Just Grandma and Me (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) |
 <!-- scoreboard:end -->
 
 ## Where to score medals
@@ -103,9 +103,9 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 
 | Tester | Console | Runs | At start-up | Peak | Peak during | |
 |---|---|---|---|---|---|---|
-| fifthfox | SCPH-70012 | 24 | 25.0–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
+| fifthfox | SCPH-70012 | 25 | 25.0–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
 
-**Game time:** 19 of 45 runs come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
+**Game time:** 19 of 46 runs come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
 <!-- details:end -->
 
 ## Results log
@@ -136,6 +136,8 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 | 2026-12-24 | FifthFox | `myst` branch, USB (FAT32), PROF | fat SCPH-39001 | M1, M7 | Myst ME (Windows, English) | ✅ | first Myst run on a fat PS2: 20 and 23 min on Myst Island, saves and loads, both sessions exited cleanly; other Ages not visited |
 | 2026-12-24 | PCSX2 (automated) | main, USB dev build | emulator | M6 | Myst ME (Windows, English) | ✅ | a save from the original Windows game, converted, loads from the memory card into the Selenitic Age; left the ship and walked four screens |
 | 2026-12-24 | PCSX2 (automated) | main, USB dev build | emulator | M2, M6 | Myst ME (Windows, English) | ✅ | converted saves for Stoneship, Mechanical, Channelwood and the library load; the first screens of each Age draw correctly; only a few steps taken in each |
+| 2026-12-25 | FifthFox | r5 USB (FAT32), PROF | slim SCPH-70012 | M2, M6, M7 | Myst ME (Windows, English) | ✅ | 83 min session (about 29 min of play, the rest idle in the library), no crash, clean exit; converted saves loaded for all four other Ages; about 12 min walking through Selenitic; Stoneship, Mechanical and Channelwood opened, not explored |
+| 2026-12-25 | FifthFox | r5 USB (FAT32), PROF | slim SCPH-70012 | Phase 1 | Rebel Assault II, chapter 11 | ✅ | chapter finished, on to chapter 12; about 14 fps, at least 6.6 MB free in the session; menu opens, clean exit; steering feel not reported yet |
 
 ## Test plan
 
@@ -249,7 +251,7 @@ Files to copy: every `.DAT` file and the `QTW` folder from the CD (about
 | M4 movies | in-game movies (Cinepak, Sorenson) play smoothly | ✅ slim (first island and the red and blue books) |
 | M5 cursor | hand cursors show their colours and hotspots | — |
 | M6 saving | save, quit, load | ✅ slim (separate slots, loading, quitting) |
-| M7 memory | play 30+ minutes across several Ages without a crash | slim: 55 min on Myst Island, no crash; fat: 23 min, no crash; other Ages open |
+| M7 memory | play 30+ minutes across several Ages without a crash | slim: 83 min session through every Age, no crash (about 29 min of play); fat: 23 min, no crash |
 | M8 Living Books | the Mohawk engine changed: re-run the Mohawk row on this build | slim: two demos open, play and exit; sound and clicks to confirm |
 
 ## Phase 2: every device with storage-heavy games
