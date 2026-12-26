@@ -1205,6 +1205,41 @@
      "cpu": 19
     }
    }
+  },
+  {
+   "key": "366268ee94a69e17d7a2c061c6eacd36e19ed706",
+   "lines": 777,
+   "prefix": "a9eca64e28cfbf7fd2cc3a9c411be543a9665490",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run25-slim-selenitic-ra2ch1.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r5",
+   "estimated": false,
+   "games": {
+    "Myst": 16.0,
+    "Rebel Assault II": 2.6
+   },
+   "temp_start": 53.7,
+   "temp_peak": [
+    53.7,
+    "",
+    0.1
+   ],
+   "temps": {
+    "Myst": {
+     "start": 53.7,
+     "end": 53.7,
+     "peak": 53.7,
+     "cpu": 15
+    },
+    "Rebel Assault II": {
+     "start": 53.7,
+     "end": 53.7,
+     "peak": 53.7,
+     "cpu": 24
+    }
+   }
   }
  ],
  "bugs": [],

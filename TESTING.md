@@ -9,7 +9,7 @@
 
 | Tester | 🎮 Game fixes | ⚙️ Engine fixes | Bugs reported | Game time | Games tested |
 |---|---|---|---|---|---|
-| **fifthfox** | — | — | — | 11 h 22 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Harry and the Haunted House (demo), Just Grandma and Me (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) |
+| **fifthfox** | — | — | — | 11 h 41 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Harry and the Haunted House (demo), Just Grandma and Me (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) |
 <!-- scoreboard:end -->
 
 ## Where to score medals
@@ -103,9 +103,9 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 
 | Tester | Console | Runs | At start-up | Peak | Peak during | |
 |---|---|---|---|---|---|---|
-| fifthfox | SCPH-70012 | 25 | 25.0–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
+| fifthfox | SCPH-70012 | 26 | 25.0–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
 
-**Game time:** 19 of 46 runs come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
+**Game time:** 19 of 47 runs come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
 <!-- details:end -->
 
 ## Results log
@@ -138,6 +138,8 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 | 2026-12-24 | PCSX2 (automated) | main, USB dev build | emulator | M2, M6 | Myst ME (Windows, English) | ✅ | converted saves for Stoneship, Mechanical, Channelwood and the library load; the first screens of each Age draw correctly; only a few steps taken in each |
 | 2026-12-25 | FifthFox | r5 USB (FAT32), PROF | slim SCPH-70012 | M2, M6, M7 | Myst ME (Windows, English) | ✅ | 83 min session (about 29 min of play, the rest idle in the library), no crash, clean exit; converted saves loaded for all four other Ages; about 12 min walking through Selenitic; the static and scan lines in its flyover are part of the movie (FFmpeg decodes the same picture); stray dots in the Sorenson movies fixed since; Stoneship, Mechanical and Channelwood opened, not explored |
 | 2026-12-25 | FifthFox | r5 USB (FAT32), PROF | slim SCPH-70012 | Phase 1 | Rebel Assault II, chapter 11 | ✅ | chapter finished, on to chapter 12; about 14 fps, at least 6.6 MB free in the session; menu opens, clean exit; aiming the handgun feels right, no ship steering in this chapter |
+| 2026-12-25 | FifthFox | main (Sorenson fix), USB (FAT32), PROF | slim SCPH-70012 | M4, M6 | Myst ME (Windows, English) | ✅ | 16 min, clean exit; Selenitic flyover played twice and filmed: the picture on the TV matches the original movie frame for frame, its static included |
+| 2026-12-25 | FifthFox | main (Sorenson fix), USB (FAT32), PROF | slim SCPH-70012 | Phase 1 | Rebel Assault II, chapter 1 | ✅ | chapter finished, clean exit; steering feel not reported yet |
 
 ## Test plan
 
