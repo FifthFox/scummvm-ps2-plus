@@ -9,7 +9,7 @@
 
 | Tester | 🎮 Game fixes | ⚙️ Engine fixes | Bugs reported | Game time | Games tested |
 |---|---|---|---|---|---|
-| **fifthfox** | — | — | — | 14 h 08 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Harry and the Haunted House (demo), Just Grandma and Me (demo), Myst, Rebel Assault I, Rebel Assault II, Riven: The Sequel to Myst, The Dig (demo) |
+| **fifthfox** | — | — | — | 14 h 47 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Harry and the Haunted House (demo), Just Grandma and Me (demo), Myst, Rebel Assault I, Rebel Assault II, Riven: The Sequel to Myst, The Dig (demo) |
 <!-- scoreboard:end -->
 
 ## Where to score medals
@@ -103,9 +103,9 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 
 | Tester | Console | Runs | At start-up | Peak | Peak during | |
 |---|---|---|---|---|---|---|
-| fifthfox | SCPH-70012 | 36 | 24.4–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
+| fifthfox | SCPH-70012 | 37 | 24.4–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
 
-**Game time:** 19 of 57 runs come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
+**Game time:** 19 of 58 runs come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
 <!-- details:end -->
 
 ## Results log
@@ -143,6 +143,7 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 | 2026-12-26 to 27 | FifthFox | `riven-new` branch, first Riven builds (old engine), USB (FAT32), PROF | slim SCPH-70012 | — | Riven (Mac 5-CD files, detected as Windows, English) | 🟡 | eight runs; early builds stuttered in the opening movies and one crashed while saving, both fixed; later runs had no crash: opening, Temple Island, Boiler Island, mine cart ride, Rebel Age |
 | 2026-12-27 | FifthFox | `riven-new` branch (current ScummVM engine), USB (FAT32), PROF | slim SCPH-70012 | — | Riven (same files) | ✅ | 14 min, no crash; movies smooth |
 | 2026-12-27 | FifthFox | `riven-new` branch (with autosave), USB (FAT32), PROF | slim SCPH-70012 | — | Riven (same files) | ✅ | 24 min, no crash, clean exit; saved over a slot and autosaved four times; at least 2.5 MB free; a pause of about 3 s after the first autosave, and one autosave made a movie skip for about half a second (both fixed since) |
+| 2026-12-27 | FifthFox | `riven-new` branch (autosave fixes, faster USB driver), USB (FAT32), PROF | slim SCPH-70012 | — | Riven (same files) | ✅ | 39 min on Temple Island from a new game, no crash, clean exit; seven timed autosaves without the pause or the movie skip seen before; saves intact; at least 2.6 MB free |
 
 ## Test plan
 
