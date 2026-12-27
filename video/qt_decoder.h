@@ -69,6 +69,23 @@ public:
 	uint16 getWidth() const { return _width; }
 	uint16 getHeight() const { return _height; }
 	bool readAhead();
+
+	/**
+	 * ScummVMM: load the sound bit by bit in pollAudio() instead of all that is
+	 * needed until the next picture. A still picture of 11 seconds (Riven's
+	 * Rebel Age) otherwise stops the game while its sound is loaded. Only for
+	 * callers that do call pollAudio() all the time.
+	 */
+	void setAudioPolled(bool polled) { _audioPolled = polled; }
+	void pollAudio();
+
+	/**
+	 * ScummVMM: keep the pictures in memory that have to be decoded again when
+	 * the movie jumps to another edit, as far as they fit in maxBytes. To be
+	 * called before the movie starts. Returns the number of bytes loaded.
+	 */
+	uint32 preloadEdits(uint32 maxBytes);
+
 	const Graphics::Surface *decodeNextFrame();
 	Audio::Timestamp getDuration() const { return Audio::Timestamp(0, _duration, _timeScale); }
 
@@ -79,6 +96,8 @@ private:
 	void init();
 
 	void updateAudioBuffer();
+	bool _audioPolled;
+	uint32 _lastAudioPoll;
 
 	uint16 _width, _height;
 
@@ -108,12 +127,14 @@ private:
 		AudioTrackHandler(QuickTimeDecoder *decoder, QuickTimeAudioTrack *audioTrack);
 
 		void updateBuffer();
+		void poll();
 		void prefetch();
 
 	protected:
 		Audio::SeekableAudioStream *getSeekableAudioStream() const;
 
 	private:
+		uint32 getWantedAudio() const; // in ms
 		QuickTimeDecoder *_decoder;
 		QuickTimeAudioTrack *_audioTrack;
 	};
@@ -146,7 +167,17 @@ private:
 		Common::Rational getScaledWidth() const;
 		Common::Rational getScaledHeight() const;
 
+		uint32 preloadEdits(uint32 maxBytes);
+
 	private:
+		struct Packet {
+			uint32 frame;
+			uint32 size;
+			byte *data;
+		};
+		Common::Array<Packet> _packets; // see preloadEdits()
+		uint32 findEditFrame(uint32 edit, uint32 &prevDuration, uint32 &totalDuration) const;
+
 		QuickTimeDecoder *_decoder;
 		Common::QuickTimeParser::Track *_parent;
 		uint32 _curEdit;

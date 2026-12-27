@@ -87,6 +87,7 @@ protected:
 
 		// ScummVMM: starts loading the next chunk of sound in the background
 		void prefetchAudio();
+		bool queueNextChunk(const Timestamp &length); // one at most, and only if less than length is queued
 		bool hasDataInQueue() const { return _samplesQueued != 0; }
 
 	private:

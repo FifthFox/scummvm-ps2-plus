@@ -312,6 +312,14 @@ void QuickTimeAudioDecoder::QuickTimeAudioTrack::prefetchAudio() {
 	_decoder->_audioFd->prefetch(_parentTrack->chunkOffsets[_curChunk] + done, size);
 }
 
+bool QuickTimeAudioDecoder::QuickTimeAudioTrack::queueNextChunk(const Timestamp &length) {
+	if (allDataRead() || Timestamp(0, _samplesQueued, getRate()) >= length)
+		return false;
+
+	queueAudio(Timestamp(0, _samplesQueued + 1, getRate()));
+	return true;
+}
+
 void QuickTimeAudioDecoder::QuickTimeAudioTrack::queueRemainingAudio() {
 	queueAudio(getLength());
 }

@@ -41,6 +41,10 @@
 // Video codecs
 #include "image/codecs/codec.h"
 
+#ifdef PS2PLUS_PROFILE
+#include "backends/platform/ps2/ps2prof.h"
+#endif
+
 namespace Video {
 
 ////////////////////////////////////////////
@@ -50,6 +54,8 @@ namespace Video {
 QuickTimeDecoder::QuickTimeDecoder() {
 	_scaledSurface = 0;
 	_width = _height = 0;
+	_audioPolled = false;
+	_lastAudioPoll = 0;
 }
 
 QuickTimeDecoder::~QuickTimeDecoder() {
@@ -271,8 +277,39 @@ QuickTimeDecoder::AudioTrackHandler::AudioTrackHandler(QuickTimeDecoder *decoder
 		: _decoder(decoder), _audioTrack(audioTrack) {
 }
 
+// ScummVMM: see setAudioPolled(). Enough to get over a slow change of scene.
+static const uint32 kPolledAudioMin = 2000; // ms loaded at once
+static const uint32 kPolledAudioMax = 4000; // ms loaded over time
+
+uint32 QuickTimeDecoder::AudioTrackHandler::getWantedAudio() const {
+	return _decoder->endOfVideoTracks() ? 0xFFFFFFFF : _decoder->getTimeToNextFrame() + 500;
+}
+
+void QuickTimeDecoder::AudioTrackHandler::poll() {
+#ifdef PS2PLUS_PROFILE
+	// Should not happen: nothing left to play though there is more to load
+	if (!_audioTrack->hasDataInQueue() && _audioTrack->queueNextChunk(Audio::Timestamp(1, 1000)))
+		ps2profNote("video: the sound ran dry at %u ms", _decoder->getTime());
+#endif
+	_audioTrack->queueNextChunk(Audio::Timestamp(MIN(getWantedAudio(), kPolledAudioMax), 1000));
+	_audioTrack->prefetchAudio();
+}
+
+void QuickTimeDecoder::pollAudio() {
+	const uint32 now = g_system->getMillis();
+	if (!_audioPolled || !isPlaying() || now - _lastAudioPoll < 100)
+		return;
+	_lastAudioPoll = now;
+
+	for (TrackListIterator it = getTrackListBegin(); it != getTrackListEnd(); it++)
+		if ((*it)->getTrackType() == VideoDecoder::Track::kTrackTypeAudio)
+			((AudioTrackHandler *)*it)->poll();
+}
+
 void QuickTimeDecoder::AudioTrackHandler::updateBuffer() {
-	if (_decoder->endOfVideoTracks()) // If we have no video left (or no video), there's nothing to base our buffer against
+	if (_decoder->_audioPolled)
+		_audioTrack->queueAudio(Audio::Timestamp(MIN(getWantedAudio(), kPolledAudioMin), 1000));
+	else if (_decoder->endOfVideoTracks()) // If we have no video left (or no video), there's nothing to base our buffer against
 		_audioTrack->queueRemainingAudio();
 	else // Otherwise, queue enough to get us to the next frame plus another half second spare
 		_audioTrack->queueAudio(Audio::Timestamp(_decoder->getTimeToNextFrame() + 500, 1000));
@@ -315,6 +352,60 @@ QuickTimeDecoder::VideoTrackHandler::~VideoTrackHandler() {
 		_scaledSurface->free();
 		delete _scaledSurface;
 	}
+
+	for (uint i = 0; i < _packets.size(); i++)
+		free(_packets[i].data);
+}
+
+uint32 QuickTimeDecoder::preloadEdits(uint32 maxBytes) {
+	uint32 loaded = 0;
+	for (TrackListIterator it = getTrackListBegin(); it != getTrackListEnd(); it++)
+		if ((*it)->getTrackType() == VideoDecoder::Track::kTrackTypeVideo && loaded < maxBytes)
+			loaded += ((VideoTrackHandler *)*it)->preloadEdits(maxBytes - loaded);
+	return loaded;
+}
+
+uint32 QuickTimeDecoder::VideoTrackHandler::preloadEdits(uint32 maxBytes) {
+	if (_parent->sampleSize != 0 || !_packets.empty())
+		return 0;
+
+	const int32 oldFrame = _curFrame;
+	uint32 loaded = 0;
+	for (uint32 edit = 1; edit < (uint32)_parent->editCount; edit++) {
+		if (_parent->editList[edit].mediaTime == -1)
+			continue;
+
+		uint32 prevDuration, totalDuration;
+		const uint32 target = findEditFrame(edit, prevDuration, totalDuration);
+		for (uint32 frame = findKeyFrame(target); frame < target; frame++) {
+			bool have = false;
+			for (uint i = 0; i < _packets.size() && !have; i++)
+				have = _packets[i].frame == frame;
+			if (have)
+				continue;
+
+			Packet packet;
+			packet.frame = frame;
+			packet.size = _parent->sampleSizes[frame];
+			if (loaded + packet.size > maxBytes)
+				break;
+
+			uint32 descId;
+			_curFrame = frame;
+			Common::SeekableReadStream *data = getNextFramePacket(descId);
+			packet.data = data ? (byte *)malloc(packet.size) : 0;
+			const bool ok = packet.data && data->read(packet.data, packet.size) == packet.size;
+			delete data;
+			if (!ok) {
+				free(packet.data);
+				break;
+			}
+			_packets.push_back(packet);
+			loaded += packet.size;
+		}
+	}
+	_curFrame = oldFrame;
+	return loaded;
 }
 
 bool QuickTimeDecoder::VideoTrackHandler::endOfTrack() const {
@@ -579,6 +670,11 @@ Common::SeekableReadStream *QuickTimeDecoder::VideoTrackHandler::getNextFramePac
 		return 0;
 	}
 
+	// ScummVMM: already in memory?
+	for (uint i = 0; i < _packets.size(); i++)
+		if (_packets[i].frame == (uint32)_curFrame)
+			return new Common::MemoryReadStream(_packets[i].data, _packets[i].size);
+
 	// Next seek to that frame
 	Common::SeekableReadStream *stream = _decoder->_fd;
 	stream->seek(_parent->chunkOffsets[actualChunk]);
@@ -624,29 +720,22 @@ uint32 QuickTimeDecoder::VideoTrackHandler::findKeyFrame(uint32 frame) const {
 	return frame;
 }
 
-void QuickTimeDecoder::VideoTrackHandler::enterNewEditList(bool bufferFrames) {
-	// Bypass all empty edit lists first
-	while (!atLastEdit() && _parent->editList[_curEdit].mediaTime == -1)
-		_curEdit++;
-
-	if (atLastEdit())
-		return;
-
+uint32 QuickTimeDecoder::VideoTrackHandler::findEditFrame(uint32 edit, uint32 &prevDuration, uint32 &totalDuration) const {
 	uint32 frameNum = 0;
 	bool done = false;
-	uint32 totalDuration = 0;
-	uint32 prevDuration = 0;
+	totalDuration = 0;
+	prevDuration = 0;
 
 	// Track down where the mediaTime is in the media
 	// This is basically time -> frame mapping
 	// Note that this code uses first frame = 0
 	for (int32 i = 0; i < _parent->timeToSampleCount && !done; i++) {
 		for (int32 j = 0; j < _parent->timeToSample[i].count; j++) {
-			if (totalDuration == (uint32)_parent->editList[_curEdit].mediaTime) {
+			if (totalDuration == (uint32)_parent->editList[edit].mediaTime) {
 				done = true;
 				prevDuration = totalDuration;
 				break;
-			} else if (totalDuration > (uint32)_parent->editList[_curEdit].mediaTime) {
+			} else if (totalDuration > (uint32)_parent->editList[edit].mediaTime) {
 				done = true;
 				frameNum--;
 				break;
@@ -657,6 +746,20 @@ void QuickTimeDecoder::VideoTrackHandler::enterNewEditList(bool bufferFrames) {
 			frameNum++;
 		}
 	}
+
+	return frameNum;
+}
+
+void QuickTimeDecoder::VideoTrackHandler::enterNewEditList(bool bufferFrames) {
+	// Bypass all empty edit lists first
+	while (!atLastEdit() && _parent->editList[_curEdit].mediaTime == -1)
+		_curEdit++;
+
+	if (atLastEdit())
+		return;
+
+	uint32 prevDuration, totalDuration;
+	const uint32 frameNum = findEditFrame(_curEdit, prevDuration, totalDuration);
 
 	if (bufferFrames) {
 		// Track down the keyframe

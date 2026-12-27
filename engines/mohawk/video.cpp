@@ -49,19 +49,19 @@ namespace Mohawk {
 static const uint32 kSeparateFileSize = 1024 * 1024;
 static const int kSeparateAudioDuration = 5000; // ms
 
-VideoEntry::VideoEntry() : _video(0), _id(-1), _x(0), _y(0), _loop(false), _enabled(true), _decodeAhead(false), _ownFile(0), _nextPicture(0), _nextPictureDue(0) {
+VideoEntry::VideoEntry() : _video(0), _id(-1), _x(0), _y(0), _loop(false), _enabled(true), _decodeAhead(false), _pollAudio(0), _ownFile(0), _nextPicture(0), _nextPictureDue(0) {
 #ifdef PS2PLUS_PROFILE
 	_profFrames = _profLate50 = _profLate100 = _profWorst = _profWorstAt = 0;
 #endif
 }
 
-VideoEntry::VideoEntry(Video::VideoDecoder *video, const Common::String &fileName) : _video(video), _fileName(fileName), _id(-1), _x(0), _y(0), _loop(false), _enabled(true), _decodeAhead(false), _ownFile(0), _nextPicture(0), _nextPictureDue(0) {
+VideoEntry::VideoEntry(Video::VideoDecoder *video, const Common::String &fileName) : _video(video), _fileName(fileName), _id(-1), _x(0), _y(0), _loop(false), _enabled(true), _decodeAhead(false), _pollAudio(0), _ownFile(0), _nextPicture(0), _nextPictureDue(0) {
 #ifdef PS2PLUS_PROFILE
 	_profFrames = _profLate50 = _profLate100 = _profWorst = _profWorstAt = 0;
 #endif
 }
 
-VideoEntry::VideoEntry(Video::VideoDecoder *video, int id) : _video(video), _id(id), _x(0), _y(0), _loop(false), _enabled(true), _decodeAhead(false), _ownFile(0), _nextPicture(0), _nextPictureDue(0) {
+VideoEntry::VideoEntry(Video::VideoDecoder *video, int id) : _video(video), _id(id), _x(0), _y(0), _loop(false), _enabled(true), _decodeAhead(false), _pollAudio(0), _ownFile(0), _nextPicture(0), _nextPictureDue(0) {
 #ifdef PS2PLUS_PROFILE
 	_profFrames = _profLate50 = _profLate100 = _profWorst = _profWorstAt = 0;
 #endif
@@ -81,6 +81,7 @@ void VideoEntry::close() {
 	delete _video;
 	_video = 0;
 	_ownFile = 0;
+	_pollAudio = 0;
 	_nextPicture = 0;
 }
 
@@ -240,13 +241,16 @@ void VideoManager::prepareMovie(VideoEntryPtr entry) {
 	if (!entry->_ownFile || entry->_nextPicture || entry->_video->isPlaying())
 		return;
 
+	const uint32 start0 = g_system->getMillis();
+	const uint32 kept = entry->_ownFile->preloadEdits(300 * 1024);
+
 	entry->_nextPicture = entry->_video->decodeNextFrame();
 	entry->_nextPictureDue = 0;
 
 	const uint32 start = g_system->getMillis();
 	while (!entry->_ownFile->readAhead() && g_system->getMillis() - start < 300)
 		g_system->delayMillis(10);
-	PS2PROF_EVENT("video: %d prepared in %u ms", entry->_id, g_system->getMillis() - start);
+	PS2PROF_EVENT("video: %d prepared in %u ms, %u bytes kept", entry->_id, g_system->getMillis() - start0, kept);
 }
 
 void VideoManager::waitUntilMovieEnds(VideoHandle videoHandle) {
@@ -405,6 +409,9 @@ bool VideoManager::updateMovies() {
 				(*it)->_nextPictureDue = due;
 			}
 		}
+
+		if ((*it)->_pollAudio)
+			(*it)->_pollAudio->pollAudio();
 
 		if ((*it)->_decodeAhead && (*it)->_ownFile)
 			(*it)->_ownFile->readAhead();
@@ -629,6 +636,8 @@ VideoEntryPtr VideoManager::open(uint16 id) {
 	VideoEntryPtr entry(new VideoEntry(video, id));
 	if (stream)
 		entry->_ownFile = video;
+	video->setAudioPolled(true);
+	entry->_pollAudio = video;
 
 	// Enable dither if necessary
 	checkEnableDither(entry);

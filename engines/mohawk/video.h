@@ -256,6 +256,7 @@ private:
 	// ScummVMM: with _decodeAhead, the next picture is decoded in the idle time
 	// before it is due and waits here (it stays in the decoder's own surface)
 	bool _decodeAhead;
+	Video::QuickTimeDecoder *_pollAudio; // set if the sound is loaded bit by bit in updateMovies()
 	Video::QuickTimeDecoder *_ownFile; // set if the movie has a file handle to itself
 	const Graphics::Surface *_nextPicture;
 	uint32 _nextPictureDue;
