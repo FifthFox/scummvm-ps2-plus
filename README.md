@@ -40,6 +40,7 @@ These are ideas, not promises:
 * **The ScummVM Team, past and present:** the developers, porters, translators, testers and community members who have built and maintained ScummVM since 2001. The full list is on the [ScummVM credits page](https://www.scummvm.org/credits/).
 * **The original PlayStation 2 port:** Robert Göffringmann, who wrote the PS2 backend, and Max Lingua, who maintained it. This project carries their work forward.
 * **The Rebel Assault I & II engine:** Gustavo Grieco, who wrote the engine in current ScummVM, building on the SCUMM, SMUSH and INSANE work of Pawel Kolodziejski, Eugene Sandulenko and the rest of the SCUMM team.
+* **The Myst and Riven engine (Mohawk):** Bastien Bouclet, Matthew Hoops, Filippos Karapetis, Alyssa Milburn, Eugene Sandulenko, David Turner and David Fioramonti of the ScummVM Team. The PS2 adaptation here is by FifthFox, developed with Claude Code.
 * **The PS2 homebrew community:** the [ps2dev](https://github.com/ps2dev) contributors behind ps2sdk, gsKit and the toolchain this port is built with, and everyone who keeps the PS2 scene alive.
 * **The IOP driver developers:** every storage profile runs on drivers from [ps2sdk](https://github.com/ps2dev/ps2sdk) and its partners:
   * **Block Device Manager (BDM) and its USB, MX4SIO, i.Link and ATA drivers** (`bdm`, `usbmass_bd`, `mx4sio_bd`, `IEEE1394_bd`, `ata_bd`): Rick Gaiser (rickgaiser), with Julian Uy (uyjulian), Francisco Javier Trujillo Mata (fjtrujy), AKuHAK, DKWDRV and other ps2sdk contributors.

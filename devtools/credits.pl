@@ -658,6 +658,12 @@ begin_credits("Credits");
 				add_person("Alyssa Milburn", "fuzzie", "");
 				add_person("Eugene Sandulenko", "sev", "");
 				add_person("David Turner", "digitall", "");
+				add_person("David Fioramonti", "dafioram", "");
+			end_section();
+
+			# ScummVMM: not part of the ScummVM Team's work
+			begin_section("ScummVMM: Myst and Riven on PS2");
+				add_person("FifthFox", "", "Developed with Claude Code");
 			end_section();
 
 			begin_section("Mortevielle");
