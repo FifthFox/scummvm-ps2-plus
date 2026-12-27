@@ -73,6 +73,9 @@ public:
 
 	// Free all surfaces in the cache
 	void clearCache();
+	// ScummVMM: for games that have to limit the size of the cache
+	bool isImageCached(uint16 id) const { return _cache.contains(id); }
+	uint getCachedImageCount() const { return _cache.size(); }
 
 	// findImage will search the cache to find the image.
 	// If not found, it will call decodeImage to get a new one.

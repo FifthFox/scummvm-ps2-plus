@@ -20,6 +20,7 @@
  *
  */
 
+#include "common/config-manager.h"
 #include "mohawk/mohawk.h"
 #include "mohawk/dialogs.h"
 
@@ -281,8 +282,11 @@ void RivenOptionsDialog::open() {
 void RivenOptionsDialog::handleCommand(GUI::CommandSender *sender, uint32 cmd, uint32 data) {
 	switch (cmd) {
 	case GUI::kOKCmd:
-		_vm->_vars["azip"] = _zipModeCheckbox->getState() ? 1 : 0;
-		_vm->_vars["waterenabled"] = _waterEffectCheckbox->getState() ? 1 : 0;
+		// kept in the settings: they are applied again when a game is loaded
+		ConfMan.setBool("zip_mode", _zipModeCheckbox->getState());
+		ConfMan.setBool("water_effects", _waterEffectCheckbox->getState());
+		ConfMan.flushToDisk();
+		_vm->applyGameSettings();
 		setResult(1);
 		close();
 		break;

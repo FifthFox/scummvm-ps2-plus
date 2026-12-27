@@ -33,28 +33,11 @@
 
 namespace Video {
 class VideoDecoder;
-class QuickTimeDecoder;
-}
-
-namespace Graphics {
-struct Surface;
 }
 
 namespace Mohawk {
 
 class MohawkEngine;
-
-struct MLSTRecord {
-	uint16 index;
-	uint16 movieID;
-	uint16 code;
-	uint16 left;
-	uint16 top;
-	uint16 u0[3];
-	uint16 loop;
-	uint16 volume;
-	uint16 u1;
-};
 
 /**
  * A video monitored by the VideoManager
@@ -112,11 +95,6 @@ public:
 	 * Is the video enabled? (Drawing to the screen)
 	 */
 	bool isEnabled() const { return _enabled; }
-
-#ifdef PS2PLUS_PROFILE
-	// Picture timing for the profiler log (see VideoManager::drawNextFrame)
-	uint32 _profFrames, _profLate50, _profLate100, _profWorst, _profWorstAt;
-#endif
 
 	/**
 	 * Get the start time of the video bounds
@@ -252,14 +230,6 @@ private:
 	bool _loop;
 	bool _enabled;
 	Audio::Timestamp _start;
-
-	// ScummVMM: with _decodeAhead, the next picture is decoded in the idle time
-	// before it is due and waits here (it stays in the decoder's own surface)
-	bool _decodeAhead;
-	Video::QuickTimeDecoder *_pollAudio; // set if the sound is loaded bit by bit in updateMovies()
-	Video::QuickTimeDecoder *_ownFile; // set if the movie has a file handle to itself
-	const Graphics::Surface *_nextPicture;
-	uint32 _nextPictureDue;
 };
 
 typedef Common::SharedPtr<VideoEntry> VideoEntryPtr;
@@ -335,15 +305,6 @@ public:
 	void stopVideos();
 	bool isVideoPlaying();
 
-	// Riven-related functions
-	void activateMLST(uint16 mlstId, uint16 card);
-	void clearMLST();
-	void disableAllMovies();
-	VideoHandle playMovieRiven(uint16 id);
-	void playMovieBlockingRiven(uint16 id);
-	VideoHandle findVideoHandleRiven(uint16 id);
-	void stopMovieRiven(uint16 id);
-
 	// Handle functions
 	VideoHandle findVideoHandle(uint16 id);
 	VideoHandle findVideoHandle(const Common::String &fileName);
@@ -353,9 +314,6 @@ public:
 
 private:
 	MohawkEngine *_vm;
-
-	// Riven-related variables
-	Common::Array<MLSTRecord> _mlstRecords;
 
 	// Keep tabs on any videos playing
 	typedef Common::List<VideoEntryPtr> VideoList;
@@ -368,7 +326,6 @@ private:
 	VideoList::iterator findEntry(VideoEntryPtr ptr);
 	void removeEntry(VideoEntryPtr ptr);
 
-	void prepareMovie(VideoEntryPtr entry);
 	bool drawNextFrame(VideoEntryPtr videoEntry);
 
 	// Dithering control

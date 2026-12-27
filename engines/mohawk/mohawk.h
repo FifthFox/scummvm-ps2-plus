@@ -99,6 +99,7 @@ public:
 	Common::Language getLanguage() const;
 
 	bool hasFeature(EngineFeature f) const;
+	bool isGameVariant(uint32 feature) const { return (getFeatures() & feature) != 0; }
 
 	VideoManager *_video;
 	CursorManager *_cursor;
@@ -112,15 +113,13 @@ public:
 	uint32 getResourceOffset(uint32 tag, uint16 id);
 	uint16 findResourceID(uint32 type, const Common::String &resName);
 	Common::String getResourceName(uint32 tag, uint16 id);
+	void closeAllArchives();
 
 	void pauseGame();
 
-	// Check if events should be done based on a video's current time
-	// (currently only used for Riven's storeMovieOpcode function)
-	virtual void doVideoTimer(VideoHandle handle, bool force) {}
-
 private:
 	PauseDialog *_pauseDialog;
+protected:
 	void pauseEngineIntern(bool);
 
 protected:

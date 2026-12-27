@@ -36,7 +36,6 @@
 #include "common/debug.h"
 #include "common/events.h"
 #include "common/textconsole.h"
-#include "common/memstream.h"
 #include "common/system.h"
 
 #include "graphics/palette.h"
@@ -44,28 +43,15 @@
 
 #include "video/qt_decoder.h"
 
-
 namespace Mohawk {
 
-static const uint32 kSeparateFileSize = 1024 * 1024;
-static const int kSeparateAudioDuration = 5000; // ms
-
-VideoEntry::VideoEntry() : _video(0), _id(-1), _x(0), _y(0), _loop(false), _enabled(true), _decodeAhead(false), _pollAudio(0), _ownFile(0), _nextPicture(0), _nextPictureDue(0) {
-#ifdef PS2PLUS_PROFILE
-	_profFrames = _profLate50 = _profLate100 = _profWorst = _profWorstAt = 0;
-#endif
+VideoEntry::VideoEntry() : _video(0), _id(-1), _x(0), _y(0), _loop(false), _enabled(true) {
 }
 
-VideoEntry::VideoEntry(Video::VideoDecoder *video, const Common::String &fileName) : _video(video), _fileName(fileName), _id(-1), _x(0), _y(0), _loop(false), _enabled(true), _decodeAhead(false), _pollAudio(0), _ownFile(0), _nextPicture(0), _nextPictureDue(0) {
-#ifdef PS2PLUS_PROFILE
-	_profFrames = _profLate50 = _profLate100 = _profWorst = _profWorstAt = 0;
-#endif
+VideoEntry::VideoEntry(Video::VideoDecoder *video, const Common::String &fileName) : _video(video), _fileName(fileName), _id(-1), _x(0), _y(0), _loop(false), _enabled(true) {
 }
 
-VideoEntry::VideoEntry(Video::VideoDecoder *video, int id) : _video(video), _id(id), _x(0), _y(0), _loop(false), _enabled(true), _decodeAhead(false), _pollAudio(0), _ownFile(0), _nextPicture(0), _nextPictureDue(0) {
-#ifdef PS2PLUS_PROFILE
-	_profFrames = _profLate50 = _profLate100 = _profWorst = _profWorstAt = 0;
-#endif
+VideoEntry::VideoEntry(Video::VideoDecoder *video, int id) : _video(video), _id(id), _x(0), _y(0), _loop(false), _enabled(true) {
 }
 
 VideoEntry::~VideoEntry() {
@@ -73,26 +59,17 @@ VideoEntry::~VideoEntry() {
 }
 
 void VideoEntry::close() {
-#ifdef PS2PLUS_PROFILE
-	if (_video && _profFrames >= 30)
-		ps2profNote("video: %d %s: %u pictures, %u over 50 ms late, %u over 100 ms, worst %u ms at %u", _id, _fileName.c_str(),
-		            _profFrames, _profLate50, _profLate100, _profWorst, _profWorstAt);
-	_profFrames = _profLate50 = _profLate100 = _profWorst = _profWorstAt = 0;
-#endif
 	delete _video;
 	_video = 0;
-	_ownFile = 0;
-	_pollAudio = 0;
-	_nextPicture = 0;
 }
 
 bool VideoEntry::endOfVideo() const {
-	return !isOpen() || (!_nextPicture && _video->endOfVideo());
+	return !isOpen() || _video->endOfVideo();
 }
 
 int VideoEntry::getCurFrame() const {
 	assert(_video);
-	return _video->getCurFrame() - (_nextPicture ? 1 : 0);
+	return _video->getCurFrame();
 }
 
 uint32 VideoEntry::getFrameCount() const {
@@ -125,13 +102,11 @@ void VideoEntry::setBounds(const Audio::Timestamp &startTime, const Audio::Times
 	assert(_video);
 	_start = startTime;
 	_video->setEndTime(endTime);
-	_nextPicture = 0;
 	_video->seek(startTime);
 }
 
 void VideoEntry::seek(const Audio::Timestamp &time) {
 	assert(_video);
-	_nextPicture = 0;
 	_video->seek(time);
 }
 
@@ -236,24 +211,6 @@ void VideoManager::playMovieBlockingCentered(const Common::String &fileName, boo
 	waitUntilMovieEnds(VideoHandle(ptr));
 }
 
-// ScummVMM: has the first picture and some of what follows ready before a movie
-// starts; the sound would otherwise run ahead while the pictures catch up.
-void VideoManager::prepareMovie(VideoEntryPtr entry) {
-	if (!entry->_ownFile || entry->_nextPicture || entry->_video->isPlaying())
-		return;
-
-	const uint32 start0 = g_system->getMillis();
-	const uint32 kept = entry->_ownFile->preloadEdits(300 * 1024);
-
-	entry->_nextPicture = entry->_video->decodeNextFrame();
-	entry->_nextPictureDue = 0;
-
-	const uint32 start = g_system->getMillis();
-	while (!entry->_ownFile->readAhead() && g_system->getMillis() - start < 300)
-		g_system->delayMillis(10);
-	PS2PROF_EVENT("video: %d prepared in %u ms, %u bytes kept", entry->_id, g_system->getMillis() - start0, kept);
-}
-
 void VideoManager::waitUntilMovieEnds(VideoHandle videoHandle) {
 	if (!videoHandle)
 		return;
@@ -263,11 +220,6 @@ void VideoManager::waitUntilMovieEnds(VideoHandle videoHandle) {
 		error("Called waitUntilMovieEnds() on a looping video");
 
 	bool continuePlaying = true;
-
-	// ScummVMM: nothing else touches the movie in here, so its pictures can be
-	// decoded early. A slow one (or a slow read) then does not hold it up.
-	if (_vm->getGameType() == GType_RIVEN)
-		videoHandle->_decodeAhead = true;
 
 	while (!videoHandle->endOfVideo() && !_vm->shouldQuit() && continuePlaying) {
 		if (updateMovies())
@@ -287,7 +239,6 @@ void VideoManager::waitUntilMovieEnds(VideoHandle videoHandle) {
 					break;
 				case Common::KEYCODE_ESCAPE:
 					continuePlaying = false;
-					_vm->doVideoTimer(videoHandle, true);
 					break;
 				default:
 					break;
@@ -395,30 +346,11 @@ bool VideoManager::updateMovies() {
 		}
 
 		// Check if we need to draw a frame
-		if ((*it)->_nextPicture) {
-			if (video->getTime() >= (*it)->_nextPictureDue && drawNextFrame(*it))
-				updateScreen = true;
-		} else if (video->needsUpdate()) {
+		if (video->needsUpdate()) {
 			if (drawNextFrame(*it)) {
 				updateScreen = true;
 			}
-		} else if ((*it)->_decodeAhead && !video->endOfVideo() && !(*it)->_nextPicture) {
-			// ScummVMM: nothing to show yet, so get the next picture ready
-			const uint32 due = video->getNextFrameStartTime();
-			if (due > video->getTime()) {
-				(*it)->_nextPicture = video->decodeNextFrame();
-				(*it)->_nextPictureDue = due;
-			}
 		}
-
-		if ((*it)->_pollAudio)
-			(*it)->_pollAudio->pollAudio();
-
-		if ((*it)->_decodeAhead && (*it)->_ownFile)
-			(*it)->_ownFile->readAhead();
-
-		// Check the video time
-		_vm->doVideoTimer(VideoHandle(*it), false);
 
 		// Remember to increase the iterator
 		it++;
@@ -430,32 +362,7 @@ bool VideoManager::updateMovies() {
 
 bool VideoManager::drawNextFrame(VideoEntryPtr videoEntry) {
 	Video::VideoDecoder *video = videoEntry->_video;
-#ifdef PS2PLUS_PROFILE
-	const uint32 movieTime = video->getTime(), t0 = g_system->getMillis();
-	const uint32 due = videoEntry->_nextPicture ? videoEntry->_nextPictureDue : video->getNextFrameStartTime();
-	const uint32 late = movieTime > due ? movieTime - due : 0;
-	static uint32 lastEnd = 0;
-#endif
-	const Graphics::Surface *frame = videoEntry->_nextPicture ? videoEntry->_nextPicture : video->decodeNextFrame();
-	videoEntry->_nextPicture = 0;
-#ifdef PS2PLUS_PROFILE
-	{
-		const uint32 t1 = g_system->getMillis(), total = late + (t1 - t0);
-		videoEntry->_profFrames++;
-		if (total > 50)
-			videoEntry->_profLate50++;
-		if (total > 100)
-			videoEntry->_profLate100++;
-		if (total > videoEntry->_profWorst) {
-			videoEntry->_profWorst = total;
-			videoEntry->_profWorstAt = movieTime;
-		}
-		if (total > 80)
-			ps2profNote("video: %d picture %d at %u ms: due %u ms ago, made in %u ms, %u ms since the last one", videoEntry->_id,
-			            video->getCurFrame(), movieTime, late, t1 - t0, t0 - lastEnd);
-		lastEnd = t1;
-	}
-#endif
+	const Graphics::Surface *frame = video->decodeNextFrame();
 
 	if (!frame || !videoEntry->isEnabled()) {
 		return false;
@@ -521,128 +428,6 @@ bool VideoManager::drawNextFrame(VideoEntryPtr videoEntry) {
 	return true;
 }
 
-void VideoManager::activateMLST(uint16 mlstId, uint16 card) {
-	Common::SeekableReadStream *mlstStream = _vm->getResource(ID_MLST, card);
-	uint16 recordCount = mlstStream->readUint16BE();
-
-	for (uint16 i = 0; i < recordCount; i++) {
-		MLSTRecord mlstRecord;
-		mlstRecord.index = mlstStream->readUint16BE();
-		mlstRecord.movieID = mlstStream->readUint16BE();
-		mlstRecord.code = mlstStream->readUint16BE();
-		mlstRecord.left = mlstStream->readUint16BE();
-		mlstRecord.top = mlstStream->readUint16BE();
-
-		for (byte j = 0; j < 2; j++)
-			if (mlstStream->readUint16BE() != 0)
-				warning("u0[%d] in MLST non-zero", j);
-
-		if (mlstStream->readUint16BE() != 0xFFFF)
-			warning("u0[2] in MLST not 0xFFFF");
-
-		mlstRecord.loop = mlstStream->readUint16BE();
-		mlstRecord.volume = mlstStream->readUint16BE();
-		mlstRecord.u1 = mlstStream->readUint16BE();
-
-		if (mlstRecord.u1 != 1)
-			warning("mlstRecord.u1 not 1");
-
-		// We've found a match, add it
-		if (mlstRecord.index == mlstId) {
-			// Make sure we don't have any duplicates
-			for (uint32 j = 0; j < _mlstRecords.size(); j++)
-				if (_mlstRecords[j].index == mlstRecord.index || _mlstRecords[j].code == mlstRecord.code) {
-					_mlstRecords.remove_at(j);
-					j--;
-				}
-
-			_mlstRecords.push_back(mlstRecord);
-			break;
-		}
-	}
-
-	delete mlstStream;
-}
-
-void VideoManager::clearMLST() {
-	_mlstRecords.clear();
-}
-
-VideoHandle VideoManager::playMovieRiven(uint16 id) {
-	for (uint16 i = 0; i < _mlstRecords.size(); i++) {
-		if (_mlstRecords[i].code == id) {
-			debug(1, "Play tMOV %d (non-blocking) at (%d, %d) %s, Volume = %d", _mlstRecords[i].movieID, _mlstRecords[i].left, _mlstRecords[i].top, _mlstRecords[i].loop != 0 ? "looping" : "non-looping", _mlstRecords[i].volume);
-
-			VideoEntryPtr ptr = open(_mlstRecords[i].movieID);
-			if (ptr) {
-				ptr->moveTo(_mlstRecords[i].left, _mlstRecords[i].top);
-				ptr->setLooping(_mlstRecords[i].loop != 0);
-				ptr->setVolume(_mlstRecords[i].volume);
-				ptr->start();
-			}
-
-			return VideoHandle(ptr);
-		}
-	}
-
-	return VideoHandle();
-}
-
-void VideoManager::playMovieBlockingRiven(uint16 id) {
-	for (uint16 i = 0; i < _mlstRecords.size(); i++) {
-		if (_mlstRecords[i].code == id) {
-			debug(1, "Play tMOV %d (blocking) at (%d, %d), Volume = %d", _mlstRecords[i].movieID, _mlstRecords[i].left, _mlstRecords[i].top, _mlstRecords[i].volume);
-			VideoEntryPtr ptr = open(_mlstRecords[i].movieID);
-			ptr->moveTo(_mlstRecords[i].left, _mlstRecords[i].top);
-			ptr->setVolume(_mlstRecords[i].volume);
-			prepareMovie(ptr);
-			ptr->start();
-			waitUntilMovieEnds(VideoHandle(ptr));
-			return;
-		}
-	}
-}
-
-void VideoManager::stopMovieRiven(uint16 id) {
-	debug(2, "Stopping movie %d", id);
-	VideoHandle handle = findVideoHandleRiven(id);
-	if (handle)
-		removeEntry(handle._ptr);
-}
-
-void VideoManager::disableAllMovies() {
-	debug(2, "Disabling all movies");
-	for (VideoList::iterator it = _videos.begin(); it != _videos.end(); it++)
-		(*it)->setEnabled(false);
-}
-
-// Replaces the stream by a copy in memory if it is small and memory is not short
-static bool loadIntoMemory(Common::SeekableReadStream *&stream) {
-	const uint32 kMaxSize = 128 * 1024, kKeepFree = 768 * 1024;
-	const uint32 size = stream->size();
-	if (size == 0 || size > kMaxSize)
-		return false;
-
-	void *test = malloc(size + kKeepFree);
-	if (!test)
-		return false;
-	free(test);
-
-	byte *data = (byte *)malloc(size);
-	if (!data)
-		return false;
-	if (stream->read(data, size) != size) {
-		free(data);
-		stream->clearErr();
-		stream->seek(0);
-		return false;
-	}
-
-	delete stream;
-	stream = new Common::MemoryReadStream(data, size, DisposeAfterUse::YES);
-	return true;
-}
-
 VideoEntryPtr VideoManager::open(uint16 id) {
 	// If this video is already playing, return that handle
 	VideoHandle oldHandle = findVideoHandle(id);
@@ -652,24 +437,10 @@ VideoEntryPtr VideoManager::open(uint16 id) {
 	// Otherwise, create a new entry
 	Video::QuickTimeDecoder *video = new Video::QuickTimeDecoder();
 	video->setChunkBeginOffset(_vm->getResourceOffset(ID_TMOV, id));
-	// ScummVMM: two large movies can play at once (Rebel Age), so each reads
-	// from the drive through its own file handle
-	Common::SeekableReadStream *stream = _vm->openLongResource(ID_TMOV, id, kSeparateFileSize);
-	Common::SeekableReadStream *movie = stream ? stream : _vm->getResource(ID_TMOV, id);
-	// ... and small ones are loaded whole. Several of them at once (Boiler
-	// Island) made the drive jump back and forth, and they fell behind.
-	const bool inMemory = !stream && loadIntoMemory(movie);
-	video->loadStream(movie);
-	// ScummVMM: long movies get a file handle of their own for the sound
-	if (!inMemory && video->getDuration().msecs() >= kSeparateAudioDuration)
-		video->setAudioStream(_vm->openLongResource(ID_TMOV, id, 0));
+	video->loadStream(_vm->getResource(ID_TMOV, id));
 
 	// Create the entry
 	VideoEntryPtr entry(new VideoEntry(video, id));
-	if (stream)
-		entry->_ownFile = video;
-	video->setAudioPolled(true);
-	entry->_pollAudio = video;
 
 	// Enable dither if necessary
 	checkEnableDither(entry);
@@ -708,16 +479,6 @@ VideoEntryPtr VideoManager::open(const Common::String &fileName) {
 	_videos.push_back(entry);
 
 	return entry;
-}
-
-VideoHandle VideoManager::findVideoHandleRiven(uint16 id) {
-	for (uint16 i = 0; i < _mlstRecords.size(); i++)
-		if (_mlstRecords[i].code == id)
-			for (VideoList::iterator it = _videos.begin(); it != _videos.end(); it++)
-				if ((*it)->getID() == _mlstRecords[i].movieID)
-					return VideoHandle(*it);
-
-	return VideoHandle();
 }
 
 VideoHandle VideoManager::findVideoHandle(uint16 id) {
