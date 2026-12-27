@@ -77,6 +77,8 @@ public:
 	virtual int32 size() const { return _end - _begin; }
 
 	virtual bool seek(int32 offset, int whence = SEEK_SET);
+	virtual void prefetch(uint32 offset, uint32 size = 0) { _parentStream->prefetch(_begin + offset, size); }
+	virtual bool readAhead() { return _parentStream->readAhead(); }
 };
 
 /**

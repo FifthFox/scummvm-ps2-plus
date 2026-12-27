@@ -84,6 +84,9 @@ protected:
 		void queueAudio(const Timestamp &length = Timestamp());
 		Track *getParent() const { return _parentTrack; }
 		void queueRemainingAudio();
+
+		// ScummVMM: starts loading the next chunk of sound in the background
+		void prefetchAudio();
 		bool hasDataInQueue() const { return _samplesQueued != 0; }
 
 	private:

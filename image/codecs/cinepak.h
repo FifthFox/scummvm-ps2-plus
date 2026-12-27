@@ -39,6 +39,7 @@ struct CinepakCodebook {
 	// These are not in the normal YUV colorspace, but in the Cinepak YUV colorspace instead.
 	byte y[4]; // [0, 255]
 	int8 u, v; // [-128, 127]
+	uint32 color[4]; // ScummVMM: the same four pixels in the output format
 };
 
 struct CinepakStrip {
@@ -77,9 +78,14 @@ private:
 	int32 _y;
 	Graphics::PixelFormat _pixelFormat;
 	byte *_clipTable, *_clipTableBuf;
+	byte *_chunkBuf; // ScummVMM: the vector chunk being decoded
+	uint32 _chunkBufSize;
 
 	void loadCodebook(Common::SeekableReadStream &stream, uint16 strip, byte codebookType, byte chunkID, uint32 chunkSize);
+	void convertCodebook(CinepakCodebook &codebook);
 	void decodeVectors(Common::SeekableReadStream &stream, uint16 strip, byte chunkID, uint32 chunkSize);
+	template<typename PixelInt>
+	void decodeVectorsTmpl(const byte *src, uint32 size, uint16 strip, byte chunkID);
 };
 
 } // End of namespace Image

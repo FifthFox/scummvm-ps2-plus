@@ -23,6 +23,7 @@
 #include "image/codecs/cinepak.h"
 
 #include "common/debug.h"
+#include "common/endian.h"
 #include "common/stream.h"
 #include "common/system.h"
 #include "common/textconsole.h"
@@ -34,23 +35,12 @@
 
 namespace Image {
 
-#define PUT_PIXEL(offset, lum, u, v) \
-	if (_pixelFormat.bytesPerPixel != 1) { \
-		byte r = _clipTable[lum + (v << 1)]; \
-		byte g = _clipTable[lum - (u >> 1) - v]; \
-		byte b = _clipTable[lum + (u << 1)]; \
-		\
-		if (_pixelFormat.bytesPerPixel == 2) \
-			*((uint16 *)_curFrame.surface->getPixels() + offset) = _pixelFormat.RGBToColor(r, g, b); \
-		else \
-			*((uint32 *)_curFrame.surface->getPixels() + offset) = _pixelFormat.RGBToColor(r, g, b); \
-	} else \
-		*((byte *)_curFrame.surface->getPixels() + offset) = lum
-
 CinepakDecoder::CinepakDecoder(int bitsPerPixel) : Codec() {
 	_curFrame.surface = NULL;
 	_curFrame.strips = NULL;
 	_y = 0;
+	_chunkBuf = NULL;
+	_chunkBufSize = 0;
 
 	if (bitsPerPixel == 8)
 		_pixelFormat = Graphics::PixelFormat::createFormatCLUT8();
@@ -81,6 +71,7 @@ CinepakDecoder::~CinepakDecoder() {
 
 	delete[] _curFrame.strips;
 	delete[] _clipTableBuf;
+	delete[] _chunkBuf;
 }
 
 const Graphics::Surface *CinepakDecoder::decodeFrame(Common::SeekableReadStream &stream) {
@@ -91,8 +82,17 @@ const Graphics::Surface *CinepakDecoder::decodeFrame(Common::SeekableReadStream 
 	_curFrame.height = stream.readUint16BE();
 	_curFrame.stripCount = stream.readUint16BE();
 
-	if (_curFrame.strips == NULL)
+	if (_curFrame.strips == NULL) {
 		_curFrame.strips = new CinepakStrip[_curFrame.stripCount];
+		for (uint16 i = 0; i < _curFrame.stripCount; i++) {
+			memset(_curFrame.strips[i].v1_codebook, 0, sizeof(_curFrame.strips[i].v1_codebook));
+			memset(_curFrame.strips[i].v4_codebook, 0, sizeof(_curFrame.strips[i].v4_codebook));
+			for (uint16 j = 0; j < 256; j++) {
+				convertCodebook(_curFrame.strips[i].v1_codebook[j]);
+				convertCodebook(_curFrame.strips[i].v4_codebook[j]);
+			}
+		}
+	}
 
 	debug(4, "Cinepak Frame: Width = %d, Height = %d, Strip Count = %d", _curFrame.width, _curFrame.height, _curFrame.stripCount);
 
@@ -211,97 +211,123 @@ void CinepakDecoder::loadCodebook(Common::SeekableReadStream &stream, uint16 str
 				codebook[i].u = 0;
 				codebook[i].v = 0;
 			}
+
+			convertCodebook(codebook[i]);
+		}
+	}
+}
+
+// ScummVMM: the colours are worked out here, once for each codebook entry,
+// instead of for every pixel drawn with it.
+void CinepakDecoder::convertCodebook(CinepakCodebook &codebook) {
+	for (byte i = 0; i < 4; i++) {
+		const int lum = codebook.y[i];
+
+		if (_pixelFormat.bytesPerPixel == 1) {
+			codebook.color[i] = lum;
+		} else {
+			const byte r = _clipTable[lum + (codebook.v << 1)];
+			const byte g = _clipTable[lum - (codebook.u >> 1) - codebook.v];
+			const byte b = _clipTable[lum + (codebook.u << 1)];
+			codebook.color[i] = _pixelFormat.RGBToColor(r, g, b);
 		}
 	}
 }
 
 void CinepakDecoder::decodeVectors(Common::SeekableReadStream &stream, uint16 strip, byte chunkID, uint32 chunkSize) {
+	// Read the chunk in one go: a call for every byte took much of the time
+	if (chunkSize > (uint32)(stream.size() - stream.pos()))
+		chunkSize = stream.size() - stream.pos();
+
+	if (chunkSize > _chunkBufSize) {
+		delete[] _chunkBuf;
+		_chunkBuf = new byte[chunkSize];
+		_chunkBufSize = chunkSize;
+	}
+
+	const uint32 size = stream.read(_chunkBuf, chunkSize);
+
+	if (_pixelFormat.bytesPerPixel == 1)
+		decodeVectorsTmpl<byte>(_chunkBuf, size, strip, chunkID);
+	else if (_pixelFormat.bytesPerPixel == 2)
+		decodeVectorsTmpl<uint16>(_chunkBuf, size, strip, chunkID);
+	else
+		decodeVectorsTmpl<uint32>(_chunkBuf, size, strip, chunkID);
+}
+
+template<typename PixelInt>
+void CinepakDecoder::decodeVectorsTmpl(const byte *src, uint32 size, uint16 strip, byte chunkID) {
+	const CinepakStrip &s = _curFrame.strips[strip];
+	const byte *const end = src + size;
+	const uint32 width = _curFrame.width;
 	uint32 flag = 0, mask = 0;
-	uint32 iy[4];
-	int32 startPos = stream.pos();
 
-	for (uint16 y = _curFrame.strips[strip].rect.top; y < _curFrame.strips[strip].rect.bottom; y += 4) {
-		iy[0] = _curFrame.strips[strip].rect.left + y * _curFrame.width;
-		iy[1] = iy[0] + _curFrame.width;
-		iy[2] = iy[1] + _curFrame.width;
-		iy[3] = iy[2] + _curFrame.width;
+	for (uint16 y = s.rect.top; y < s.rect.bottom; y += 4) {
+		PixelInt *row0 = (PixelInt *)_curFrame.surface->getPixels() + s.rect.left + y * width;
 
-		for (uint16 x = _curFrame.strips[strip].rect.left; x < _curFrame.strips[strip].rect.right; x += 4) {
+		for (uint16 x = s.rect.left; x < s.rect.right; x += 4, row0 += 4) {
 			if ((chunkID & 0x01) && !(mask >>= 1)) {
-				if ((stream.pos() - startPos + 4) > (int32)chunkSize)
+				if (end - src < 4)
 					return;
 
-				flag  = stream.readUint32BE();
-				mask  = 0x80000000;
+				flag = READ_BE_UINT32(src);
+				src += 4;
+				mask = 0x80000000;
 			}
 
 			if (!(chunkID & 0x01) || (flag & mask)) {
 				if (!(chunkID & 0x02) && !(mask >>= 1)) {
-					if ((stream.pos() - startPos + 4) > (int32)chunkSize)
+					if (end - src < 4)
 						return;
 
-					flag  = stream.readUint32BE();
-					mask  = 0x80000000;
+					flag = READ_BE_UINT32(src);
+					src += 4;
+					mask = 0x80000000;
 				}
+
+				PixelInt *row1 = row0 + width, *row2 = row1 + width, *row3 = row2 + width;
 
 				if ((chunkID & 0x02) || (~flag & mask)) {
-					if ((stream.pos() - startPos + 1) > (int32)chunkSize)
+					if (end - src < 1)
 						return;
 
-					// Get the codebook
-					CinepakCodebook codebook = _curFrame.strips[strip].v1_codebook[stream.readByte()];
-
-					PUT_PIXEL(iy[0] + 0, codebook.y[0], codebook.u, codebook.v);
-					PUT_PIXEL(iy[0] + 1, codebook.y[0], codebook.u, codebook.v);
-					PUT_PIXEL(iy[1] + 0, codebook.y[0], codebook.u, codebook.v);
-					PUT_PIXEL(iy[1] + 1, codebook.y[0], codebook.u, codebook.v);
-
-					PUT_PIXEL(iy[0] + 2, codebook.y[1], codebook.u, codebook.v);
-					PUT_PIXEL(iy[0] + 3, codebook.y[1], codebook.u, codebook.v);
-					PUT_PIXEL(iy[1] + 2, codebook.y[1], codebook.u, codebook.v);
-					PUT_PIXEL(iy[1] + 3, codebook.y[1], codebook.u, codebook.v);
-
-					PUT_PIXEL(iy[2] + 0, codebook.y[2], codebook.u, codebook.v);
-					PUT_PIXEL(iy[2] + 1, codebook.y[2], codebook.u, codebook.v);
-					PUT_PIXEL(iy[3] + 0, codebook.y[2], codebook.u, codebook.v);
-					PUT_PIXEL(iy[3] + 1, codebook.y[2], codebook.u, codebook.v);
-
-					PUT_PIXEL(iy[2] + 2, codebook.y[3], codebook.u, codebook.v);
-					PUT_PIXEL(iy[2] + 3, codebook.y[3], codebook.u, codebook.v);
-					PUT_PIXEL(iy[3] + 2, codebook.y[3], codebook.u, codebook.v);
-					PUT_PIXEL(iy[3] + 3, codebook.y[3], codebook.u, codebook.v);
+					// One entry, each of its pixels enlarged to 2x2
+					const uint32 *color = s.v1_codebook[*src++].color;
+					PixelInt a = color[0], b = color[1];
+					row0[0] = row0[1] = row1[0] = row1[1] = a;
+					row0[2] = row0[3] = row1[2] = row1[3] = b;
+					a = color[2];
+					b = color[3];
+					row2[0] = row2[1] = row3[0] = row3[1] = a;
+					row2[2] = row2[3] = row3[2] = row3[3] = b;
 				} else if (flag & mask) {
-					if ((stream.pos() - startPos + 4) > (int32)chunkSize)
+					if (end - src < 4)
 						return;
 
-					CinepakCodebook codebook = _curFrame.strips[strip].v4_codebook[stream.readByte()];
-					PUT_PIXEL(iy[0] + 0, codebook.y[0], codebook.u, codebook.v);
-					PUT_PIXEL(iy[0] + 1, codebook.y[1], codebook.u, codebook.v);
-					PUT_PIXEL(iy[1] + 0, codebook.y[2], codebook.u, codebook.v);
-					PUT_PIXEL(iy[1] + 1, codebook.y[3], codebook.u, codebook.v);
-
-					codebook = _curFrame.strips[strip].v4_codebook[stream.readByte()];
-					PUT_PIXEL(iy[0] + 2, codebook.y[0], codebook.u, codebook.v);
-					PUT_PIXEL(iy[0] + 3, codebook.y[1], codebook.u, codebook.v);
-					PUT_PIXEL(iy[1] + 2, codebook.y[2], codebook.u, codebook.v);
-					PUT_PIXEL(iy[1] + 3, codebook.y[3], codebook.u, codebook.v);
-
-					codebook = _curFrame.strips[strip].v4_codebook[stream.readByte()];
-					PUT_PIXEL(iy[2] + 0, codebook.y[0], codebook.u, codebook.v);
-					PUT_PIXEL(iy[2] + 1, codebook.y[1], codebook.u, codebook.v);
-					PUT_PIXEL(iy[3] + 0, codebook.y[2], codebook.u, codebook.v);
-					PUT_PIXEL(iy[3] + 1, codebook.y[3], codebook.u, codebook.v);
-
-					codebook = _curFrame.strips[strip].v4_codebook[stream.readByte()];
-					PUT_PIXEL(iy[2] + 2, codebook.y[0], codebook.u, codebook.v);
-					PUT_PIXEL(iy[2] + 3, codebook.y[1], codebook.u, codebook.v);
-					PUT_PIXEL(iy[3] + 2, codebook.y[2], codebook.u, codebook.v);
-					PUT_PIXEL(iy[3] + 3, codebook.y[3], codebook.u, codebook.v);
+					// Four entries, one for each 2x2 pixels
+					const uint32 *color = s.v4_codebook[src[0]].color;
+					row0[0] = color[0];
+					row0[1] = color[1];
+					row1[0] = color[2];
+					row1[1] = color[3];
+					color = s.v4_codebook[src[1]].color;
+					row0[2] = color[0];
+					row0[3] = color[1];
+					row1[2] = color[2];
+					row1[3] = color[3];
+					color = s.v4_codebook[src[2]].color;
+					row2[0] = color[0];
+					row2[1] = color[1];
+					row3[0] = color[2];
+					row3[1] = color[3];
+					color = s.v4_codebook[src[3]].color;
+					row2[2] = color[0];
+					row2[3] = color[1];
+					row3[2] = color[2];
+					row3[3] = color[3];
+					src += 4;
 				}
 			}
-
-			for (byte i = 0; i < 4; i++)
-				iy[i] += 4;
 		}
 	}
 }

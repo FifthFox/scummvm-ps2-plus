@@ -321,6 +321,12 @@ public:
 	uint32 getTimeToNextFrame() const;
 
 	/**
+	 * ScummVMM: the time (in ms) at which the next frame is due, to be compared
+	 * with getTime(). Returns 0 if there is no next frame.
+	 */
+	uint32 getNextFrameStartTime() const;
+
+	/**
 	 * Check whether a new frame should be decoded, i.e. because enough
 	 * time has elapsed since the last frame was decoded.
 	 * @return whether a new frame should be decoded or not

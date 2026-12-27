@@ -33,6 +33,11 @@
 
 namespace Video {
 class VideoDecoder;
+class QuickTimeDecoder;
+}
+
+namespace Graphics {
+struct Surface;
 }
 
 namespace Mohawk {
@@ -107,6 +112,11 @@ public:
 	 * Is the video enabled? (Drawing to the screen)
 	 */
 	bool isEnabled() const { return _enabled; }
+
+#ifdef PS2PLUS_PROFILE
+	// Picture timing for the profiler log (see VideoManager::drawNextFrame)
+	uint32 _profFrames, _profLate50, _profLate100, _profWorst, _profWorstAt;
+#endif
 
 	/**
 	 * Get the start time of the video bounds
@@ -242,6 +252,13 @@ private:
 	bool _loop;
 	bool _enabled;
 	Audio::Timestamp _start;
+
+	// ScummVMM: with _decodeAhead, the next picture is decoded in the idle time
+	// before it is due and waits here (it stays in the decoder's own surface)
+	bool _decodeAhead;
+	Video::QuickTimeDecoder *_ownFile; // set if the movie has a file handle to itself
+	const Graphics::Surface *_nextPicture;
+	uint32 _nextPictureDue;
 };
 
 typedef Common::SharedPtr<VideoEntry> VideoEntryPtr;
@@ -350,6 +367,7 @@ private:
 	VideoList::iterator findEntry(VideoEntryPtr ptr);
 	void removeEntry(VideoEntryPtr ptr);
 
+	void prepareMovie(VideoEntryPtr entry);
 	bool drawNextFrame(VideoEntryPtr videoEntry);
 
 	// Dithering control

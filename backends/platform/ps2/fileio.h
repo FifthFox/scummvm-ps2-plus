@@ -42,7 +42,8 @@ enum {
 	MAX_CACHED_FILES        = 6,
 	CACHE_READ_THRESHOLD    = 16 * 2048,
 	CACHE_FILL_MIN          = CACHE_SIZE / 4 * 3,
-	READ_ALIGN              = 64,   // align all reads to the size of an EE cache line
+	READ_ALIGN              = 512,  // ScummVMM: whole sectors (was 64, an EE cache line); the
+	                                // FAT driver needs extra requests for parts of a sector
 	READ_ALIGN_MASK         = READ_ALIGN - 1
 };
 
@@ -58,6 +59,8 @@ public:
 	virtual int32 tell();
 	virtual int32 size();
 	virtual int seek(int32 offset, int origin);
+	void prefetch(uint32 pos, uint32 size);
+	bool readAhead();
 	virtual bool eof();
 	virtual bool getErr();
 	virtual void setErr(bool);
@@ -91,6 +94,8 @@ private:
 	uint32 _raWindow;        // ScummVM-PS2+: adaptive read-ahead target (bytes)
 	uint32 _raRun;           // read-aheads since the window last changed or a seek
 	bool _stream;
+	uint32 _prefetchEnd;     // ScummVMM: no read-ahead beyond this (0: no limit), see prefetch()
+	bool _sequential;        // ScummVMM: always read ahead as far as possible (see readAhead())
 };
 
 // TODO: Merge Ps2File into PS2FileStream
@@ -120,6 +125,8 @@ public:
 	virtual int32 size() const;
 	virtual bool seek(int32 offs, int whence = SEEK_SET);
 	virtual uint32 read(void *dataPtr, uint32 dataSize);
+	virtual void prefetch(uint32 offset, uint32 size = 0) { _handle->prefetch(offset, size); }
+	virtual bool readAhead() { return _handle->readAhead(); }
 };
 
 // TODO: Get rid of the following, instead use PS2FileStream directly.

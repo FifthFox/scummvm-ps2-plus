@@ -110,6 +110,10 @@ void ps2profReport(void (*print)(const char *fmt, ...));
 void ps2profEvent(const char *fmt, ...);
 #define PS2PROF_EVENT(...) ps2profEvent(__VA_ARGS__)
 
+// The same, but written out with the next lines instead of at once, for use
+// while a movie plays (writing to the drive would hold it up).
+void ps2profNote(const char *fmt, ...);
+
 // Crash and freeze reports on the TV (ps2freeze.cpp). The main thread counts
 // up g_freezeBeat wherever it shows signs of life.
 extern volatile unsigned int g_freezeBeat;

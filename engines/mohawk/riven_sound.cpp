@@ -30,6 +30,8 @@
 
 namespace Mohawk {
 
+static const uint32 kStreamedSoundSize = 256 * 1024;
+
 RivenSoundManager::RivenSoundManager(MohawkEngine *vm) :
 		_vm(vm),
 		_effect(nullptr),
@@ -45,6 +47,12 @@ RivenSoundManager::~RivenSoundManager() {
 }
 
 Audio::RewindableAudioStream *RivenSoundManager::makeAudioStream(uint16 id) {
+	// ScummVMM: background sounds run to 4.9 MB, too much for the PS2's memory.
+	// Long ones are read from the drive while they play.
+	Common::SeekableReadStream *stream = _vm->openLongResource(ID_TWAV, id, kStreamedSoundSize);
+	if (stream)
+		return makeMohawkWaveStream(stream, nullptr, true);
+
 	return makeMohawkWaveStream(_vm->getResource(ID_TWAV, id));
 }
 

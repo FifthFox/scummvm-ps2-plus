@@ -279,6 +279,10 @@ uint32 VideoDecoder::getTimeToNextFrame() const {
 	return nextFrameStartTime - currentTime;
 }
 
+uint32 VideoDecoder::getNextFrameStartTime() const {
+	return (endOfVideo() || !_nextVideoTrack) ? 0 : _nextVideoTrack->getNextFrameStartTime();
+}
+
 bool VideoDecoder::endOfVideo() const {
 	for (TrackList::const_iterator it = _tracks.begin(); it != _tracks.end(); it++)
 		if (!(*it)->endOfTrack() && (!isPlaying() || (*it)->getTrackType() != Track::kTrackTypeVideo || !_endTimeSet || ((VideoTrack *)*it)->getNextFrameStartTime() < (uint)_endTime.msecs()))

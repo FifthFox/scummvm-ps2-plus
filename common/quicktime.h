@@ -78,12 +78,27 @@ public:
 	 */
 	void setChunkBeginOffset(uint32 offset) { _beginOffset = offset; }
 
+	/**
+	 * ScummVMM: read the sound from this stream, which holds the same data as
+	 * the main one. Sound and picture are often far apart in the file, and
+	 * jumping between them with one handle throws away its read-ahead, so on
+	 * the PS2 the drive could not keep up. The parser deletes the stream.
+	 */
+	void setAudioStream(SeekableReadStream *stream) { delete _audioFd; _audioFd = stream; }
+
 	/** Find out if this parser has an open file handle */
 	bool isOpen() const { return _fd != 0; }
+
+	/** ScummVMM: loads more of the movie in the background; see SeekableReadStream::readAhead(). */
+	virtual bool readAhead() { return !_fd || _fd->readAhead(); }
 
 protected:
 	// This is the file handle from which data is read from. It can be the actual file handle or a decompressed stream.
 	SeekableReadStream *_fd;
+
+	// The stream for sound data: a separate one if set, otherwise _fd
+	SeekableReadStream *_audioFd;
+	SeekableReadStream *getAudioFd() const { return _audioFd ? _audioFd : _fd; }
 
 	struct TimeToSampleEntry {
 		int count;

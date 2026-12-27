@@ -68,6 +68,7 @@ public:
 	void close();
 	uint16 getWidth() const { return _width; }
 	uint16 getHeight() const { return _height; }
+	bool readAhead();
 	const Graphics::Surface *decodeNextFrame();
 	Audio::Timestamp getDuration() const { return Audio::Timestamp(0, _duration, _timeScale); }
 
@@ -107,6 +108,7 @@ private:
 		AudioTrackHandler(QuickTimeDecoder *decoder, QuickTimeAudioTrack *audioTrack);
 
 		void updateBuffer();
+		void prefetch();
 
 	protected:
 		Audio::SeekableAudioStream *getSeekableAudioStream() const;

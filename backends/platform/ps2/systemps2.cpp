@@ -282,6 +282,7 @@ static void profLogFlush(const char *bootPath, int dev, bool force) {
 		if (*c >= 'a' && *c <= 'z')
 			*c -= 'a' - 'A';
 	snprintf(path, sizeof(path), "%sPROF-%s.TXT", bootPath, devName);
+	const unsigned int t0 = ps2profNow();
 	int fd = fio.open(path, O_WRONLY | O_CREAT | O_APPEND);
 	if (fd < 0) {
 		sioprintf("PROF: cannot open %s (%d)\n", path, fd);
@@ -293,6 +294,7 @@ static void profLogFlush(const char *bootPath, int dev, bool force) {
 	fio.write(fd, out, n);
 	fio.sync(fd);
 	fio.close(fd);
+	ps2profNote("log: %d bytes written in %u ms", n, (ps2profNow() - t0) / 294912);
 }
 
 void ps2profSetConsent(bool agreed) {
@@ -327,6 +329,22 @@ void ps2profEvent(const char *fmt, ...) {
 	ps2freezeNote(buf);
 	profLogAppend(buf);
 	g_profFlushSoon = true; // written at the next frame, not in 30 s
+}
+
+void ps2profNote(const char *fmt, ...) {
+	if (g_profConsent <= 0)
+		return;
+	char buf[256];
+	int n = snprintf(buf, sizeof(buf), "EV %u ", msecCount);
+	va_list ap;
+	va_start(ap, fmt);
+	vsnprintf(buf + n, sizeof(buf) - n - 1, fmt, ap);
+	va_end(ap);
+	strcat(buf, "\n");
+#ifdef PS2PLUS_WATCHDOG
+	wdPrintf("%s", buf);
+#endif
+	profLogAppend(buf);
 }
 
 // CPU cycles -> 1/100 ms (294912 cycles per ms)
@@ -975,7 +993,7 @@ void OSystem_PS2::initSize(uint width, uint height, const Graphics::PixelFormat 
 	// any 2-byte request is treated as that one.
 	if (format && format->bytesPerPixel == 2 && *format != _screen->getOverlayFormat())
 		dbg_printf("initSize: unsupported 16-bit format requested, colours will be wrong\n");
-	_screen->newScreenSize(width, height, (format && format->bytesPerPixel == 2) ? 2 : 1);
+	_screen->newScreenSize(width, height, (format && format->bytesPerPixel != 1) ? format->bytesPerPixel : 1);
 #else
 	_screen->newScreenSize(width, height);
 #endif
@@ -1002,6 +1020,9 @@ Common::List<Graphics::PixelFormat> OSystem_PS2::getSupportedFormats() const {
 	Common::List<Graphics::PixelFormat> list;
 	// GS PSMCT16: R in bits 0-4, G 5-9, B 10-14 (what the overlay uses).
 	list.push_back(Graphics::PixelFormat(2, 5, 5, 5, 0, 0, 5, 10, 0));
+	// ScummVMM: PSMCT32, for engines that ask for it (Riven). It takes twice the
+	// memory, so it is not the first choice.
+	list.push_back(Graphics::PixelFormat(4, 8, 8, 8, 0, 0, 8, 16, 0));
 	list.push_back(Graphics::PixelFormat::createFormatCLUT8());
 	return list;
 }

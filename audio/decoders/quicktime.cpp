@@ -294,6 +294,24 @@ Timestamp QuickTimeAudioDecoder::QuickTimeAudioTrack::getCurrentTrackTime() cons
 			+ _curMediaPos - Timestamp(0, _parentTrack->editList[_curEdit].mediaTime, _parentTrack->timeScale).convertToFramerate(getRate());
 }
 
+void QuickTimeAudioDecoder::QuickTimeAudioTrack::prefetchAudio() {
+	// Only with a file handle of its own: it would disturb the pictures' reads
+	if (!_decoder->_audioFd || allDataRead() || _parentTrack->editList[_curEdit].mediaTime == -1 || _curChunk >= _parentTrack->chunkCount)
+		return;
+
+	const AudioSampleDesc *entry = (const AudioSampleDesc *)_parentTrack->sampleDescs[0];
+	const uint32 done = _curPiece * entry->_bytesPerFrame;
+
+	// Large chunks are asked for whole, small ones along with what follows
+	uint32 size = 0;
+	if (isOldDemuxing()) {
+		const uint32 samples = getAudioChunkSampleCount(_curChunk);
+		size = entry->_samplesPerFrame > 1 ? samples / entry->_samplesPerFrame * entry->_bytesPerFrame : samples * _parentTrack->sampleSize;
+		size = size > done + 24 * 1024 ? size - done : 0;
+	}
+	_decoder->_audioFd->prefetch(_parentTrack->chunkOffsets[_curChunk] + done, size);
+}
+
 void QuickTimeAudioDecoder::QuickTimeAudioTrack::queueRemainingAudio() {
 	queueAudio(getLength());
 }
@@ -367,7 +385,7 @@ AudioStream *QuickTimeAudioDecoder::QuickTimeAudioTrack::readAudioChunk(uint chu
 	AudioSampleDesc *entry = (AudioSampleDesc *)_parentTrack->sampleDescs[0];
 	Common::MemoryWriteStreamDynamic *wStream = new Common::MemoryWriteStreamDynamic();
 
-	_decoder->_fd->seek(_parentTrack->chunkOffsets[chunk] + piece * entry->_bytesPerFrame);
+	_decoder->getAudioFd()->seek(_parentTrack->chunkOffsets[chunk] + piece * entry->_bytesPerFrame);
 
 	// First, we have to get the sample count
 	uint32 sampleCount = getAudioChunkSampleCount(chunk) / getChunkPieces(chunk);
@@ -393,7 +411,7 @@ AudioStream *QuickTimeAudioDecoder::QuickTimeAudioTrack::readAudioChunk(uint chu
 
 			// Now, we read in the data for this data and output it
 			byte *data = (byte *)malloc(size);
-			_decoder->_fd->read(data, size);
+			_decoder->getAudioFd()->read(data, size);
 			wStream->write(data, size);
 			free(data);
 			sampleCount -= samples;
@@ -411,7 +429,7 @@ AudioStream *QuickTimeAudioDecoder::QuickTimeAudioTrack::readAudioChunk(uint chu
 
 			// Now, we read in the data for this data and output it
 			byte *data = (byte *)malloc(size);
-			_decoder->_fd->read(data, size);
+			_decoder->getAudioFd()->read(data, size);
 			wStream->write(data, size);
 			free(data);
 		}

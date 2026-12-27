@@ -105,6 +105,7 @@ private:
 	void uploadToVram(void);
 	void createAnimTextures(void);
 	void setupPrescale(void);
+	void setPictureShape(void);
 	void drawGameScreen(void);
 	void setGameTex(uint8 filter);
 	void drawMouse(void);
@@ -115,6 +116,8 @@ private:
 	uint16 _tvWidth, _tvHeight;
 	uint16 _tvPitch;
 	GsVertex _blitCoords[2];
+	GsVertex _picCoords[2];   // ScummVMM: the picture without the shake offset
+	uint16 _picTop, _picHeight;
 	TexVertex _texCoords[2];
 
 	uint8  _curDrawBuf;

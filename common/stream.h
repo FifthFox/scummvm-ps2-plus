@@ -372,6 +372,21 @@ public:
 	virtual bool skip(uint32 offset) { return seek(offset, SEEK_CUR); }
 
 	/**
+	 * ScummVMM: a hint that data from this position on will be needed soon.
+	 * A stream may start to load it in the background; the current position
+	 * stays the same. May be repeated until the data is needed. With a size,
+	 * that much is wanted and nothing after it.
+	 */
+	virtual void prefetch(uint32 offset, uint32 size = 0) {}
+
+	/**
+	 * ScummVMM: call repeatedly while there is nothing else to do and the stream
+	 * is read from front to back: it may then load as much as it can hold in the
+	 * background. Returns false while there is more to load.
+	 */
+	virtual bool readAhead() { return true; }
+
+	/**
 	 * Reads at most one less than the number of characters specified
 	 * by bufSize from the and stores them in the string buf. Reading
 	 * stops when the end of a line is reached (CR, CR/LF or LF), and

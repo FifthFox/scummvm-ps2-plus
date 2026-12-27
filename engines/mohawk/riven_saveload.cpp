@@ -405,18 +405,27 @@ Common::Error RivenSaveLoad::saveGame(const int slot, const Common::String &desc
 	_vm->_vars["currentstackid"] = _vm->getCurStack();
 	_vm->_vars["currentcardid"] = _vm->getCurCard();
 
-	Common::OutSaveFile *saveFile = _saveFileMan->openForSaving(filename);
-	if (!saveFile)
-		return Common::kWritingFailed;
-
-	debug (0, "Saving game to \'%s\'", filename.c_str());
-
 	Common::MemoryWriteStreamDynamic *metaSection = genMETASection(description);
 	Common::MemoryWriteStreamDynamic *nameSection = genNAMESection();
 	Common::MemoryWriteStreamDynamic *thmbSection = genTHMBSection();
 	Common::MemoryWriteStreamDynamic *varsSection = genVARSSection();
 	Common::MemoryWriteStreamDynamic *versSection = genVERSSection();
 	Common::MemoryWriteStreamDynamic *zipsSection = genZIPSSection();
+
+	// ScummVMM: opening the file erases the save that was in this slot, so do
+	// it only once everything to be written is ready
+	Common::OutSaveFile *saveFile = _saveFileMan->openForSaving(filename);
+	if (!saveFile) {
+		delete metaSection;
+		delete nameSection;
+		delete thmbSection;
+		delete varsSection;
+		delete versSection;
+		delete zipsSection;
+		return Common::kWritingFailed;
+	}
+
+	debug (0, "Saving game to \'%s\'", filename.c_str());
 
 	// Let's calculate the file size!
 	uint32 fileSize = 194;

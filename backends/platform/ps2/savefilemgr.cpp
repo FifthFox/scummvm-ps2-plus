@@ -63,6 +63,21 @@ Common::String Ps2SaveFileManager::getSavePath() {
 	if (!path.empty())
 		return path;
 
+	// ScummVMM: a folder "Saves" in the game's own folder is used without
+	// setting a save path, so a set of saves can travel with the game.
+	if (ConfMan.getActiveDomain() && ConfMan.hasKey("path", ConfMan.getActiveDomainName())) {
+		Common::String dir = ConfMan.get("path", ConfMan.getActiveDomainName());
+		const PS2Device gameDev = _getDev(dir);
+		if (gameDev == USB_DEV || gameDev == HD_DEV || gameDev == MMCE_DEV || gameDev == HOST_DEV) {
+			if (dir.lastChar() != '/' && dir.lastChar() != ':')
+				dir += '/';
+			dir += "Saves/";
+			Common::FSNode saves(dir);
+			if (saves.exists() && saves.isDirectory())
+				return dir;
+		}
+	}
+
 	if (_defaultSavePath.empty()) {
 		OSystem_PS2 *sys = (OSystem_PS2 *)g_system;
 		const char *boot = sys->getBootPath();

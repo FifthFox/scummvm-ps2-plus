@@ -276,6 +276,21 @@ void QuickTimeDecoder::AudioTrackHandler::updateBuffer() {
 		_audioTrack->queueRemainingAudio();
 	else // Otherwise, queue enough to get us to the next frame plus another half second spare
 		_audioTrack->queueAudio(Audio::Timestamp(_decoder->getTimeToNextFrame() + 500, 1000));
+
+	_audioTrack->prefetchAudio();
+}
+
+void QuickTimeDecoder::AudioTrackHandler::prefetch() {
+	_audioTrack->prefetchAudio();
+}
+
+bool QuickTimeDecoder::readAhead() {
+	// The sound goes first: it needs little, and a gap in it is worse
+	for (TrackListIterator it = getTrackListBegin(); it != getTrackListEnd(); it++)
+		if ((*it)->getTrackType() == VideoDecoder::Track::kTrackTypeAudio)
+			((AudioTrackHandler *)*it)->prefetch();
+
+	return Common::QuickTimeParser::readAhead();
 }
 
 Audio::SeekableAudioStream *QuickTimeDecoder::AudioTrackHandler::getSeekableAudioStream() const {

@@ -46,6 +46,7 @@ namespace Common {
 QuickTimeParser::QuickTimeParser() {
 	_beginOffset = 0;
 	_fd = 0;
+	_audioFd = 0;
 	_scaleFactorX = 1;
 	_scaleFactorY = 1;
 	_resFork = new MacResManager();
@@ -807,6 +808,9 @@ void QuickTimeParser::close() {
 		delete _fd;
 
 	_fd = 0;
+
+	delete _audioFd;
+	_audioFd = 0;
 }
 
 QuickTimeParser::SampleDesc::SampleDesc(Track *parentTrack, uint32 codecTag) {

@@ -70,6 +70,8 @@ Ps2File::Ps2File() {
 	_readBytesBlock = 0;
 	_raWindow = 32 * 1024;
 	_raRun = 0;
+	_sequential = false;
+	_prefetchEnd = 0;
 #ifdef PS2PLUS_PROFILE
 	if (++g_profOpenFiles > g_profMaxOpenFiles)
 		g_profMaxOpenFiles = g_profOpenFiles;
@@ -315,6 +317,12 @@ void Ps2File::cacheReadAhead() {
 		// the engine seems to do sequential reads and there are no other I/Os going on. read ahead.
 		uint32 cachePosEnd = _cachePos + _bytesInCache;
 
+		if (_prefetchEnd) {
+			if (_filePos <= _prefetchEnd && cachePosEnd >= _prefetchEnd)
+				return; // all that was asked for is here
+			_prefetchEnd = 0; // reading went on somewhere else
+		}
+
 		if (_cachePos > _filePos)
 			return; // there was a seek in the meantime, don't cache.
 		// ScummVM-PS2+: with a cache larger than 1.7.0's 64 KB, the read-ahead
@@ -406,8 +414,77 @@ void Ps2File::cacheReadSync() {
 	}
 }
 
+// ScummVMM: starts to load the data at pos in the background if nothing else is
+// being read. Drops what the cache holds, so it is only for streams that jump
+// about in a known way (the sound of a movie). With a size, the whole piece is
+// loaded at once and nothing after it: the rest of a sound chunk used to wait
+// behind a large read for the pictures (Riven's Red Orb movie, up to 180 ms).
+void Ps2File::prefetch(uint32 pos, uint32 size) {
+#ifdef __PS2_FILE_SEMA__
+	WaitSema(_sema);
+#endif
+	if (_cacheOpRunning && fio.poll(_fd))
+		cacheReadSync();
+	const uint32 start = pos & ~READ_ALIGN_MASK;
+	uint32 wanted = 32 * 1024;
+	if (size)
+		wanted = MIN<uint32>((pos + size - start + READ_ALIGN_MASK) & ~READ_ALIGN_MASK, MAX_READ_STEP);
+	const bool cached = pos >= _cachePos && pos < _cachePos + _bytesInCache;
+	if (_mode == O_RDONLY && !_cacheOpRunning && !cached && pos < _fileSize && fio.fioAvail()) {
+		bool ok = true;
+		if (_physFilePos != start) {
+			ok = fio.seek(_fd, start, SEEK_SET) == (int)start;
+			if (ok)
+				_physFilePos = start;
+		}
+		if (ok) {
+			_cachePos = start;
+			_cacheOfs = _bytesInCache = 0;
+			_raWindow = 32 * 1024;
+			_raRun = 0;
+			_cacheOpRunning = true;
+			fio.read(_fd, _cacheBuf, wanted);
+			_prefetchEnd = size ? pos + size : 0;
+		}
+	}
+#ifdef __PS2_FILE_SEMA__
+	SignalSema(_sema);
+#endif
+}
+
+// ScummVMM: keeps the cache filling between reads. From the first call on, the
+// file is taken to be read from front to back, so the read-ahead starts large.
+bool Ps2File::readAhead() {
+	if (_mode != O_RDONLY)
+		return true;
+#ifdef __PS2_FILE_SEMA__
+	WaitSema(_sema);
+#endif
+	_sequential = true;
+	_raWindow = CACHE_FILL_MIN;
+	bool full = false;
+	if (_cacheOpRunning && fio.poll(_fd))
+		cacheReadSync();
+	if (!_cacheOpRunning) {
+		// Outside of the cache, only a read can tell where to go on
+		if (_filePos < _cachePos || _filePos >= _cachePos + _bytesInCache)
+			full = true;
+		else if (fio.fioAvail()) {
+			cacheReadAhead();
+			full = !_cacheOpRunning;
+		}
+	}
+#ifdef __PS2_FILE_SEMA__
+	SignalSema(_sema);
+#endif
+	return full;
+}
+
 uint32 Ps2File::read(void *dest, uint32 len) {
 	PS2PROF_SCOPE(PROF_READ);
+#ifdef PS2PLUS_PROFILE
+	const unsigned int tStart = ps2profNow();
+#endif
 	// uint32 r=0, d=0, ds=0, sz=0;
 #ifdef __PS2_FILE_SEMA__
 	WaitSema(_sema);
@@ -441,6 +518,13 @@ uint32 Ps2File::read(void *dest, uint32 len) {
 	uint8 *destBuf = (uint8 *)dest;
 	if ((_filePos < _cachePos) || (_filePos + len > _cachePos + _bytesInCache))
 		cacheReadSync(); // we have to read from CD, sync cache.
+#ifdef PS2PLUS_PROFILE
+	const unsigned int tAhead = ps2profNow();
+	unsigned int tSeek = 0, tRead = 0;
+	bool othersBusy = false;
+	const int32 startPos = _filePos;
+	const uint32 oldCachePos = _cachePos, oldCacheLen = _bytesInCache, oldPhys = _physFilePos;
+#endif
 
 	while (len && (_filePos != _fileSize)) {
 		if ((_filePos >= _cachePos) && (_filePos < _cachePos + _bytesInCache)) { // read from cache
@@ -459,13 +543,17 @@ uint32 Ps2File::read(void *dest, uint32 len) {
 			len -= cpyLen;
 		} else { // cache miss
 			assert(!_cacheOpRunning);
+#ifdef PS2PLUS_PROFILE
+			unsigned int t1 = ps2profNow();
+			othersBusy |= !fio.fioAvail();
+#endif
 			if (_physFilePos != _filePos) {
 				// (a jump of more than 32 KB counts as a seek; 1.7.0 used
 				// CACHE_SIZE / 2, which is the same for the 64 KB cache)
 				if ((_filePos < _physFilePos) || (_filePos > _physFilePos + MIN<uint32>(CACHE_SIZE / 2, 32 * 1024)))
 					_readBytesBlock = 0; // reset cache hit count
 				// any seek out of the cache resets the read-ahead window
-				_raWindow = 32 * 1024;
+				_raWindow = _sequential ? (uint32)CACHE_FILL_MIN : 32 * 1024;
 				_raRun = 0;
 
 				_physFilePos = _filePos & ~READ_ALIGN_MASK;
@@ -473,6 +561,10 @@ uint32 Ps2File::read(void *dest, uint32 len) {
 					break; // read beyond EOF
 			}
 
+#ifdef PS2PLUS_PROFILE
+			tSeek += ps2profNow() - t1;
+			t1 = ps2profNow();
+#endif
 			int doRead = len + (_filePos - _physFilePos);
 			doRead = (doRead + READ_ALIGN_MASK) & ~READ_ALIGN_MASK;
 
@@ -492,6 +584,9 @@ uint32 Ps2File::read(void *dest, uint32 len) {
 				}
 				_bytesInCache = res;
 			}
+#ifdef PS2PLUS_PROFILE
+			tRead += ps2profNow() - t1;
+#endif
 			_physFilePos += _bytesInCache;
 			if (!_bytesInCache)
 				break; // EOF
@@ -499,7 +594,22 @@ uint32 Ps2File::read(void *dest, uint32 len) {
 	}
 #ifndef ENABLE_PROFILING
 	// doesn't play nice with -pg
+#ifdef PS2PLUS_PROFILE
+	const unsigned int tCopied = ps2profNow();
+#endif
 	cacheReadAhead();
+#ifdef PS2PLUS_PROFILE
+	{
+		// Slow reads, and what they waited for: the read-ahead already under
+		// way, moving to another place in the file, the read itself, or
+		// starting the next read-ahead
+		const unsigned int kMs = 294912, end = ps2profNow();
+		if (end - tStart >= 40 * kMs)
+			ps2profNote("slow read %u ms: ahead %u, seek %u%s, read %u, next %u | fd %d pos %d len %d, had %u+%u, next %u, window %u",
+			            (end - tStart) / kMs, (tAhead - tStart) / kMs, tSeek / kMs, othersBusy ? " (busy)" : "", tRead / kMs,
+			            (end - tCopied) / kMs, _fd, startPos, (int)(destBuf - (uint8 *)dest), oldCachePos, oldCacheLen, oldPhys, _raWindow / 1024);
+	}
+#endif
 #endif
 #ifdef __PS2_FILE_SEMA__
 	SignalSema(_sema);

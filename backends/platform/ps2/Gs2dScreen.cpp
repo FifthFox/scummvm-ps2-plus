@@ -297,8 +297,7 @@ Gs2dScreen::Gs2dScreen(uint16 width, uint16 height) {
 	kFullScreen[0].y = ORIGIN_Y;
 	kFullScreen[1].x = SCALE(_tvWidth) + ORIGIN_X;
 	kFullScreen[1].y = SCALE(_tvHeight) + ORIGIN_Y;
-	_blitCoords[0] = kFullScreen[0];
-	_blitCoords[1] = kFullScreen[1];
+	setPictureShape();
 	_texCoords[0].u = SCALE(1);
 	_texCoords[0].v = SCALE(1);
 	_texCoords[1].u = SCALE(_width);
@@ -320,7 +319,7 @@ Gs2dScreen::Gs2dScreen(uint16 width, uint16 height) {
 	_showOverlay = false;
 	_showMouse = false;
 	_mouseScaleX = (_tvWidth << 8) / _width;
-	_mouseScaleY = (_tvHeight << 8) / _height;
+	_mouseScaleY = (_picHeight << 8) / _height;
 	setMouseXy(_width / 2, _height / 2);
 	_mTraCol = 255;
 	_shakePos = 0;
@@ -461,6 +460,21 @@ void Gs2dScreen::createAnimTextures(void) {
 	free(buf);
 }
 
+// ScummVMM: where the game picture goes on the TV. It fills the screen, except
+// for Riven's 608 x 436: made for square pixels, it would be 5 % too tall.
+void Gs2dScreen::setPictureShape(void) {
+	_picHeight = _tvHeight;
+	if (_width == 608 && _height == 436)
+		_picHeight = ((_tvHeight * _height * 4) / (_width * 3)) & ~1;
+	_picTop = (_tvHeight - _picHeight) / 2;
+	_picCoords[0] = kFullScreen[0];
+	_picCoords[1] = kFullScreen[1];
+	_picCoords[0].y = SCALE(_picTop) + ORIGIN_Y;
+	_picCoords[1].y = SCALE(_picTop + _picHeight) + ORIGIN_Y;
+	_blitCoords[0] = _picCoords[0];
+	_blitCoords[1] = _picCoords[1];
+}
+
 void Gs2dScreen::newScreenSize(uint16 width, uint16 height) {
 #ifdef USE_RGB_COLOR
 	newScreenSize(width, height, 1);
@@ -469,6 +483,8 @@ void Gs2dScreen::newScreenSize(uint16 width, uint16 height) {
 Graphics::PixelFormat Gs2dScreen::getScreenFormat(void) const {
 	if (_bpp == 2)
 		return _overlayFormat;
+	if (_bpp == 4) // GS PSMCT32
+		return Graphics::PixelFormat(4, 8, 8, 8, 0, 0, 8, 16, 0);
 	return Graphics::PixelFormat::createFormatCLUT8();
 }
 
@@ -488,6 +504,7 @@ void Gs2dScreen::newScreenSize(uint16 width, uint16 height, uint8 bytesPerPixel)
 	_width = width;
 	_height = height;
 	_pitch = (width + 127) & ~127;
+	setPictureShape();
 
 	// malloc new buffers
 	free(_screenBuf);
@@ -512,7 +529,7 @@ void Gs2dScreen::newScreenSize(uint16 width, uint16 height, uint8 bytesPerPixel)
 	_texCoords[1].u = SCALE(_width);
 	_texCoords[1].v = SCALE(_height);
 	_mouseScaleX = (_tvWidth << 8) / _width;
-	_mouseScaleY = (_tvHeight << 8) / _height;
+	_mouseScaleY = (_picHeight << 8) / _height;
 	setMouseXy(_width / 2, _height / 2);
 	setupPrescale();
 
@@ -675,7 +692,9 @@ void Gs2dScreen::uploadToVram(void) {
 	} else {
 		if (_screenChanged) {
 #ifdef USE_RGB_COLOR
-			if (_bpp == 2)
+			if (_bpp == 4)
+				_dmaPipe->uploadTex(_texPtrs[SCREEN], _pitch, 0, 0, GS_PSMCT32, _screenBuf, _width, _height);
+			else if (_bpp == 2)
 				_dmaPipe->uploadTex(_texPtrs[SCREEN], _pitch, 0, 0, GS_PSMCT16, _screenBuf, _width, _height);
 			else
 #endif
@@ -713,7 +732,9 @@ void Gs2dScreen::setupPrescale(void) {
 	// 64 x 64 in 16 bit).
 	// It may overlap the end of the 16 bit overlay picture: the two are never
 	// on screen together, and each is written again before it is shown.
-	const uint32 texSize = (_pitch * _bpp / 128) * ((_height + 63) / 64) * 8192;
+	// 64 x 32 in 32 bit.
+	const uint32 texSize = (_bpp == 4) ? (_pitch / 64) * ((_height + 31) / 32) * 8192
+	                                   : (_pitch * _bpp / 128) * ((_height + 63) / 64) * 8192;
 	_prescalePtr = (_texPtrs[SCREEN] + texSize + 8191) & ~8191;
 
 	while (_prescaleY >= 1) {
@@ -732,7 +753,7 @@ void Gs2dScreen::setupPrescale(void) {
 void Gs2dScreen::drawMouse(void) {
 	GsVertex mouseCoords[2];
 	mouseCoords[0].x = (((_mouseX - _hotSpotX) * _mouseScaleX + 8) >> 4) + ORIGIN_X;
-	mouseCoords[0].y = (((_mouseY - _hotSpotY) * _mouseScaleY + 8) >> 4) + ORIGIN_Y;
+	mouseCoords[0].y = (((_mouseY - _hotSpotY) * _mouseScaleY + 8) >> 4) + _picCoords[0].y;
 	mouseCoords[1].x = mouseCoords[0].x + (((M_SIZE * _mouseScaleX) + 8) >> 4);
 	mouseCoords[1].y = mouseCoords[0].y + (((M_SIZE * _mouseScaleY) + 8) >> 4);
 	mouseCoords[0].z = mouseCoords[1].z = 0;
@@ -743,7 +764,9 @@ void Gs2dScreen::drawMouse(void) {
 
 // The game picture as the GS texture: 8 bit with a palette, or 16 bit.
 void Gs2dScreen::setGameTex(uint8 filter) {
-	if (_bpp == 2)
+	if (_bpp == 4)
+		_dmaPipe->setTex(_texPtrs[SCREEN], _pitch, TEX_POW, TEX_POW, GS_PSMCT32, 0, 0, 0, 0, filter);
+	else if (_bpp == 2)
 		_dmaPipe->setTex(_texPtrs[SCREEN], _pitch, TEX_POW, TEX_POW, GS_PSMCT16, 0, 0, 0, 0, filter);
 	else
 		_dmaPipe->setTex(_texPtrs[SCREEN], _pitch, TEX_POW, TEX_POW, GS_PSMT8, _clutPtrs[SCREEN], 0, 64, GS_PSMCT32, filter);
@@ -817,7 +840,7 @@ void Gs2dScreen::updateScreen(void) {
 #else
 			_dmaPipe->setTex(_texPtrs[SCREEN], _width, TEX_POW, TEX_POW, GS_PSMCT16, 0, 0, 0, 0);
 #endif
-			_dmaPipe->textureRect(kFullScreen + 0, kFullScreen + 1, _texCoords + 0, _texCoords + 1);
+			_dmaPipe->textureRect(_picCoords + 0, _picCoords + 1, _texCoords + 0, _texCoords + 1);
 			if (_showMouse)
 				drawMouse();
 		} else
@@ -876,8 +899,8 @@ int16 Gs2dScreen::getOverlayHeight(void) {
 
 void Gs2dScreen::setShakePos(int shake) {
 	_shakePos = (shake * _mouseScaleY) >> 8;
-	_blitCoords[0].y = SCALE(_shakePos) + ORIGIN_Y;
-	_blitCoords[1].y = SCALE(_tvHeight + _shakePos) + ORIGIN_Y;
+	_blitCoords[0].y = SCALE(_picTop + _shakePos) + ORIGIN_Y;
+	_blitCoords[1].y = SCALE(_picTop + _picHeight + _shakePos) + ORIGIN_Y;
 }
 
 void Gs2dScreen::copyPrintfOverlay(const uint8 *buf) {
@@ -924,6 +947,13 @@ void Gs2dScreen::clearOverlay(void) {
 #ifdef USE_RGB_COLOR
 	if (_bpp == 2) { // the game screen is already in the overlay's format
 		memcpy(_overlayBuf, _screenBuf, _width * _height * 2);
+		SignalSema(g_DmacSema);
+		return;
+	}
+	if (_bpp == 4) {
+		const uint32 *src = (const uint32 *)_screenBuf;
+		for (int cnt = 0; cnt < _width * _height; cnt++)
+			_overlayBuf[cnt] = ((src[cnt] >> 3) & 0x1F) | (((src[cnt] >> 11) & 0x1F) << 5) | (((src[cnt] >> 19) & 0x1F) << 10);
 		SignalSema(g_DmacSema);
 		return;
 	}
@@ -1033,7 +1063,7 @@ void Gs2dScreen::playAnim(void) {
 #else
 				_dmaPipe->setTex(_texPtrs[SCREEN], _width, TEX_POW, TEX_POW, GS_PSMCT16, 0, 0, 0, 0);
 #endif
-				_dmaPipe->textureRect(kFullScreen + 0, kFullScreen + 1, _texCoords + 0, _texCoords + 1);
+				_dmaPipe->textureRect(_picCoords + 0, _picCoords + 1, _texCoords + 0, _texCoords + 1);
 				if (_showMouse)
 					drawMouse();
 			} else

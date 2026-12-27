@@ -104,6 +104,9 @@ public:
 	CursorManager *_cursor;
 
 	virtual Common::SeekableReadStream *getResource(uint32 tag, uint16 id);
+	// ScummVMM: a resource of at least minSize bytes through a file handle of
+	// its own (see Archive::openResource); NULL if it is smaller.
+	Common::SeekableReadStream *openLongResource(uint32 tag, uint16 id, uint32 minSize);
 	bool hasResource(uint32 tag, uint16 id);
 	bool hasResource(uint32 tag, const Common::String &resName);
 	uint32 getResourceOffset(uint32 tag, uint16 id);

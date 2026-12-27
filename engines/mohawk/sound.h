@@ -97,7 +97,7 @@ struct DataChunk {
 	Common::SeekableReadStream *audioData;
 };
 
-Audio::RewindableAudioStream *makeMohawkWaveStream(Common::SeekableReadStream *stream, CueList *cueList = nullptr);
+Audio::RewindableAudioStream *makeMohawkWaveStream(Common::SeekableReadStream *stream, CueList *cueList = nullptr, bool streamed = false);
 
 class MohawkEngine;
 

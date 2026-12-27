@@ -20,6 +20,7 @@
  *
  */
 
+#include "common/bufferedstream.h"
 #include "common/debug.h"
 #include "common/events.h"
 #include "common/substream.h"
@@ -41,7 +42,7 @@
 
 namespace Mohawk {
 
-Audio::RewindableAudioStream *makeMohawkWaveStream(Common::SeekableReadStream *stream, CueList *cueList) {
+Audio::RewindableAudioStream *makeMohawkWaveStream(Common::SeekableReadStream *stream, CueList *cueList, bool streamed) {
 	uint32 tag = 0;
 	ADPCMStatus adpcmStatus;
 	DataChunk dataChunk;
@@ -149,7 +150,17 @@ Audio::RewindableAudioStream *makeMohawkWaveStream(Common::SeekableReadStream *s
 				// files and therefore does not contain any of this metadata and we have to specify
 				// whether or not to loop elsewhere.
 
-				dataChunk.audioData = stream->readStream(dataSize);
+				if (streamed) {
+					// keeps the original stream, which has a file of its own
+					uint32 dataPos = stream->pos();
+					uint32 dataEnd = MIN<uint32>(dataPos + dataSize, stream->size());
+					dataSize = dataEnd - dataPos;
+					dataChunk.audioData = Common::wrapBufferedSeekableReadStream(
+						new Common::SeekableSubReadStream(stream, dataPos, dataEnd, DisposeAfterUse::YES),
+						4096, DisposeAfterUse::YES);
+				} else {
+					dataChunk.audioData = stream->readStream(dataSize);
+				}
 				break;
 			default:
 				error ("Unknown tag found in 'tWAV' chunk -- '%s'", tag2str(tag));
@@ -157,7 +168,8 @@ Audio::RewindableAudioStream *makeMohawkWaveStream(Common::SeekableReadStream *s
 	}
 
 	// makeMohawkWaveStream always takes control of the original stream
-	delete stream;
+	if (!streamed)
+		delete stream;
 
 	// The sound in Myst uses raw unsigned 8-bit data
 	// The sound in the CD version of Riven is encoded in Intel DVI ADPCM

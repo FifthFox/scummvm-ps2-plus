@@ -34,7 +34,13 @@ RivenGraphics::RivenGraphics(MohawkEngine_Riven* vm) : GraphicsManager(), _vm(vm
 	_bitmapDecoder = new MohawkBitmap();
 
 	// Give me the best you've got!
+#ifdef __PLAYSTATION2__
+	// ScummVMM: the PS2 offers 16 bits first; skies in the movies need all 24
+	Graphics::PixelFormat format(4, 8, 8, 8, 0, 0, 8, 16, 0);
+	initGraphics(608, 436, true, &format);
+#else
 	initGraphics(608, 436, true, NULL);
+#endif
 	_pixelFormat = _vm->_system->getScreenFormat();
 
 	if (_pixelFormat.bytesPerPixel == 1)

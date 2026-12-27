@@ -87,6 +87,14 @@ Common::SeekableReadStream *MohawkEngine::getResource(uint32 tag, uint16 id) {
 	return NULL;
 }
 
+Common::SeekableReadStream *MohawkEngine::openLongResource(uint32 tag, uint16 id, uint32 minSize) {
+	for (uint32 i = 0; i < _mhk.size(); i++)
+		if (_mhk[i]->hasResource(tag, id))
+			return _mhk[i]->getResourceSize(tag, id) >= minSize ? _mhk[i]->openResource(tag, id) : NULL;
+
+	return NULL;
+}
+
 bool MohawkEngine::hasResource(uint32 tag, uint16 id) {
 	for (uint32 i = 0; i < _mhk.size(); i++)
 		if (_mhk[i]->hasResource(tag, id))
