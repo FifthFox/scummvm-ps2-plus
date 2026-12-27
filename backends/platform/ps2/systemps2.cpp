@@ -1695,4 +1695,7 @@ void OSystem_PS2::logMessage(LogMessageType::Type type, const char *message) {
 	// engine warnings/errors (e.g. why a game failed to start). Send them to
 	// the SIO console, which PCSX2 shows as EE output.
 	sioprintf("%s", message);
+	// ScummVMM: an error ends the game, so leave the reason in PROF.TXT
+	if (type == LogMessageType::kError)
+		PS2PROF_EVENT("error: %s", message);
 }
