@@ -377,6 +377,14 @@ uint32 QuickTimeDecoder::VideoTrackHandler::preloadEdits(uint32 maxBytes) {
 
 		uint32 prevDuration, totalDuration;
 		const uint32 target = findEditFrame(edit, prevDuration, totalDuration);
+
+		// All or nothing: a part of them does not save the jump back
+		uint32 needed = 0;
+		for (uint32 frame = findKeyFrame(target); frame < target; frame++)
+			needed += _parent->sampleSizes[frame];
+		if (needed > maxBytes)
+			continue;
+
 		for (uint32 frame = findKeyFrame(target); frame < target; frame++) {
 			bool have = false;
 			for (uint i = 0; i < _packets.size() && !have; i++)
@@ -750,6 +758,41 @@ uint32 QuickTimeDecoder::VideoTrackHandler::findEditFrame(uint32 edit, uint32 &p
 	return frameNum;
 }
 
+// ScummVMM: true if the picture last decoded is a still one and the given frame
+// is that same one again. Riven's movies b/185 and b/194 end like this: they
+// jump to the still end of a repeated scene, 614 frames (9 MB) after the last
+// keyframe. Playing on without decoding those gives the very same pictures.
+// Only for Cinepak, where the same data gives the same picture.
+bool QuickTimeDecoder::VideoTrackHandler::showsSamePicture(uint32 frame) {
+	static const uint32 kMinFrames = 30; // for fewer it is not worth the reading
+
+	if (_curFrame < 1 || _parent->sampleSize != 0 || frame - findKeyFrame(frame) < kMinFrames)
+		return false;
+
+	const uint32 frames[3] = { (uint32)_curFrame, (uint32)_curFrame - 1, frame };
+	const uint32 size = _parent->sampleSizes[frame];
+	if (_parent->sampleSizes[frames[0]] != size || _parent->sampleSizes[frames[1]] != size)
+		return false;
+
+	const int32 oldFrame = _curFrame;
+	byte *data[3] = { 0, 0, 0 };
+	bool same = true;
+	for (uint i = 0; i < 3 && same; i++) {
+		uint32 descId = 0;
+		_curFrame = frames[i];
+		Common::SeekableReadStream *packet = getNextFramePacket(descId);
+		data[i] = (byte *)malloc(size);
+		same = packet && data[i] && descId && descId <= _parent->sampleDescs.size()
+		       && ((VideoSampleDesc *)_parent->sampleDescs[descId - 1])->getCodecTag() == MKTAG('c', 'v', 'i', 'd')
+		       && packet->read(data[i], size) == size && !memcmp(data[0], data[i], size);
+		delete packet;
+	}
+	for (uint i = 0; i < 3; i++)
+		free(data[i]);
+	_curFrame = oldFrame;
+	return same;
+}
+
 void QuickTimeDecoder::VideoTrackHandler::enterNewEditList(bool bufferFrames) {
 	// Bypass all empty edit lists first
 	while (!atLastEdit() && _parent->editList[_curEdit].mediaTime == -1)
@@ -761,7 +804,10 @@ void QuickTimeDecoder::VideoTrackHandler::enterNewEditList(bool bufferFrames) {
 	uint32 prevDuration, totalDuration;
 	const uint32 frameNum = findEditFrame(_curEdit, prevDuration, totalDuration);
 
-	if (bufferFrames) {
+	if (bufferFrames && frameNum > 0 && showsSamePicture(frameNum - 1)) {
+		// ScummVMM: no need to go back to the keyframe
+		_curFrame = frameNum - 1;
+	} else if (bufferFrames) {
 		// Track down the keyframe
 		// Then decode until the frame before target
 		_curFrame = findKeyFrame(frameNum) - 1;

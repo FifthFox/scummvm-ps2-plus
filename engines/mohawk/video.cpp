@@ -36,6 +36,7 @@
 #include "common/debug.h"
 #include "common/events.h"
 #include "common/textconsole.h"
+#include "common/memstream.h"
 #include "common/system.h"
 
 #include "graphics/palette.h"
@@ -615,6 +616,33 @@ void VideoManager::disableAllMovies() {
 		(*it)->setEnabled(false);
 }
 
+// Replaces the stream by a copy in memory if it is small and memory is not short
+static bool loadIntoMemory(Common::SeekableReadStream *&stream) {
+	const uint32 kMaxSize = 128 * 1024, kKeepFree = 768 * 1024;
+	const uint32 size = stream->size();
+	if (size == 0 || size > kMaxSize)
+		return false;
+
+	void *test = malloc(size + kKeepFree);
+	if (!test)
+		return false;
+	free(test);
+
+	byte *data = (byte *)malloc(size);
+	if (!data)
+		return false;
+	if (stream->read(data, size) != size) {
+		free(data);
+		stream->clearErr();
+		stream->seek(0);
+		return false;
+	}
+
+	delete stream;
+	stream = new Common::MemoryReadStream(data, size, DisposeAfterUse::YES);
+	return true;
+}
+
 VideoEntryPtr VideoManager::open(uint16 id) {
 	// If this video is already playing, return that handle
 	VideoHandle oldHandle = findVideoHandle(id);
@@ -627,9 +655,13 @@ VideoEntryPtr VideoManager::open(uint16 id) {
 	// ScummVMM: two large movies can play at once (Rebel Age), so each reads
 	// from the drive through its own file handle
 	Common::SeekableReadStream *stream = _vm->openLongResource(ID_TMOV, id, kSeparateFileSize);
-	video->loadStream(stream ? stream : _vm->getResource(ID_TMOV, id));
+	Common::SeekableReadStream *movie = stream ? stream : _vm->getResource(ID_TMOV, id);
+	// ... and small ones are loaded whole. Several of them at once (Boiler
+	// Island) made the drive jump back and forth, and they fell behind.
+	const bool inMemory = !stream && loadIntoMemory(movie);
+	video->loadStream(movie);
 	// ScummVMM: long movies get a file handle of their own for the sound
-	if (video->getDuration().msecs() >= kSeparateAudioDuration)
+	if (!inMemory && video->getDuration().msecs() >= kSeparateAudioDuration)
 		video->setAudioStream(_vm->openLongResource(ID_TMOV, id, 0));
 
 	// Create the entry
