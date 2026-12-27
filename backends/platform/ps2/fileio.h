@@ -86,6 +86,8 @@ private:
 
 	uint8 *_cacheBuf;
 	uint32 _bufSize; // allocated size of _cacheBuf (grows for writes)
+	uint32 _ringSize; // part of it used for reading, see growRing()
+	bool growRing(uint32 wanted);
 	bool _cacheOpRunning;
 	uint32 _physFilePos;
 	uint32 _bytesInCache, _cacheOfs;

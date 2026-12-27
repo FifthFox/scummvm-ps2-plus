@@ -59,8 +59,10 @@ Ps2File::Ps2File() {
 	_eof = false;
 	_err = false;
 
-	// reads use a ring of CACHE_SIZE; writes are buffered whole and grow it
-	_bufSize = (CACHE_SIZE > 128 * 1024) ? CACHE_SIZE : 128 * 1024;
+	// reads use a ring that starts small and grows up to CACHE_SIZE while a
+	// file is streamed; writes are buffered whole and grow it as needed
+	_bufSize = 128 * 1024;
+	_ringSize = MIN<uint32>(CACHE_SIZE, _bufSize);
 	_cacheBuf = (uint8 *)memalign(64, _bufSize);
 
 	_cacheOpRunning = 0;
@@ -307,6 +309,36 @@ int Ps2File::seek(int32 offset, int origin) {
 	return res;
 }
 
+// ScummVMM: every open file had a buffer of CACHE_SIZE (512 KB), but only files
+// that are streamed make use of it. Riven has up to 8 files open.
+// Not while a read is under way. Returns false if there is no memory for it.
+bool Ps2File::growRing(uint32 wanted) {
+	if (wanted > CACHE_SIZE)
+		wanted = CACHE_SIZE;
+	if (wanted > _fileSize)
+		wanted = _fileSize; // all of it fits
+	if (_ringSize >= wanted)
+		return true;
+
+	uint32 newSize = _ringSize;
+	while (newSize < wanted)
+		newSize *= 2;
+	if (newSize > CACHE_SIZE)
+		newSize = CACHE_SIZE;
+	uint8 *newBuf = (uint8 *)memalign(64, newSize);
+	if (!newBuf)
+		return false;
+
+	const uint32 first = MIN(_bytesInCache, _ringSize - _cacheOfs);
+	memcpy(newBuf, _cacheBuf + _cacheOfs, first);
+	memcpy(newBuf + first, _cacheBuf, _bytesInCache - first);
+	free(_cacheBuf);
+	_cacheBuf = newBuf;
+	_cacheOfs = 0;
+	_bufSize = _ringSize = newSize;
+	return true;
+}
+
 void Ps2File::cacheReadAhead() {
 	if (_cacheOpRunning) {
 		// there's already some cache read running
@@ -336,6 +368,10 @@ void Ps2File::cacheReadAhead() {
 		uint32 step = 0;
 		if (CACHE_SIZE > 64 * 1024) {
 			fillTarget = MIN<uint32>(_raWindow, CACHE_FILL_MIN);
+			// the old data kept, the target, and one more step
+			const uint32 room = 64 * 1024 + fillTarget + MIN<uint32>(MAX_READ_STEP, fillTarget / 2);
+			if (!growRing(room))
+				fillTarget = MIN<uint32>(fillTarget, _ringSize / 4);
 			// wait until a whole step fits: fewer, larger USB requests
 			step = MIN<uint32>(MAX_READ_STEP, fillTarget / 2);
 		}
@@ -365,7 +401,7 @@ void Ps2File::cacheReadAhead() {
 			cacheDiff &= ~READ_ALIGN_MASK;
 			_bytesInCache -= cacheDiff;
 			_cachePos += cacheDiff;
-			_cacheOfs = (_cacheOfs + cacheDiff) % CACHE_SIZE;
+			_cacheOfs = (_cacheOfs + cacheDiff) % _ringSize;
 		}
 
 		if (_physFilePos != cachePosEnd) {
@@ -378,10 +414,10 @@ void Ps2File::cacheReadAhead() {
 			}
 		}
 
-		uint32 cacheDest = (_cacheOfs + _bytesInCache) % CACHE_SIZE;
-		uint32 cacheRead = CACHE_SIZE - _bytesInCache;
-		if (cacheDest + cacheRead > CACHE_SIZE)
-			cacheRead = CACHE_SIZE - cacheDest;
+		uint32 cacheDest = (_cacheOfs + _bytesInCache) % _ringSize;
+		uint32 cacheRead = _ringSize - _bytesInCache;
+		if (cacheDest + cacheRead > _ringSize)
+			cacheRead = _ringSize - cacheDest;
 		if (cacheRead > MAX_READ_STEP)
 			cacheRead = MAX_READ_STEP;
 		// don't fetch far beyond the target (at least 32 KB, cache-line aligned)
@@ -528,12 +564,12 @@ uint32 Ps2File::read(void *dest, uint32 len) {
 
 	while (len && (_filePos != _fileSize)) {
 		if ((_filePos >= _cachePos) && (_filePos < _cachePos + _bytesInCache)) { // read from cache
-			uint32 staPos = (_cacheOfs + (_filePos - _cachePos)) % CACHE_SIZE;
+			uint32 staPos = (_cacheOfs + (_filePos - _cachePos)) % _ringSize;
 			uint32 cpyLen = _bytesInCache - (_filePos - _cachePos);
 			if (cpyLen > len)
 				cpyLen = len;
-			if (staPos + cpyLen > CACHE_SIZE)
-				cpyLen = CACHE_SIZE - staPos;
+			if (staPos + cpyLen > _ringSize)
+				cpyLen = _ringSize - staPos;
 
 			assert(cpyLen);
 			memcpy(destBuf, _cacheBuf + staPos, cpyLen);
