@@ -14,6 +14,9 @@
  * keep a table of the pieces they are stored in ("link map"), so moving to
  * another place in a large file no longer follows its cluster chain from the
  * start (0.3 to 0.8 s in a 559 MB file), and reads run on across clusters.
+ * In ff.c, the search for free space on FAT32 reads the FAT in larger steps, is
+ * done once after mounting, and no longer starts from the place of an
+ * overwritten file (a new file could take 3 s in the middle of a game).
  */
 //---------------------------------------------------------------------------
 #include <errno.h>
@@ -165,6 +168,8 @@ static FRESULT fatfs_fs_driver_mount_bd(int mount_info_index, struct block_devic
     ret = f_mount(&(fs_driver_mount_info[mount_info_index].fatfs), mount_point, 1);
     if (ret != FR_OK) {
         fs_driver_mount_info[mount_info_index].mounted_bd = NULL;
+    } else {
+        ff_suggest_free(&(fs_driver_mount_info[mount_info_index].fatfs)); // ScummVMM
     }
     return ret;
 }

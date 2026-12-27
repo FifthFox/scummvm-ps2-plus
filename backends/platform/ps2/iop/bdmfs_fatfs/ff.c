@@ -1535,6 +1535,91 @@ static FRESULT remove_chain (	/* FR_OK(0):succeeded, !=0:error */
 
 
 /*-----------------------------------------------------------------------*/
+/* ScummVMM: find free clusters on FAT32, reading the FAT in larger steps */
+/*-----------------------------------------------------------------------*/
+#ifdef _IOP
+void* malloc (int size);
+void free (void* ptr);
+#else
+#include <stdlib.h>
+#endif
+
+#define FIND_SECTORS	16		/* Read this much of the FAT at once */
+
+static DWORD find_free32 (	/* 0:None found, 1:Cannot search this way, 0xFFFFFFFF:Disk error, >=2:First cluster */
+	FATFS* fs,		/* Filesystem object (FAT32) */
+	DWORD start,	/* First cluster to check */
+	DWORD stop,		/* Last cluster to check, after going round the end of the volume if it is before start */
+	DWORD run,		/* Number of free clusters needed in a row */
+	UINT limit		/* Give up after this many reads (0:never) */
+)
+{
+	const DWORD per = SS(fs) / 4;
+	DWORD cl = start, left, len = 0, ret = 0;
+	LBA_t first = 0;
+	UINT count = 0, reads = 0;
+	BYTE *buf;
+
+
+	if (start < 2 || start >= fs->n_fatent || stop < 2 || stop >= fs->n_fatent) return 1;
+	if (sync_window(fs) != FR_OK) return 0xFFFFFFFF;	/* The FAT on the disk must be up to date */
+	buf = malloc(FIND_SECTORS * SS(fs));
+	if (!buf) return 1;
+
+	left = (stop >= start) ? stop - start + 1 : (fs->n_fatent - start) + (stop - 1);
+	for ( ; left > 0; left--) {
+		DWORD sect = cl / per;
+
+		if (count == 0 || sect < first || sect >= first + count) {
+			if (limit && reads == limit) break;
+			reads++;
+			first = sect;
+			count = (fs->fsize - sect < FIND_SECTORS) ? (UINT)(fs->fsize - sect) : FIND_SECTORS;
+			if (disk_read(fs->pdrv, buf, fs->fatbase + sect, count) != RES_OK) {
+				ret = 0xFFFFFFFF;
+				break;
+			}
+		}
+		if ((ld_32(buf + (UINT)(sect - first) * SS(fs) + cl % per * 4) & 0x0FFFFFFF) == 0) {
+			if (++len == run) {
+				ret = cl - run + 1;
+				break;
+			}
+		} else {
+			len = 0;
+		}
+		if (++cl >= fs->n_fatent) {		/* Go on from the start of the volume */
+			cl = 2;
+			len = 0;
+		}
+	}
+
+	free(buf);
+	return ret;
+}
+
+
+/* After mounting: move the suggested cluster to a large enough free space.
+/  A computer often leaves it before gigabytes of files, and then the first new
+/  file would have to search through all of them, in the middle of a game. */
+void ff_suggest_free (
+	FATFS* fs
+)
+{
+	DWORD cl;
+
+
+	if (fs->fs_type != FS_FAT32) return;
+	cl = fs->last_clst;
+	if (cl < 2 || cl >= fs->n_fatent) cl = 2;
+	cl = find_free32(fs, cl, (cl == 2) ? fs->n_fatent - 1 : cl - 1, 64, 256);
+	if (cl >= 2 && cl < fs->n_fatent) fs->last_clst = cl - 1;
+}
+
+
+
+
+/*-----------------------------------------------------------------------*/
 /* FAT handling - Stretch a chain or Create a new chain                  */
 /*-----------------------------------------------------------------------*/
 
@@ -1607,6 +1692,14 @@ static DWORD create_chain (	/* 0:No free cluster, 1:Internal error, 0xFFFFFFFF:D
 				if (ncl >= fs->n_fatent) {		/* Check wrap-around */
 					ncl = 2;
 					if (ncl > scl) return 0;	/* No free cluster found? */
+				}
+				if (fs->fs_type == FS_FAT32 && ncl != scl && ncl % (SS(fs) / 4) == 0) {	/* ScummVMM: not in this sector, search faster */
+					cs = find_free32(fs, ncl, (scl < 2) ? fs->n_fatent - 1 : scl, 1, 0);
+					if (cs == 0 || cs == 0xFFFFFFFF) return cs;
+					if (cs != 1) {
+						ncl = cs;
+						break;
+					}
 				}
 				cs = get_fat(obj, ncl);			/* Get the cluster status */
 				if (cs == 0) break;				/* Found a free cluster? */
@@ -3893,7 +3986,8 @@ FRESULT f_open (
 						res = remove_chain(&dj.obj, cl, 0);
 						if (res == FR_OK) {
 							res = move_window(fs, sc);
-							fs->last_clst = cl - 1;		/* Reuse the cluster hole */
+							/* ScummVMM: the suggested cluster stays where it is. In the hole, the next
+							/  new file would have to search from there. */
 						}
 					}
 				}

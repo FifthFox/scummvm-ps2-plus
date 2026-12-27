@@ -5,7 +5,8 @@
 #
 # Sources: ps2sdk iop/fs/bdmfs_fatfs (LICENSE-ps2sdk.txt) and FatFs R0.16,
 # github.com/fjtrujy/FatFs, branch iop-r0.16 (LICENSE-FatFs.txt). Only
-# fs_driver.c, main.c (version number) and ffconf.h (fast seek on) differ.
+# fs_driver.c, main.c (version number), ffconf.h (fast seek on), and ff.c/ff.h
+# (search for free space, marked ScummVMM) differ.
 
 IOP_OBJS = main.o imports.o fs_driver.o diskio.o ff.o ffsystem.o ffunicode.o
 IOP_CFLAGS = -Wno-unused-parameter

@@ -384,6 +384,7 @@ DWORD get_fat (		/* 0xFFFFFFFF:Disk error, 1:Internal error, 2..0x7FFFFFFF:Clust
 
 /* RTC function (provided by user) */
 #if !FF_FS_READONLY && !FF_FS_NORTC
+void ff_suggest_free (FATFS* fs);	/* ScummVMM: after mounting, find where new files can go */
 DWORD get_fattime (void);	/* Get current time */
 #endif
 
