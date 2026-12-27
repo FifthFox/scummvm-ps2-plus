@@ -9,7 +9,7 @@
 
 | Tester | 🎮 Game fixes | ⚙️ Engine fixes | Bugs reported | Game time | Games tested |
 |---|---|---|---|---|---|
-| **fifthfox** | — | — | — | 11 h 41 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Harry and the Haunted House (demo), Just Grandma and Me (demo), Myst, Rebel Assault I, Rebel Assault II, The Dig (demo) |
+| **fifthfox** | — | — | — | 14 h 08 min | Beneath a Steel Sky, Day of the Tentacle, Fate of Atlantis, Full Throttle (demo), Harry and the Haunted House (demo), Just Grandma and Me (demo), Myst, Rebel Assault I, Rebel Assault II, Riven: The Sequel to Myst, The Dig (demo) |
 <!-- scoreboard:end -->
 
 ## Where to score medals
@@ -103,9 +103,9 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 
 | Tester | Console | Runs | At start-up | Peak | Peak during | |
 |---|---|---|---|---|---|---|
-| fifthfox | SCPH-70012 | 26 | 25.0–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
+| fifthfox | SCPH-70012 | 36 | 24.4–55.6 °C | 55.9 °C | Rebel Assault I, 7 min into the run |  |
 
-**Game time:** 19 of 47 runs come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
+**Game time:** 19 of 57 runs come from logs made before r5, which had no game start/end or button-press markers; their game time is estimated from game activity.
 <!-- details:end -->
 
 ## Results log
@@ -140,6 +140,9 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 | 2026-12-25 | FifthFox | r5 USB (FAT32), PROF | slim SCPH-70012 | Phase 1 | Rebel Assault II, chapter 11 | ✅ | chapter finished, on to chapter 12; about 14 fps, at least 6.6 MB free in the session; menu opens, clean exit; aiming the handgun feels right, no ship steering in this chapter |
 | 2026-12-25 | FifthFox | main (Sorenson fix), USB (FAT32), PROF | slim SCPH-70012 | M4, M6 | Myst ME (Windows, English) | ✅ | 16 min, clean exit; Selenitic flyover played twice and filmed: the picture on the TV matches the original movie frame for frame, its static included |
 | 2026-12-25 | FifthFox | main (Sorenson fix), USB (FAT32), PROF | slim SCPH-70012 | Phase 1 | Rebel Assault II, chapter 1 | ✅ | chapter finished, clean exit; ship steering feels right |
+| 2026-12-26 to 27 | FifthFox | `riven-new` branch, first Riven builds (old engine), USB (FAT32), PROF | slim SCPH-70012 | — | Riven (Mac 5-CD files, detected as Windows, English) | 🟡 | eight runs; early builds stuttered in the opening movies and one crashed while saving, both fixed; later runs had no crash: opening, Temple Island, Boiler Island, mine cart ride, Rebel Age |
+| 2026-12-27 | FifthFox | `riven-new` branch (current ScummVM engine), USB (FAT32), PROF | slim SCPH-70012 | — | Riven (same files) | ✅ | 14 min, no crash; movies smooth |
+| 2026-12-27 | FifthFox | `riven-new` branch (with autosave), USB (FAT32), PROF | slim SCPH-70012 | — | Riven (same files) | ✅ | 24 min, no crash, clean exit; saved over a slot and autosaved four times; at least 2.5 MB free; a pause of about 3 s after the first autosave, and one autosave made a movie skip for about half a second |
 
 ## Test plan
 
@@ -186,7 +189,7 @@ games and demos for most engines.
 | Kyra | Kyrandia 1–3, Lands of Lore, Eye of the Beholder 1–2 | demo | AdLib music, memory use | — | |
 | Lure | Lure of the Temptress | freeware | AdLib music | — | |
 | MADE | Return to Zork | demo | video | — | |
-| Mohawk | Living Books | demo | 640×480, many animations and sounds | — | Myst ME: experimental (below); Riven not supported |
+| Mohawk | Living Books | demo | 640×480, many animations and sounds | — | Myst ME and Riven: experimental (below) |
 | Mortevielle | Mortville Manor | freeware | | — | |
 | Neverhood | The Neverhood | demo | video, memory use | — | |
 | Parallaction | Nippon Safes Inc., The Big Red Adventure | demo | | — | |
@@ -223,7 +226,7 @@ separate versions where ScummVM treats them differently.
 | Mohawk | Myst Masterpiece Edition | Windows CD (Myst Trilogy) | experimental build |
 | Mohawk | Living Books: Stellaluna, Green Eggs and Ham, Harry and the Haunted House | being located | all three are detected by ScummVM |
 
-Not supported, so not tested: Mortimer demo, X-Wing demo, Riven, Exile.
+Not supported, so not tested: Mortimer demo, X-Wing demo, Myst III: Exile.
 
 Features shared by several engines, worth one check each:
 
@@ -255,6 +258,21 @@ Files to copy: every `.DAT` file and the `QTW` folder from the CD (about
 | M6 saving | save, quit, load | ✅ slim (separate slots, loading, quitting) |
 | M7 memory | play 30+ minutes across several Ages without a crash | slim: 83 min session through every Age, no crash (about 29 min of play); fat: 23 min, no crash |
 | M8 Living Books | the Mohawk engine changed: re-run the Mohawk row on this build | slim: two demos open, play and exit; sound and clicks to confirm |
+
+### Experimental: Riven
+
+Not in any release and not in `main`: it is on the `riven-new` branch and is
+only built with `make RIVEN=1`. It uses the current ScummVM Riven engine,
+ported to 1.7.0. Most of the game has not been played through on a PS2 yet.
+
+It also brings its own copy of ps2sdk's USB file system driver, which finds
+its place in very large files faster.
+
+Files to copy: the `.MHK` files from all five CDs, together in one folder,
+plus `Extras.MHK` and `Riven.rsrc`, which are packed in the installer. Saves go to the
+memory card, or to a `Saves` folder inside the game folder if there is one.
+The game saves by itself every 5 minutes and on Quit, in slot 0 ("Autosave"),
+or in slot 99 if slot 0 holds a save of your own.
 
 ## Phase 2: every device with storage-heavy games
 
