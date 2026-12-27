@@ -583,6 +583,7 @@ Common::Error RivenSaveLoad::saveGame(const int slot, const Common::String &desc
 	saveFile->write(zipsSection->getData(), zipsSection->size());
 
 	saveFile->finalize();
+	const bool failed = saveFile->err();
 
 	delete saveFile;
 	delete metaSection;
@@ -592,7 +593,51 @@ Common::Error RivenSaveLoad::saveGame(const int slot, const Common::String &desc
 	delete versSection;
 	delete zipsSection;
 
-	return Common::kNoError;
+	return failed ? Common::kWritingFailed : Common::kNoError;
+}
+
+bool RivenSaveLoad::isAutosave(const int slot) {
+	Common::InSaveFile *loadFile = g_system->getSavefileManager()->openForLoading(buildSaveFilename(slot));
+	if (!loadFile)
+		return false;
+
+	MohawkArchive mhk;
+	if (!mhk.openStream(loadFile) || !mhk.hasResource(ID_META, 1))
+		return false;
+
+	Common::SeekableReadStream *metaStream = mhk.getResource(ID_META, 1);
+	if (!metaStream)
+		return false;
+
+	Common::Serializer serializer = Common::Serializer(metaStream, nullptr);
+
+	RivenSaveMetadata metadata;
+	const bool autoSave = metadata.sync(serializer) && metadata.autoSave;
+
+	delete metaStream;
+
+	return autoSave;
+}
+
+int RivenSaveLoad::findAutosaveSlot() {
+	static const int slots[] = { 0, 99 };
+
+	// Look the files up in the list: a save that is there but cannot be read
+	// must not be taken for an empty slot
+	const Common::StringArray files = g_system->getSavefileManager()->listSavefiles("riven-???.rvn");
+
+	for (uint i = 0; i < ARRAYSIZE(slots); i++) {
+		const Common::String filename = buildSaveFilename(slots[i]);
+
+		bool exists = false;
+		for (uint j = 0; j < files.size() && !exists; j++)
+			exists = files[j].equalsIgnoreCase(filename);
+
+		if (!exists || isAutosave(slots[i]))
+			return slots[i];
+	}
+
+	return -1;
 }
 
 bool RivenSaveLoad::deleteSave(const int slot) {

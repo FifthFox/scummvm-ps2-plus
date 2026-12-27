@@ -66,6 +66,13 @@ public:
 	                       const Graphics::Surface *thumbnail, bool autoSave);
 	static bool deleteSave(const int slot);
 
+	/**
+	 * ScummVMM: the slot to autosave to: slot 0, or slot 99 if the player keeps
+	 * a save of their own in slot 0. Only an empty slot or an earlier autosave
+	 * is ever used. Returns -1 if there is none.
+	 */
+	static int findAutosaveSlot();
+
 	static SaveStateDescriptor querySaveMetaInfos(const int slot);
 	static Common::String querySaveDescription(const int slot);
 
@@ -74,6 +81,7 @@ private:
 	Common::SaveFileManager *_saveFileMan;
 
 	static Common::String buildSaveFilename(const int slot);
+	static bool isAutosave(const int slot);
 
 	Common::MemoryWriteStreamDynamic *genNAMESection();
 	Common::MemoryWriteStreamDynamic *genMETASection(const Common::String &desc, bool autoSave) const;

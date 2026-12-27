@@ -135,6 +135,12 @@ private:
 
 	bool _gameEnded;
 
+	// ScummVMM: autosave (1.7.0 leaves it to the engine)
+	uint32 _lastAutosaveTime;
+	bool _autosavedOnExit;
+	bool _autosaveErrorShown;
+	void updateAutosave();
+
 	// Variables
 	void initVars();
 

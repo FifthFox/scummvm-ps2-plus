@@ -69,6 +69,9 @@ MohawkEngine_Riven::MohawkEngine_Riven(OSystem *syst, const MohawkGameDescriptio
 	_activatedPLST = false;
 	_activatedSLST = false;
 	_gameEnded = false;
+	_lastAutosaveTime = 0;
+	_autosavedOnExit = false;
+	_autosaveErrorShown = false;
 	_extrasFile = nullptr;
 	_stack = nullptr;
 	_gfx = nullptr;
@@ -203,6 +206,7 @@ Common::Error MohawkEngine_Riven::run() {
 		_testSkip = true, _console->testStack(ConfMan.getInt("dev_riven_test"));
 #endif
 
+	_lastAutosaveTime = _system->getMillis();
 	while (!hasGameEnded())
 		doFrame();
 
@@ -220,6 +224,7 @@ void MohawkEngine_Riven::doFrame() {
 	}
 
 	processInput();
+	updateAutosave();
 #ifdef PS2PLUS_WATCHDOG
 	if (_testSkip)
 		_stack->onAction(kRivenActionSkip);
@@ -618,7 +623,39 @@ void MohawkEngine_Riven::startNewGame() {
 	setTotalPlayTime(0);
 }
 
+void MohawkEngine_Riven::updateAutosave() {
+	const bool leaving = shouldQuit() && !_autosavedOnExit;
+	if (ConfMan.getInt("autosave_period") == 0 || (!leaving && !shouldPerformAutoSave(_lastAutosaveTime)))
+		return;
+
+	// Not in the main menu, and not in the middle of a movie or a script: wait
+	// until it is over
+	if (_gameEnded || !canSaveGameStateCurrently())
+		return;
+#ifdef PS2PLUS_WATCHDOG
+	if (_testSkip)
+		return;
+#endif
+
+	_autosavedOnExit = shouldQuit();
+
+	const int slot = RivenSaveLoad::findAutosaveSlot();
+	const bool saved = slot >= 0 && _saveLoad->saveGame(slot, "Autosave", nullptr, true).getCode() == Common::kNoError;
+	_lastAutosaveTime = _system->getMillis();
+
+	if (!saved) {
+		warning("Autosave failed (slot %d)", slot);
+
+		// Say so once, not every few minutes
+		if (!_autosaveErrorShown && !shouldQuit()) {
+			_autosaveErrorShown = true;
+			GUIErrorMessage("The autosave did not work. Please save the game yourself.");
+		}
+	}
+}
+
 Common::Error MohawkEngine_Riven::loadGameState(int slot) {
+	_lastAutosaveTime = _system->getMillis();
 	return _saveLoad->loadGame(slot);
 }
 
