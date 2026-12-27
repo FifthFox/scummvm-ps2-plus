@@ -309,6 +309,14 @@ void RivenVideoManager::removeVideos() {
 	_videos.clear();
 }
 
+bool RivenVideoManager::isPlayingOnce() const {
+	for (VideoList::const_iterator it = _videos.begin(); it != _videos.end(); it++)
+		if ((*it)->isPlaying() && !(*it)->isLooping() && !(*it)->endOfVideo())
+			return true;
+
+	return false;
+}
+
 bool RivenVideoManager::updateMovies() {
 	bool drawn = false;
 

@@ -142,7 +142,7 @@ From the MechaCon's temperature sensor, on consoles that have one (r5 on). It is
 | 2026-12-25 | FifthFox | main (Sorenson fix), USB (FAT32), PROF | slim SCPH-70012 | Phase 1 | Rebel Assault II, chapter 1 | ✅ | chapter finished, clean exit; ship steering feels right |
 | 2026-12-26 to 27 | FifthFox | `riven-new` branch, first Riven builds (old engine), USB (FAT32), PROF | slim SCPH-70012 | — | Riven (Mac 5-CD files, detected as Windows, English) | 🟡 | eight runs; early builds stuttered in the opening movies and one crashed while saving, both fixed; later runs had no crash: opening, Temple Island, Boiler Island, mine cart ride, Rebel Age |
 | 2026-12-27 | FifthFox | `riven-new` branch (current ScummVM engine), USB (FAT32), PROF | slim SCPH-70012 | — | Riven (same files) | ✅ | 14 min, no crash; movies smooth |
-| 2026-12-27 | FifthFox | `riven-new` branch (with autosave), USB (FAT32), PROF | slim SCPH-70012 | — | Riven (same files) | ✅ | 24 min, no crash, clean exit; saved over a slot and autosaved four times; at least 2.5 MB free; a pause of about 3 s after the first autosave, and one autosave made a movie skip for about half a second |
+| 2026-12-27 | FifthFox | `riven-new` branch (with autosave), USB (FAT32), PROF | slim SCPH-70012 | — | Riven (same files) | ✅ | 24 min, no crash, clean exit; saved over a slot and autosaved four times; at least 2.5 MB free; a pause of about 3 s after the first autosave, and one autosave made a movie skip for about half a second (both fixed since) |
 
 ## Test plan
 

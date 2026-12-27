@@ -632,6 +632,13 @@ void MohawkEngine_Riven::updateAutosave() {
 	// until it is over
 	if (_gameEnded || !canSaveGameStateCurrently())
 		return;
+
+	// Some movies play while the player can already move on. Saving would make
+	// them skip, so wait for those too, but not when the player is leaving and
+	// for two minutes at most.
+	const uint32 due = _lastAutosaveTime + ConfMan.getInt("autosave_period") * 1000;
+	if (!leaving && _video->isPlayingOnce() && _system->getMillis() - due < 2 * 60 * 1000)
+		return;
 #ifdef PS2PLUS_WATCHDOG
 	if (_testSkip)
 		return;
@@ -639,8 +646,13 @@ void MohawkEngine_Riven::updateAutosave() {
 
 	_autosavedOnExit = shouldQuit();
 
+	// Movies that repeat (water, machines) are always there. Stop their clock
+	// while saving, or they would race to catch up afterwards.
+	_video->pauseVideos();
 	const int slot = RivenSaveLoad::findAutosaveSlot();
 	const bool saved = slot >= 0 && _saveLoad->saveGame(slot, "Autosave", nullptr, true).getCode() == Common::kNoError;
+	_video->resumeVideos();
+
 	_lastAutosaveTime = _system->getMillis();
 
 	if (!saved) {

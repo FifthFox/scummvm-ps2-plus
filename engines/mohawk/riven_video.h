@@ -153,6 +153,9 @@ public:
 	explicit RivenVideoManager(MohawkEngine_Riven *vm);
 	~RivenVideoManager();
 
+	/** ScummVMM: is a movie running that will end by itself? */
+	bool isPlayingOnce() const;
+
 	/** Returns true if a movie changed the screen */
 	bool updateMovies();
 	void pauseVideos();
