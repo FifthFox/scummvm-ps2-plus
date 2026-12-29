@@ -1548,6 +1548,34 @@
      "cpu": 84
     }
    }
+  },
+  {
+   "key": "fb53c2d7ae8e5221c61c25b927fd61ef53675bae",
+   "lines": 2711,
+   "prefix": "fc659ab842ae93906cd47e87d01ebb5a9a90dbd6",
+   "tester": "fifthfox",
+   "source": "PROF-usb-run37-slim-riven-i.TXT",
+   "console": "SCPH-70012",
+   "device": "USB",
+   "build": "ScummVMM 1.7.0-PS2-r5",
+   "estimated": false,
+   "games": {
+    "Riven: The Sequel to Myst": 41.8
+   },
+   "temp_start": 54.8,
+   "temp_peak": [
+    54.8,
+    "",
+    0.1
+   ],
+   "temps": {
+    "Riven: The Sequel to Myst": {
+     "start": 54.7,
+     "end": 54.7,
+     "peak": 54.7,
+     "cpu": 75
+    }
+   }
   }
  ],
  "bugs": [],
