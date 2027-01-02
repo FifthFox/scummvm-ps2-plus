@@ -9,6 +9,8 @@ Assault engine.
 
 This zip contains:
   @ELF@   the program (@WHERE@)
+  ScummVMM-@VERSION@-@LABEL@.psu
+                   the same program as a ready-made folder for APPS/ (OPL)
   COPYING          the GNU General Public License, version 3
   README.txt       this file
 

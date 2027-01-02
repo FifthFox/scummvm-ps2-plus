@@ -45,15 +45,17 @@ for dev in usb mx4sio mmce; do
 		mx4sio) where="SD card in an MX4SIO adapter, slot 2" ;;
 		mmce)   where="SD card in an MMCE device, slot 1" ;;
 	esac
-	tmp=$dir/zip-$label
-	rm -rf "$tmp" && mkdir -p "$tmp"
+	# one zip per device: a folder with the .elf, the .psu, the licence and the readme
+	name=ScummVMM-$VERSION-$label
+	tmp=$dir/zip-$label/$name
+	rm -rf "$dir/zip-$label" && mkdir -p "$tmp"
 	sed -e "s/@VERSION@/$VERSION/g" -e "s/@LABEL@/$label/g" \
 		-e "s/@SOURCE@/$source/g" -e "s/@DEVICE@/$DEV/g" -e "s/@WHERE@/$where/g" \
 		-e "s/@ELF@/$(printf '%-14s' SCUMM-$label.elf)/" \
 		dists/ps2/README-release.txt | perl -pe 's/\n/\r\n/' > "$tmp/README.txt"
-	cp "$elf" COPYING "$tmp/"
+	cp "$elf" "$dir/$name.psu" COPYING "$tmp/"
 	rm -f "$dir/ScummVMM-$VERSION-$label.zip"
-	(cd "$tmp" && zip -q -X "../ScummVMM-$VERSION-$label.zip" SCUMM-$label.elf COPYING README.txt)
-	rm -rf "$tmp"
+	(cd "$dir/zip-$label" && zip -q -r -X "../$name.zip" "$name")
+	rm -rf "$dir/zip-$label"
 done
 echo "Finished:"; ls -l "$OUT"
