@@ -37,11 +37,6 @@ FILE_CACHE ?= 512
 # POISON_HEAP=1 (testing): fill new heap blocks with junk, as on a real
 # console, to expose reads of uninitialized memory in PCSX2 (which zeroes RAM)
 POISON_HEAP ?= 0
-# HEAP_GUARD=1 (testing, with PROFILE=1): remember who allocated and freed each
-# block, and stop with a report on screen at the first double free
-HEAP_GUARD ?= 0
-# PROFILE=1: frame-timing log in PROF-<DEVICE>.TXT next to the ELF (on in DEV_CONSOLE builds)
-PROFILE ?= 0
 VERBOSE_BUILD ?= 0
 USE_LIBMAD ?= 1
 USE_VORBIS ?= 1
@@ -161,26 +156,12 @@ ifneq ($(DEV_CONSOLE),1)
 DEFINES += -DDISABLE_TEXT_CONSOLE -DDISABLE_COMMAND_LINE
 else
 DEFINES += -DPS2PLUS_WATCHDOG
-PROFILE = 1
 LDFLAGS += -Wl,--wrap=CreateSema -Wl,--wrap=sceSifCallRpc
 endif
 DEFINES += -DPS2PLUS_FILE_CACHE_KB=$(FILE_CACHE)
 ifeq ($(POISON_HEAP),1)
 DEFINES += -DPS2PLUS_POISON_HEAP
 LDFLAGS += -Wl,--wrap=malloc -Wl,--wrap=memalign
-endif
-ifeq ($(PROFILE),1)
-# frame-timing profiler: one "PROF" line every 2 s (see ps2prof.h)
-DEFINES += -DPS2PLUS_PROFILE
-# crash and freeze reports on screen (ps2freeze.cpp)
-LDFLAGS += -Wl,--wrap=WaitSema
-LIBS += -ldebug -leedebug
-# skips and logs a free() of an address inside the program
-LDFLAGS += -Wl,--wrap=_free_r
-ifeq ($(HEAP_GUARD),1)
-DEFINES += -DPS2PLUS_HEAP_GUARD
-LDFLAGS += -Wl,--wrap=_malloc_r -Wl,--wrap=_realloc_r -Wl,--wrap=_memalign_r
-endif
 endif
 DEFINES += -DDISABLE_DOSBOX_OPL -DDISABLE_SID -DDISABLE_NES_APU
 ifeq ($(RGB_COLOR),1)
@@ -244,17 +225,6 @@ DEFINES += -DPS2PLUS_USB_INPUT
 endif
 endif
 
-# ScummVMM: profiler builds on a BDM device (USB, MX4SIO, iLink, ATA) also
-# embed ps2info.irx, built here from backends/platform/ps2/iop/ps2info. It
-# describes the IOP side (modules, block devices, USB IDs) for the
-# PROF-<DEVICE>.TXT header; see ps2sysinfo.cpp.
-ifeq ($(PROFILE),1)
-ifneq ($(filter bdm,$(IRX_MODULES)),)
-IRX_MODULES += ps2info
-DEFINES += -DPS2PLUS_PS2INFO
-endif
-endif
-
 irx_sym = $(subst -,_,$(1))
 IRX_OBJS := $(foreach m,$(IRX_MODULES),irx/$(call irx_sym,$(m))_irx.o)
 
@@ -262,15 +232,6 @@ irx/%_irx.c:
 	$(QUIET)$(MKDIR) irx
 	$(QUIET)$(BIN2C) $(PS2SDK)/iop/irx/$(subst ps2hdd_bdm,ps2hdd-bdm,$*).irx $@ $*_irx
 
-PS2INFO_DIR := $(PS2_DIR)/iop/ps2info
-irx/ps2info.irx: $(addprefix $(PS2INFO_DIR)/,ps2info.c imports.lst irx_imports.h Makefile)
-	$(QUIET)$(MKDIR) irx
-	$(QUIET)$(MAKE) --no-print-directory -C $(PS2INFO_DIR) IOP_BIN=$(CURDIR)/irx/ps2info.irx \
-		IOP_OBJS_DIR=$(CURDIR)/irx/ps2info-obj/ USB=$(if $(filter usb,$(STORAGE)),1,0) > $(CURDIR)/irx/ps2info.log 2>&1 \
-		|| (cat $(CURDIR)/irx/ps2info.log && exit 1)
-
-irx/ps2info_irx.c: irx/ps2info.irx
-	$(QUIET)$(BIN2C) $< $@ ps2info_irx
 
 # ---------------------------------------------------------------------
 # Generated files (rewritten only when their content changes)

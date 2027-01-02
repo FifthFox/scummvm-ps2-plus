@@ -34,7 +34,6 @@
 #include <string.h>
 #include <fileXio_rpc.h>
 #include "backends/platform/ps2/ps2debug.h"
-#include "backends/platform/ps2/ps2prof.h"
 
 // ScummVM-PS2+: fileXioInit() normally also re-routes newlib's POSIX I/O
 // (stdout, fopen, ...) through fileXio. This backend runs fileXio in
@@ -124,7 +123,6 @@ void AsyncFio::close(int handle) {
 }
 
 void AsyncFio::checkSync(void) {
-	PS2PROF_BEAT();
 	if (_runningOp) {
 		fileXioWaitAsync(FXIO_WAIT, const_cast<int *>(_runningOp));
 		_runningOp = NULL;
@@ -136,8 +134,6 @@ void AsyncFio::read(int fd, void *dest, unsigned int len) {
 	checkSync();
 	assert(fd < MAX_HANDLES);
 	_runningOp = _ioSlots + fd;
-	PS2PROF_COUNT(PROFC_READBYTES, len);
-	PS2PROF_COUNT(PROFC_READS, 1);
 	fileXioRead(fd, (unsigned char *)dest, len);
 	SignalSema(_ioSema);
 }
@@ -187,26 +183,6 @@ int AsyncFio::getstat(const char *name, iox_stat_t *st) {
 	WaitSema(_ioSema);
 	checkSync();
 	fileXioGetStat(name, st);
-	fileXioWaitAsync(FXIO_WAIT, &res);
-	SignalSema(_ioSema);
-	return res;
-}
-
-int AsyncFio::devctl(const char *name, int cmd, void *arg, unsigned int arglen, void *buf, unsigned int buflen) {
-	int res;
-	WaitSema(_ioSema);
-	checkSync();
-	fileXioDevctl(name, cmd, arg, arglen, buf, buflen);
-	fileXioWaitAsync(FXIO_WAIT, &res);
-	SignalSema(_ioSema);
-	return res;
-}
-
-int AsyncFio::ioctl2(int fd, int cmd, void *arg, unsigned int arglen, void *buf, unsigned int buflen) {
-	int res;
-	WaitSema(_ioSema);
-	checkSync();
-	fileXioIoctl2(fd, cmd, arg, arglen, buf, buflen);
 	fileXioWaitAsync(FXIO_WAIT, &res);
 	SignalSema(_ioSema);
 	return res;

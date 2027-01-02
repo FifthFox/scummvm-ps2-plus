@@ -41,13 +41,8 @@
 #include "scumm/scumm_v8.h"
 #include "scumm/sound.h"
 
-
 #ifdef _WIN32_WCE
 #define		KEY_ALL_SKIP	3457
-#endif
-
-#if defined(__PLAYSTATION2__) && defined(PS2PLUS_PROFILE)
-void ps2profEvent(const char *fmt, ...); // ScummVMM: backends/platform/ps2/systemps2.cpp
 #endif
 
 namespace Scumm {
@@ -170,7 +165,6 @@ void ScummEngine::parseEvent(Common::Event event) {
 			_keyDownMap[toupper(event.kbd.ascii)] = false;
 		}
 		break;
-
 
 	// We update the mouse position whenever the mouse moves or a click occurs.
 	// The latter is done to accomodate systems with a touchpad / pen controller.
@@ -539,12 +533,6 @@ void ScummEngine::processKeyboard(Common::KeyState lastKeyHit) {
 		mainmenuKeyEnabled = true;
 #endif
 
-#if defined(__PLAYSTATION2__) && defined(PS2PLUS_PROFILE)
-	// ScummVMM: record whether Start (F5) may open the menu here
-	if (lastKeyHit.keycode == Common::KEYCODE_F5)
-		ps2profEvent("menu key F5: flags %d, %s", lastKeyHit.flags,
-			mainmenuKeyEnabled ? "opening the menu" : "switched off by the game");
-#endif
 	if (mainmenuKeyEnabled && (lastKeyHit.keycode == Common::KEYCODE_F5 && lastKeyHit.hasFlags(0))) {
 		if (VAR_SAVELOAD_SCRIPT != 0xFF && _currentRoom != 0)
 			runScript(VAR(VAR_SAVELOAD_SCRIPT), 0, 0, 0);

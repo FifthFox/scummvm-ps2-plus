@@ -29,7 +29,6 @@
 #include <kernel.h>
 #include "backends/platform/ps2/systemps2.h"
 #include "backends/platform/ps2/ps2debug.h"
-#include "backends/platform/ps2/ps2prof.h"
 #include "common/textconsole.h"
 
 void OSystem_PS2::initMutexes(void) {
@@ -68,13 +67,6 @@ OSystem::MutexRef OSystem_PS2::createMutex(void) {
 	SignalSema(_mutexSema);
 	if (!mutex)
 		error("Out of mutexes (%d in use)", used);
-#ifdef PS2PLUS_PROFILE
-	static int maxUsed = 15;
-	if (used + 1 > maxUsed) {
-		maxUsed = used + 1;
-		PS2PROF_EVENT("mutexes: %d in use", maxUsed);
-	}
-#endif
 	return (OSystem::MutexRef)mutex;
 }
 

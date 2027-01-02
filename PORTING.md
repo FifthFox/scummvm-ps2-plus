@@ -30,7 +30,6 @@ the embedded IRX objects.
 | `USB_INPUT` | `1` embeds ps2mouse/ps2kbd (usb profile only) | `0` |
 | `BUILDDIR`, `OUTPUT` | override object dir / ELF path; a build stops if the object dir was made with other options or from another source path | `build/<ENGINES>`, `SCUMM.ELF` |
 | `DEV_CONSOLE` | `1` = debugging build (see below) | `0` |
-| `PROFILE` | `1` = frame-timing log in `PROF-<DEVICE>.TXT` (see below; on in `DEV_CONSOLE` builds) | `0` |
 | `FILE_CACHE` | read cache per open file, in KB; `64` = 1.7.0's cache (see "File read cache") | `512` |
 | `POISON_HEAP` | `1` = fill new heap blocks with junk (testing in PCSX2, which zeroes RAM) | `0` |
 | `EXIT_ELF` | ELF launched on quit, if present (also tries `mc1:`); empty = PS2 browser. `exit_elf=` in ScummVM.ini overrides it | `mc0:/BOOT/BOOT.ELF` |
@@ -57,117 +56,6 @@ docker run ... ps2dev-build make -j6 ENGINES=scumm DEV_CONSOLE=1 BUILDDIR=build/
 PCSX2 -batch -nogui -gameargs "mass:/SCUMM.ELF -d1 --path=mass:/dott/ tentacle" -- build/dev/SCUMM-dev.ELF
 ```
 Paths with spaces need the FAT 8.3 short name in `-gameargs`.
-
-Dev builds also have a frame-timing profiler (`ps2prof.h`, `PS2PLUS_PROFILE`).
-`PROFILE=1` adds it to a regular build for measuring on a real console. It
-times with the EE's CPU cycle counter, and every 2 s it records one line in
-`PROF-<DEVICE>.TXT` next to the ELF, named after the build's `STORAGE`
-(`PROF-USB.TXT`, `PROF-MX4SIO.TXT`, `PROF-MMCE.TXT`). The file is written
-every 30 s, on quit, and straight after any `EV` line (boot path, file
-opens and failed reads, pad mode changes), so a crash still leaves the last
-file opened on the card. Dev builds also
-print the line to SIO, but `PROFILE=1` builds don't, because on a real console
-SIO output busy-waits on the UART and would distort the timings:
-
-```
-PROF 2000ms: shown=30 (15.0 fps) skipped=0 decoded=30 (2.86 ms each) updates=30 | frame 4% read 0% (438 KB in 21 reads, 219 KB/s) update 0% idle 92% mix 1% other 1%
-```
-
-* `shown`/`skipped`/`decoded` count SMUSH video frames (Rebel Assault, and the
-  SCUMM v7 videos once hooked). `updates` counts `updateScreen` calls in any
-  engine.
-* The percentages split the main thread's wall time, without overlaps:
-  * `frame`: SMUSH parse, decode and INSANE game logic.
-  * `read`: file reads, including the time spent waiting on the device.
-  * `update`: screen update.
-  * `idle`: `delayMillis`, the engine waiting on purpose.
-  * `mix`: audio mixing, which runs in the sound thread.
-  * `other`: the rest of the engine loop.
-
-* `mem free` is free EE memory: the never-used space above the heap plus free
-  blocks inside it, with its lowest value so far. `files` counts open files,
-  each of which holds a `FILE_CACHE` read cache. With `FILE_CACHE=512`, PCSX2
-  showed 6.8 MB free at worst in Myst ME (3 files) and 9.9 MB in RA1 chapter 8.
-
-High `idle` means there is CPU time to spare. High `read` or growing `skipped`
-together with little `idle` points at storage, and high `frame` points at CPU.
-PCSX2's numbers are only a sanity check, so measure on a real console.
-
-Profiling builds also log engine events as `EV <ms> <text>` lines (Myst ME
-movie starts and ends, card changes, clicks; in `MYST=1` builds), and accept
-`rebel1_debug_start_level=<chapter>` in a game's ScummVM.ini section to start
-*Rebel Assault* at that chapter, which makes PCSX2 timing runs repeatable.
-
-#### Crash and freeze screen (`ps2freeze.cpp`)
-
-Profiler builds show a report on the TV when the program crashes, fails an
-`assert()`, or the main thread shows no sign of life for 15 s: the cause, the
-callers' addresses and the last log events. Ask the tester for a photo and
-look the addresses up with `mips64r5900el-ps2-elf-addr2line -Cfe` in the
-unstripped `<BUILDDIR>/SCUMM.ELF` of that exact build, so keep that file for
-each build handed out. A `free()` of an address inside the program is skipped and
-logged (`BAD FREE`, with callers). `HEAP_GUARD=1` (testing) also stops at the first double free and names both
-callers. Dev builds try the screens with `dev_freeze_test=1` to `9` in
-`ScummVM.ini`. PCSX2 lets misaligned and unmapped memory accesses pass, which
-crash a console.
-
-#### Machine report (`ps2sysinfo.*`, `iop/ps2info/`)
-
-A profiler build first shows a notice of what it records
-(`ps2sysinfoAskConsent()`). Until the tester agrees, nothing is measured or
-written; "no" keeps the log off for that run. "Yes" is saved as
-`prof_agreed=1` in `ScummVM.ini` (set it by hand for unattended test runs).
-If there is no `tester=` name yet, it then asks for one (empty: `anonymous`).
-Raise `kProfNoticeVersion` when the log records something new, so testers are
-asked again.
-
-After that, each run starts with `EV` lines that describe the
-machine, so logs from different consoles and devices can be told apart:
-
-* `build:` version, device build, build date; `date:` the console clock;
-  `tester:` the `tester=` name from `ScummVM.ini` (`[scummvm]`), for the
-  tester log in `TESTING.md` (`dists/ps2/test-log.py`).
-* `console:` model name and MechaCon version (S-command 0x17, `sceCdMV`; the
-  model reads "unknown" in PCSX2), BIOS version, region and date (`ROMVER`),
-  DVD player and OSD versions (`rom1:DVDVER`, `rom0:OSDVER`), EE, FPU and GS
-  revisions.
-* `memory card slot 1/2:` card type, formatted or not, free KB (libmc).
-* `video:` NTSC/PAL and mode; `pad port 1:` controller mode, pressure
-  buttons, actuators (logged when the pad is ready).
-* `game:` target, gameid, platform, language and path, when a game starts
-  (`OSystem_PS2::engineInit`), and `game ended` when it stops
-  (`engineDone`). Each PROF line also ends with `| input N`, the new button
-  presses and stick pushes in those 2 s (`ps2input.cpp`), so the tester log
-  can leave out stretches of more than 10 minutes with nobody playing.
-* `temperature:` the MechaCon's temperature sensor at start-up, and
-  `| temp 46.5C` on the PROF lines, read every 30 s (`ps2sysinfoTemperature`).
-  It is S-command 0x03 with sub-command 0xEF, as ps2sdk's
-  `cdvdman_152_get_temperature` sends it, sent from the EE with
-  `sceCdApplySCmd` (libcdvd serializes S-commands, so the profiler thread
-  can send it). The reply is a status byte and a 16-bit value whose top 14
-  bits count 1/32 °C. Consoles without the sensor refuse it or answer 0 or
-  0xffff; the start-up line then says "not available" and the PROF lines
-  leave the field out. `dists/ps2/test-log.py temps` exports the readings
-  with CPU load and game as CSV.
-* The first open of each file on a FAT/exFAT device adds its fragment count
-  (`USBMASS_IOCTL_GET_FRAGLIST`), since fragmented files read more slowly.
-* **BDM builds** (USB, MX4SIO, iLink, ATA) embed `ps2info.irx`, built from
-  `backends/platform/ps2/iop/ps2info/` by `Makefile.ps2`. It registers a
-  `ps2info:` file device; opening it builds a text report with free IOP RAM,
-  every loaded IOP module and its version, each block device (size, MBR or
-  GPT, partition type, FAT32/exFAT, cluster size,
-  read straight from the boot sector and root directory) and, in USB builds,
-  each USB device's vendor:product ID. Notes for IOP code here: format with
-  `prnt()` (`vsprintf` is missing from older BIOS sysclib, and `prnt` also
-  calls back with markers above 255), keep big buffers off the small fileXio
-  thread stack, and avoid 64-bit shifts and divisions (no libgcc).
-* **MMCE builds** ask mmceman instead (`devctl` on `mmce0:`/`mmce1:`): product
-  (SD2PSX, MemCard PRO2, PicoMemcard+, PicoMemcardZero), revision, protocol,
-  and the current card and channel. MMCE does not expose its SD card's size
-  or filesystem.
-
-Unique IDs (console ID, i.LINK ID, GUID) are left out on purpose, so logs are
-safe to share. Normal builds contain none of this.
 
 ## Storage profiles (Stage 1b)
 
@@ -376,8 +264,7 @@ engine sets the same arrow for both games.
 ### Version
 
 `base/internal_version.h`: `1.7.0-PS2-r5` (r1: 2026-12-18, USB only; r2:
-2026-12-19, per-device builds; r3: 2026-12-21, ScummVMM name and profiler
-builds; r4: 2026-12-22, Dig demo fix; r5: 2026-12-24, Myst ME). r2 dropped 1.7.0's " - PlayStation2"
+2026-12-19, per-device builds; r3: 2026-12-21, ScummVMM name; r4: 2026-12-22, Dig demo fix; r5: 2026-12-24, Myst ME). r2 dropped 1.7.0's " - PlayStation2"
 suffix in `base/version.cpp`; since r3 the launcher shows `ScummVMM <version>`.
 
 ### Release packaging (r2)
@@ -390,17 +277,9 @@ make -j6 STORAGE=mx4sio BUILDDIR=build/rel-mx4sio OUTPUT=build/rel/SCUMM-MX4SIO.
 make -j6 STORAGE=mmce   BUILDDIR=build/rel-mmce   OUTPUT=build/rel/SCUMM-MMCE.elf
 ```
 
-`dists/ps2/build-release.sh` builds all three, each twice: the normal build
-for players into `build/release/`, and a profiler build (`PROFILE=1`,
-`SCUMM-<DEVICE>-PROF.elf`) for testers into `build/release-prof/`, each with
-a `.psu` and a zip (the zip's `README.txt` comes from
-`dists/ps2/README-release.txt`, whose profiler part lists everything the log
-records). Only `build/release/` goes on GitHub: the profiler builds record
-details of the console and storage device, so they are handed to testers on
-Discord, where they can read what they are agreeing to first. A profiler
-build's app folder is `SCUMMVM-<DEVICE>-PROF/` (OPL title "ScummVMM
-(<DEVICE>-PROF)"), so it sits beside the normal one and keeps its own game
-list. Only testers need the profiler builds.
+`dists/ps2/build-release.sh` builds all three into `build/release/`, each with a
+`.psu` and a zip (the zip's `README.txt` comes from
+`dists/ps2/README-release.txt`).
 
 Builds are reproducible: a rebuild of r1's source gave a byte-identical
 `SCUMM.ELF`. Each is released as the bare `.elf`, a zip (`.elf`, `COPYING`,

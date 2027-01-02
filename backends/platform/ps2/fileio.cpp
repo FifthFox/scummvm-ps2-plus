@@ -28,8 +28,6 @@
 #define FORBIDDEN_SYMBOL_EXCEPTION_FILE
 #define FORBIDDEN_SYMBOL_EXCEPTION_printf
 
-#include "backends/platform/ps2/ps2prof.h"
-#include "backends/platform/ps2/ps2sysinfo.h"
 #include "backends/platform/ps2/fileio.h"
 
 #include <tamtypes.h>
@@ -70,10 +68,6 @@ Ps2File::Ps2File() {
 	_readBytesBlock = 0;
 	_raWindow = 32 * 1024;
 	_raRun = 0;
-#ifdef PS2PLUS_PROFILE
-	if (++g_profOpenFiles > g_profMaxOpenFiles)
-		g_profMaxOpenFiles = g_profOpenFiles;
-#endif
 	_stream = true;
 
 #ifdef __PS2_FILE_SEMA__
@@ -86,9 +80,6 @@ Ps2File::Ps2File() {
 }
 
 Ps2File::~Ps2File() {
-#ifdef PS2PLUS_PROFILE
-	g_profOpenFiles--;
-#endif
 	uint32 w;
 	if (_fd >= 0) {
 
@@ -139,24 +130,9 @@ bool Ps2File::open(const char *name, int mode) {
 		dbg_printf("  _mode = %x\n", _mode);
 		dbg_printf("  _fileSize = %d\n", _fileSize);
 		// dbg_printf("  _filePos = %d\n", _filePos);
-
-		// ScummVMM: profiling builds log each open (and its size) and write
-		// the log out at once, so a crash leaves the last file on the card.
-		// The first open of each file on a FAT/exFAT device also says how
-		// many pieces it is stored in (fragmented files read more slowly).
-#ifdef PS2PLUS_PROFILE
-		// Not for empty files: the driver never returns, which froze every save
-		// to USB in profiler builds.
-		int frags = _fileSize > 0 ? ps2sysinfoFragments(name, _fd) : -1;
-		if (frags > 0)
-			PS2PROF_EVENT("open %s (%d bytes, %d fragment%s)", name, _fileSize, frags, frags == 1 ? "" : "s");
-		else
-#endif
-		PS2PROF_EVENT("open %s (%d bytes)", name, _fileSize);
 		return true;
 	}
 
-	PS2PROF_EVENT("open %s failed (%d)", name, _fd);
 	return false;
 #else
 	uint32 r;
@@ -397,8 +373,6 @@ void Ps2File::cacheReadAhead() {
 void Ps2File::cacheReadSync() {
 	if (_cacheOpRunning) {
 		int res = fio.sync(_fd);
-		if (res < 0) // ScummVMM: record a failed read before the assert stops us
-			PS2PROF_EVENT("read-ahead failed (%d) at %d of %d", res, _physFilePos, _fileSize);
 		assert(res >= 0);
 		_bytesInCache += res;
 		_physFilePos += res;
@@ -407,7 +381,6 @@ void Ps2File::cacheReadSync() {
 }
 
 uint32 Ps2File::read(void *dest, uint32 len) {
-	PS2PROF_SCOPE(PROF_READ);
 	// uint32 r=0, d=0, ds=0, sz=0;
 #ifdef __PS2_FILE_SEMA__
 	WaitSema(_sema);
@@ -487,7 +460,6 @@ uint32 Ps2File::read(void *dest, uint32 len) {
 			{
 				const int res = fio.sync(_fd);
 				if (res < 0) { // ScummVMM: was taken as a huge byte count
-					PS2PROF_EVENT("read of %d failed (%d) at %d of %d", doRead, res, _physFilePos, _fileSize);
 					break;
 				}
 				_bytesInCache = res;

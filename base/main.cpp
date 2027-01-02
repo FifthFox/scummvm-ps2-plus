@@ -75,7 +75,6 @@
 #include "gui/launcher.h"
 #endif
 
-
 static bool launcherDialog() {
 
 	// Discard any command line options. Those that affect the graphics
@@ -132,10 +131,6 @@ static const EnginePlugin *detectPlugin() {
 }
 
 // TODO: specify the possible return values here
-#if defined(__PLAYSTATION2__) && defined(PS2PLUS_PROFILE)
-void ps2profEvent(const char *fmt, ...); // ScummVMM: backends/platform/ps2/systemps2.cpp
-void ps2sysinfoAskConsent(void); // ScummVMM: backends/platform/ps2/ps2sysinfo.cpp
-#endif
 
 static Common::Error runGame(const EnginePlugin *plugin, OSystem &system, const Common::String &edebuglevels) {
 	// Determine the game data path, for validation and error messages
@@ -159,11 +154,6 @@ static Common::Error runGame(const EnginePlugin *plugin, OSystem &system, const 
 	// Verify that the game path refers to an actual directory
 	if (!(dir.exists() && dir.isDirectory())) {
 		err = Common::kPathNotDirectory;
-#if defined(__PLAYSTATION2__) && defined(PS2PLUS_PROFILE)
-		// ScummVMM: record what was checked, for "Path not a directory"
-		ps2profEvent("game path %s: exists=%d folder=%d", dir.getPath().c_str(),
-			dir.exists() ? 1 : 0, dir.isDirectory() ? 1 : 0);
-#endif
 	}
 
 	// Create the game engine
@@ -469,11 +459,6 @@ extern "C" int scummvm_main(int argc, const char * const argv[]) {
 
 	// Now as the event manager is created, setup the keymapper
 	setupKeymapper(system);
-
-#if defined(__PLAYSTATION2__) && defined(PS2PLUS_PROFILE)
-	// ScummVMM: profiler builds log nothing unless the tester agrees
-	ps2sysinfoAskConsent();
-#endif
 
 	// Unless a game was specified, show the launcher dialog
 	if (0 == ConfMan.getActiveDomain())

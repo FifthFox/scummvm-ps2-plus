@@ -44,7 +44,8 @@ These are ideas, not promises:
   * **Block Device Manager (BDM) and its USB, MX4SIO, i.Link and ATA drivers** (`bdm`, `usbmass_bd`, `mx4sio_bd`, `IEEE1394_bd`, `ata_bd`): Rick Gaiser (rickgaiser), with Julian Uy (uyjulian), Francisco Javier Trujillo Mata (fjtrujy), AKuHAK, DKWDRV and other ps2sdk contributors.
   * **FAT32/exFAT filesystem** (`bdmfs_fatfs`): built on [FatFs](http://elm-chan.org/fsw/ff/) by ChaN, with earlier PS2 FAT driver work by Marek Olejnik, Hermes and raipsu.
   * **MMCE (SD2PSX/MemCard PRO 2) driver** (`mmceman`): the [MMCE team](https://github.com/ps2-mmce/mmceman), including qnox32, bbsan2k and israpps.
-  * **USB, i.Link, memory card, controller and audio drivers** (`usbd`, `iLinkman`, `sio2man`, `mcman`, `mcserv`, `padman`, `audsrv`, `fileXio`): Julian Uy (uyjulian), sp193, and the ps2dev contributors over the years.
+  * **Hard drive drivers** (`ps2dev9`, `ps2hdd`, `ps2fs`): Marcus R. Brown (`ps2dev9`) and the ps2sdk contributors.
+  * **USB, i.Link, memory card, controller and audio drivers** (`usbd`, `iLinkman`, `sio2man`, `mcman`, `mcserv`, `padman`, `audsrv`, `fileXio`): Julian Uy (uyjulian), sp193, jimmikaelkael (memory cards), and the ps2dev contributors over the years.
 <!-- testers:begin -->
 * **Testers** (Discord names, most game time first; see [TESTING.md](TESTING.md#scoreboard)): fifthfox. Thank you for the hours on real hardware.
 <!-- testers:end -->

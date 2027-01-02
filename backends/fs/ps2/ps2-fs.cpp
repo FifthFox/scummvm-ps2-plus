@@ -39,7 +39,6 @@
 #include "backends/platform/ps2/fileio.h"
 #include "backends/platform/ps2/systemps2.h"
 #include "backends/platform/ps2/ps2debug.h"
-#include "backends/platform/ps2/ps2prof.h"
 #include <string.h>
 
 #include <fileXio_rpc.h>
@@ -190,8 +189,6 @@ static int mmceEntryKind(const Common::String &fullPath) {
 		memset(&st, 0, sizeof(st));
 		const int res = fio.getstat(path.c_str(), &st);
 		if (res >= 0) {
-			if (statWorks < 0)
-				PS2PROF_EVENT("mmce: getstat works");
 			statWorks = 1;
 			return (st.mode & FIO_S_IFDIR) ? 1 : 0;
 		}
@@ -219,7 +216,6 @@ static int mmceEntryKind(const Common::String &fullPath) {
 	}
 	fio.dclose(fd);
 	if (statWorks < 0 && kind >= 0) {
-		PS2PROF_EVENT("mmce: no getstat, using folder listings");
 		statWorks = 0;
 	}
 	return kind;
