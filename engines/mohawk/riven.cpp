@@ -52,9 +52,6 @@
 #include "mohawk/dialogs.h"
 #include "mohawk/console.h"
 
-#ifdef PS2PLUS_WATCHDOG
-#include "backends/platform/ps2/ps2prof.h"
-#endif
 
 namespace Mohawk {
 
@@ -554,7 +551,7 @@ void MohawkEngine_Riven::changeToCard(uint16 dest) {
 	debug (1, "Changing to card %d", dest);
 #ifdef PS2PLUS_WATCHDOG
 	if (_testSkip && !hasResource(ID_CARD, dest)) {
-		ps2profNote("test: no card %d (from %d)", dest, _card ? _card->getId() : 0);
+		warning("test: no card %d (from %d)", dest, _card ? _card->getId() : 0);
 		return;
 	}
 #endif

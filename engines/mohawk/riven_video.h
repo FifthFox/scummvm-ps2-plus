@@ -143,9 +143,6 @@ private:
 	bool _decodeAhead; // nothing else touches the movie now
 	const Graphics::Surface *_nextPicture;
 	uint32 _nextPictureDue;
-#ifdef PS2PLUS_PROFILE
-	uint32 _profFrames, _profLate50, _profLate100, _profWorst, _profWorstAt;
-#endif
 };
 
 class RivenVideoManager {

@@ -52,9 +52,6 @@
 #ifndef DISABLE_FANCY_THEMES
 #include "gui/scummvmm-logo.h"
 #endif
-#ifdef PS2PLUS_PROFILE
-#include "backends/platform/ps2/ps2sysinfo.h"
-#endif
 
 #include "graphics/cursorman.h"
 
@@ -685,24 +682,6 @@ private:
 	Common::String _lines[2];
 };
 
-#ifdef PS2PLUS_PROFILE
-// Profiler builds: who the log is credited to, or that there is none.
-class TesterWidget : public Widget {
-public:
-	TesterWidget(GuiObject *boss, const Common::String &name) : Widget(boss, name), _label(ps2sysinfoTesterLabel()) {
-		setFlags(WIDGET_ENABLED | WIDGET_CLEARBG);
-	}
-
-protected:
-	void drawWidget() {
-		g_gui.theme()->drawText(Common::Rect(_x, _y, _x + _w, _y + _h), _label, _state, Graphics::kTextAlignLeft,
-		                        ThemeEngine::kTextInversionNone, 0, true, ThemeEngine::kFontStyleTooltip);
-	}
-
-private:
-	Common::String _label;
-};
-#endif
 #endif
 
 // ScummVMM: the search pop-up. It sits at the top of the screen, so that the
@@ -773,7 +752,6 @@ LauncherDialog::LauncherDialog()
 	_searchClearButton = 0;
 	_searchButton = 0;
 	_version = 0;
-	_tester = 0;
 #ifndef DISABLE_FANCY_THEMES
 	_logo = 0;
 	_searchPic = 0;
@@ -1344,9 +1322,6 @@ void LauncherDialog::createHeader() {
 		setPortLogo(_logo);
 		_searchButton = new PicButtonWidget(this, "Launcher.SearchButton", _("Search in game list"), kSearchPopupCmd);
 		setSearchIcon(_searchButton, !_search.empty());
-#ifdef PS2PLUS_PROFILE
-		_tester = new TesterWidget(this, "Launcher.Tester");
-#endif
 		return;
 	}
 
@@ -1374,7 +1349,7 @@ void LauncherDialog::createHeader() {
 
 void LauncherDialog::removeHeader() {
 	Widget *const widgets[] = {
-		_version, _tester, _searchWidget, _searchDesc, _searchClearButton, _searchButton,
+		_version, _searchWidget, _searchDesc, _searchClearButton, _searchButton,
 #ifndef DISABLE_FANCY_THEMES
 		_logo, _searchPic
 #endif
@@ -1388,7 +1363,6 @@ void LauncherDialog::removeHeader() {
 	}
 
 	_version = 0;
-	_tester = 0;
 	_searchWidget = 0;
 	_searchDesc = 0;
 	_searchClearButton = 0;

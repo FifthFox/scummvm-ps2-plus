@@ -12,38 +12,6 @@ This zip contains:
   COPYING          the GNU General Public License, version 3
   README.txt       this file
 
-PROF|PROFILER BUILD (FOR TESTERS)
-PROF|  This build also writes a log, PROF-@DEVICE@.TXT, next to the .elf. It
-PROF|  is meant for testers sending reports; players should use the normal
-PROF|  SCUMM-@DEVICE@.elf, which keeps no log. At start-up it says what it
-PROF|  records and asks you to agree. Answer No and it keeps no log and asks
-PROF|  again next time; Yes is remembered (prof_agreed= in ScummVM.ini;
-PROF|  delete that line to be asked again). The full list:
-PROF|    - the date (not the time) from the console clock, and the name you pick
-PROF|      for the tester list (it asks once; leave it empty to be
-PROF|      anonymous; tester= in ScummVM.ini changes it)
-PROF|    - console: model number, region, BIOS, MechaCon, DVD player and OSD
-PROF|      versions, CPU and graphics chip revisions
-PROF|    - memory cards: type, formatted or not, free space (not their
-PROF|      contents)
-PROF|    - IOP memory and the IOP drivers loaded
-PROF|    - storage: the USB device's vendor and product IDs, partition table,
-PROF|      file system and size (not its label or serial number); for
-PROF|      MMCE, the device's product and firmware, card and channel numbers
-PROF|    - controller type and video mode
-PROF|    - the console's temperature (from the drive controller's sensor, on
-PROF|      consoles that have one), at start-up and every 30 seconds
-PROF|    - games: names, folder paths, files opened and their sizes,
-PROF|      frame rate, file reads, free memory, how many buttons were
-PROF|      pressed every 2 seconds (not which), and menu keys
-PROF|    - in Myst also: where you click, the keys and buttons the game
-PROF|      receives, the screens you visit and the movies played
-PROF|  If it crashes or freezes, wait 20 seconds: a report appears on the TV.
-PROF|  Please send a photo of it with the log.
-PROF|  It does not record the console ID, the i.LINK ID or any GUID. The log
-PROF|  stays on your device until you send it. Its OPL app folder is
-PROF|  SCUMMVM-@DEVICE@-PROF, so it can sit beside the normal build.
-PROF|
 Three builds are available. They differ only in which storage driver they load:
   SCUMM-USB.elf      games on a USB drive (FAT32 or exFAT), device mass:
   SCUMM-MX4SIO.elf   games on an SD card in an MX4SIO adapter (memory card
@@ -112,7 +80,8 @@ ACKNOWLEDGMENTS
   and INSANE work of Pawel Kolodziejski, Eugene Sandulenko and the SCUMM team.
   PS2 toolchain, ps2sdk and gsKit: the ps2dev contributors.
   IOP drivers: Rick Gaiser (BDM, USB, MX4SIO, i.Link, ATA), ChaN (FatFs),
-  the MMCE team (mmceman), Julian Uy, sp193 and the ps2sdk contributors.
+  the MMCE team (mmceman), jimmikaelkael (memory cards),
+  Marcus R. Brown (ps2dev9), Julian Uy, sp193 and the ps2sdk contributors.
   Full credits are in README.md in the source repository.
 
 DISCLAIMER

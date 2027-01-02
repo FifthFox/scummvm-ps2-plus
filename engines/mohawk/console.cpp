@@ -44,7 +44,6 @@
 #include "mohawk/riven_card.h"
 #ifdef PS2PLUS_WATCHDOG
 #include "common/config-manager.h"
-#include "backends/platform/ps2/ps2prof.h"
 #endif
 #include "mohawk/riven_graphics.h"
 #include "mohawk/riven_sound.h"
@@ -780,12 +779,12 @@ void RivenConsole::testStack(uint16 stackId) {
 				_vm->doFrame();
 			}
 			if (_vm->_scriptMan->hasQueuedScripts())
-				ps2profNote("test: %s card %d hotspot %d still busy", RivenStacks::getName(stackId), cardId, h);
+				warning("test: %s card %d hotspot %d still busy", RivenStacks::getName(stackId), cardId, h);
 		}
 		if (i % 25 == 0)
-			ps2profNote("test: %s card %d (%d of %d), %d clicks", RivenStacks::getName(stackId), cardId, i, cardIds.size(), clicks);
+			warning("test: %s card %d (%d of %d), %d clicks", RivenStacks::getName(stackId), cardId, i, cardIds.size(), clicks);
 	}
-	ps2profNote("test: %s done, %d cards, %d clicks", RivenStacks::getName(stackId), cardIds.size(), clicks);
+	warning("test: %s done, %d cards, %d clicks", RivenStacks::getName(stackId), cardIds.size(), clicks);
 }
 #endif
 

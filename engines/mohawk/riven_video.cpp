@@ -35,13 +35,6 @@
 
 #include "video/qt_decoder.h"
 
-// ScummVMM: movie notes in PROF.TXT (profiling builds only)
-#ifdef __PLAYSTATION2__
-#include "backends/platform/ps2/ps2prof.h"
-#else
-#define PS2PROF_EVENT(...) do {} while (0)
-#endif
-
 namespace Mohawk {
 
 static const uint32 kSeparateFileSize = 1024 * 1024;
@@ -63,9 +56,6 @@ RivenVideo::RivenVideo(MohawkEngine_Riven *vm, uint16 code) :
 		_decodeAhead(false),
 		_nextPicture(nullptr),
 		_nextPictureDue(0) {
-#ifdef PS2PLUS_PROFILE
-	_profFrames = _profLate50 = _profLate100 = _profWorst = _profWorstAt = 0;
-#endif
 }
 
 RivenVideo::~RivenVideo() {
@@ -154,8 +144,7 @@ void RivenVideo::prepare() {
 	if (!_ownFile || !_video || _nextPicture || _video->isPlaying())
 		return;
 
-	const uint32 start0 = g_system->getMillis();
-	const uint32 kept = _video->preloadEdits(300 * 1024);
+	_video->preloadEdits(300 * 1024);
 
 	_nextPicture = _video->decodeNextFrame();
 	_nextPictureDue = 0;
@@ -163,8 +152,6 @@ void RivenVideo::prepare() {
 	const uint32 start = g_system->getMillis();
 	while (!_video->readAhead() && g_system->getMillis() - start < 300)
 		g_system->delayMillis(10);
-	PS2PROF_EVENT("video: %d prepared in %u ms, %u bytes kept", _id, g_system->getMillis() - start0, kept);
-	(void)start0; (void)kept;
 }
 
 void RivenVideo::updateBuffers() {
@@ -192,12 +179,6 @@ void RivenVideo::updateBuffers() {
 void RivenVideo::close() {
 	stop();
 
-#ifdef PS2PLUS_PROFILE
-	if (_video && _profFrames >= 30)
-		ps2profNote("video: %d: %u pictures, %u over 50 ms late, %u over 100 ms, worst %u ms at %u", _id,
-		            _profFrames, _profLate50, _profLate100, _profWorst, _profWorstAt);
-	_profFrames = _profLate50 = _profLate100 = _profWorst = _profWorstAt = 0;
-#endif
 	delete _video;
 	_video = nullptr;
 	_ownFile = false;
@@ -344,32 +325,8 @@ bool RivenVideoManager::updateMovies() {
 }
 
 void RivenVideo::drawNextFrame() {
-#ifdef PS2PLUS_PROFILE
-	const uint32 movieTime = _video->getTime(), t0 = g_system->getMillis();
-	const uint32 due = _nextPicture ? _nextPictureDue : _video->getNextFrameStartTime();
-	const uint32 late = movieTime > due ? movieTime - due : 0;
-	static uint32 lastEnd = 0;
-#endif
 	const Graphics::Surface *frame = _nextPicture ? _nextPicture : _video->decodeNextFrame();
 	_nextPicture = nullptr;
-#ifdef PS2PLUS_PROFILE
-	{
-		const uint32 t1 = g_system->getMillis(), total = late + (t1 - t0);
-		_profFrames++;
-		if (total > 50)
-			_profLate50++;
-		if (total > 100)
-			_profLate100++;
-		if (total > _profWorst) {
-			_profWorst = total;
-			_profWorstAt = movieTime;
-		}
-		if (total > 80)
-			ps2profNote("video: %d picture %d at %u ms: due %u ms ago, made in %u ms, %u ms since the last one", _id,
-			            _video->getCurFrame(), movieTime, late, t1 - t0, t0 - lastEnd);
-		lastEnd = t1;
-	}
-#endif
 
 	if (!frame || !isEnabled()) {
 		return;

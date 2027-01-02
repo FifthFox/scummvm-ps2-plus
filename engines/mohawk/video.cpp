@@ -24,14 +24,6 @@
 #include "mohawk/resource.h"
 #include "mohawk/video.h"
 
-// ScummVM-PS2+: movie and card events in PROF.TXT (profiling builds only;
-// PS2PROF_EVENT expands to nothing otherwise)
-#ifdef __PLAYSTATION2__
-#include "backends/platform/ps2/ps2prof.h"
-#else
-#define PS2PROF_EVENT(...) do {} while (0)
-#endif
-
 #include "common/algorithm.h"
 #include "common/debug.h"
 #include "common/events.h"
@@ -171,7 +163,6 @@ void VideoManager::resumeVideos() {
 }
 
 void VideoManager::stopVideos() {
-	PS2PROF_EVENT("video: stopVideos (%d open)", (int)_videos.size());
 	for (VideoList::iterator it = _videos.begin(); it != _videos.end(); it++)
 		(*it)->close();
 
@@ -282,13 +273,10 @@ void VideoManager::delayUntilMovieEnds(VideoHandle videoHandle) {
 VideoHandle VideoManager::playMovie(const Common::String &fileName) {
 	VideoEntryPtr ptr = open(fileName);
 	if (!ptr) {
-		PS2PROF_EVENT("video: playMovie %s FAILED to open", fileName.c_str());
 		return VideoHandle();
 	}
 
 	ptr->start();
-	PS2PROF_EVENT("video: playMovie %s frames=%u duration=%ums end=%d",
-	              fileName.c_str(), ptr->getFrameCount(), ptr->getDuration().msecs(), (int)ptr->endOfVideo());
 	return VideoHandle(ptr);
 }
 
@@ -312,8 +300,6 @@ bool VideoManager::updateMovies() {
 				(*it)->seek((*it)->getStart());
 			} else {
 				// Done; close and continue on
-				PS2PROF_EVENT("video: ended %s at frame %d/%u time=%ums", (*it)->getFileName().c_str(),
-				              (*it)->getCurFrame(), (*it)->getFrameCount(), (*it)->getTime());
 				(*it)->close();
 				it = _videos.erase(it);
 				continue;
@@ -321,23 +307,6 @@ bool VideoManager::updateMovies() {
 		}
 
 		Video::VideoDecoder *video = (*it)->_video;
-
-#ifdef PS2PLUS_PROFILE
-		// For the freeze screen only; writing it to the log would hold up the movie
-		static uint32 lastNote = 0;
-		if (g_system->getMillis() - lastNote >= 1000) {
-			lastNote = g_system->getMillis();
-			ps2freezeNote(Common::String::format("%u movie %s frame %d time %u next in %u", lastNote,
-			              (*it)->getFileName().c_str(), video->getCurFrame(), video->getTime(), video->getTimeToNextFrame()).c_str());
-			// A movie that hangs while the game runs on does go to the log
-			static int lastFrame = -1, sameFrame = 0;
-			sameFrame = (video->getCurFrame() == lastFrame) ? sameFrame + 1 : 0;
-			lastFrame = video->getCurFrame();
-			if (sameFrame == 10)
-				PS2PROF_EVENT("video: %s stuck at frame %d/%u time=%u next in %u", (*it)->getFileName().c_str(),
-				              lastFrame, video->getFrameCount(), video->getTime(), video->getTimeToNextFrame());
-		}
-#endif
 
 		// Ignore paused videos
 		if (video->isPaused()) {

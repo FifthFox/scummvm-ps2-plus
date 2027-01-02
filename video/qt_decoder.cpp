@@ -41,9 +41,6 @@
 // Video codecs
 #include "image/codecs/codec.h"
 
-#ifdef PS2PLUS_PROFILE
-#include "backends/platform/ps2/ps2prof.h"
-#endif
 
 namespace Video {
 
@@ -286,11 +283,6 @@ uint32 QuickTimeDecoder::AudioTrackHandler::getWantedAudio() const {
 }
 
 void QuickTimeDecoder::AudioTrackHandler::poll() {
-#ifdef PS2PLUS_PROFILE
-	// Should not happen: nothing left to play though there is more to load
-	if (!_audioTrack->hasDataInQueue() && _audioTrack->queueNextChunk(Audio::Timestamp(1, 1000)))
-		ps2profNote("video: the sound ran dry at %u ms", _decoder->getTime());
-#endif
 	_audioTrack->queueNextChunk(Audio::Timestamp(MIN(getWantedAudio(), kPolledAudioMax), 1000));
 	_audioTrack->prefetchAudio();
 }

@@ -52,14 +52,6 @@
 #include "mohawk/myst_stacks/slides.h"
 #include "mohawk/myst_stacks/stoneship.h"
 
-// ScummVM-PS2+: movie and card events in PROF.TXT (profiling builds only;
-// PS2PROF_EVENT expands to nothing otherwise)
-#ifdef __PLAYSTATION2__
-#include "backends/platform/ps2/ps2prof.h"
-#else
-#define PS2PROF_EVENT(...) do {} while (0)
-#endif
-
 namespace Mohawk {
 
 MohawkEngine_Myst::MohawkEngine_Myst(OSystem *syst, const MohawkGameDescription *gamedesc) : MohawkEngine(syst, gamedesc) {
@@ -306,7 +298,6 @@ Common::Error MohawkEngine_Myst::run() {
 				break;
 			}
 			case Common::EVENT_LBUTTONUP:
-				PS2PROF_EVENT("myst: mouse up at %d,%d resource %d", event.mouse.x, event.mouse.y, _curResource);
 				if (_curResource >= 0 && _resources[_curResource]->isEnabled()) {
 					debug(2, "Sending mouse up event to resource %d", _curResource);
 					_resources[_curResource]->handleMouseUp();
@@ -314,14 +305,12 @@ Common::Error MohawkEngine_Myst::run() {
 				checkCurrentResource();
 				break;
 			case Common::EVENT_LBUTTONDOWN:
-				PS2PROF_EVENT("myst: mouse down at %d,%d resource %d", event.mouse.x, event.mouse.y, _curResource);
 				if (_curResource >= 0 && _resources[_curResource]->isEnabled()) {
 					debug(2, "Sending mouse up event to resource %d", _curResource);
 					_resources[_curResource]->handleMouseDown();
 				}
 				break;
 			case Common::EVENT_KEYDOWN:
-				PS2PROF_EVENT("myst: key %d", (int)event.kbd.keycode);
 				switch (event.kbd.keycode) {
 				case Common::KEYCODE_d:
 					if (event.kbd.flags & Common::KBD_CTRL) {
@@ -430,7 +419,6 @@ bool MohawkEngine_Myst::skippableWait(uint32 duration) {
 }
 
 void MohawkEngine_Myst::changeToStack(uint16 stack, uint16 card, uint16 linkSrcSound, uint16 linkDstSound) {
-	PS2PROF_EVENT("myst: changeToStack(%d, card %d)", stack, card);
 	debug(2, "changeToStack(%d)", stack);
 
 	_curStack = stack;
@@ -584,7 +572,6 @@ void MohawkEngine_Myst::drawCardBackground() {
 
 void MohawkEngine_Myst::changeToCard(uint16 card, TransitionType transition) {
 	debug(2, "changeToCard(%d)", card);
-	PS2PROF_EVENT("myst: changeToCard(%d)", card);
 
 	_scriptParser->disablePersistentScripts();
 

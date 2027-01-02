@@ -44,8 +44,8 @@ PS2MAKE  = $(MAKE) --no-print-directory -C $(BUILDDIR) -f $(SRCROOT)/backends/pl
 
 # Objects made from another source path or with other options must not be mixed
 # in one BUILDDIR: make would keep outdated ones, and the program would crash.
-SETTINGS = src=$(SRCROOT) ENGINES=$(ENGINES) MYST=$(MYST) $(if $(filter 1,$(RIVEN)),RIVEN=1 )PROFILE=$(or $(PROFILE),0) \
-           DEV_CONSOLE=$(or $(DEV_CONSOLE),0) POISON_HEAP=$(or $(POISON_HEAP),0) HEAP_GUARD=$(or $(HEAP_GUARD),0)
+SETTINGS = src=$(SRCROOT) ENGINES=$(ENGINES) MYST=$(MYST) $(if $(filter 1,$(RIVEN)),RIVEN=1 ) \
+           DEV_CONSOLE=$(or $(DEV_CONSOLE),0) POISON_HEAP=$(or $(POISON_HEAP),0)
 
 .PHONY: all elf clean distclean size strip iso
 
